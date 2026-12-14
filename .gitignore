@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Local data downloads & caches (multi-GB CMS CSVs stay out of git)
+data/
+data_cache/
+*.csv
+*.zip
+*.tsv
+*.tmp
+*.part
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

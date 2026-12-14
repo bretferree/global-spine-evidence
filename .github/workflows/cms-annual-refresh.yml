@@ -1,0 +1,124 @@
+name: CMS Annual Medicare Data Refresh
+
+on:
+  # Stages a refresh once per year in June (shortly after CMS's spring Physician & Other Practitioners
+  # release). It never publishes by itself. GitHub turns off scheduled runs after 60 days without
+  # activity in a public repository, so check the Actions tab before June 15.
+  schedule:
+    - cron: "0 6 15 6 *"
+
+  # Started on demand from the GitHub Actions tab (and later from the Milestone 2 /admin page)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "stage_only (recommended for pre-publish review), publish_direct, or publish_existing_run"
+        required: true
+        default: "stage_only"
+        type: choice
+        options:
+          - stage_only
+          - publish_direct
+          - publish_existing_run
+      min_year:
+        description: "Earliest CMS release year to include (e.g. 2019)"
+        required: false
+        default: "2019"
+        type: string
+      apply_schema:
+        description: "Run sql/001_schema.sql and sql/002_views_and_functions.sql before loading"
+        required: false
+        default: false
+        type: boolean
+      publish_run_id:
+        description: "Existing staged etl_runs.run_id UUID (only used when mode=publish_existing_run)"
+        required: false
+        default: ""
+        type: string
+      allow_year_range_change:
+        description: "Allow publishing a run that drops a year that is live now (deliberate range change only)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cms-medicare-refresh
+  cancel-in-progress: false
+
+jobs:
+  cms-etl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ETL unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run CMS Medicare ETL pipeline
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          MODE: ${{ github.event.inputs.mode || 'stage_only' }}
+          MIN_YEAR: ${{ github.event.inputs.min_year || '2019' }}
+          APPLY_SCHEMA: ${{ github.event.inputs.apply_schema || 'false' }}
+          PUBLISH_RUN_ID: ${{ github.event.inputs.publish_run_id || '' }}
+          ALLOW_YEAR_RANGE_CHANGE: ${{ github.event.inputs.allow_year_range_change || 'false' }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "ERROR: Repository secret SUPABASE_DATABASE_URL is not configured." >&2
+            exit 1
+          fi
+
+          ARGS=(--cache-dir /tmp/cms_cache --summary-out /tmp/etl_summary.json)
+
+          if [ "$APPLY_SCHEMA" = "true" ]; then
+            ARGS+=(--apply-schema)
+          fi
+
+          if [ "$ALLOW_YEAR_RANGE_CHANGE" = "true" ]; then
+            ARGS+=(--allow-year-range-change)
+          fi
+
+          if [ "$MODE" = "publish_existing_run" ]; then
+            if [ -z "$PUBLISH_RUN_ID" ]; then
+              echo "ERROR: publish_run_id is required when mode=publish_existing_run." >&2
+              exit 1
+            fi
+            ARGS+=(--publish-run "$PUBLISH_RUN_ID")
+          else
+            ARGS+=(--min-year "$MIN_YEAR")
+            if [ "$MODE" = "stage_only" ]; then
+              ARGS+=(--stage-only)
+            fi
+          fi
+
+          python -m etl.run_pipeline "${ARGS[@]}"
+
+      - name: Run post-publish verification (publish modes only)
+        if: ${{ (github.event.inputs.mode == 'publish_direct') || (github.event.inputs.mode == 'publish_existing_run') }}
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+        run: |
+          # Verifies exactly the calendar years of the run that is now live
+          python -m etl.spot_check --out /tmp/spot_check_report.json
+
+      - name: Upload ETL run summary artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cms-etl-summary-${{ github.run_number }}
+          path: |
+            /tmp/etl_summary.json
+            /tmp/spot_check_report.json
+          if-no-files-found: ignore
+          retention-days: 30
