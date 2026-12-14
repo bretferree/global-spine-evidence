@@ -7,7 +7,7 @@ export function HowToRead({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
       <H id="how-to-read-title" style={{ marginTop: 0 }}>
         {HOW_TO_READ_TITLE}
       </H>
-      <ul className="pl-6">
+      <ul className="bullets">
         {HOW_TO_READ_ITEMS.map((item) => (
           <li key={item.heading} className="mb-3">
             <strong>{item.heading}.</strong> {item.body}
