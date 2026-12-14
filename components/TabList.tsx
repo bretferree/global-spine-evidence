@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { SEARCH_TABS, type TabKey } from "@/content/site";
 
 /**
@@ -11,9 +11,13 @@ import { SEARCH_TABS, type TabKey } from "@/content/site";
  * Enter or Space opens the focused tab.
  */
 export function TabList({ active }: { active: TabKey }) {
-  const [enhanced, setEnhanced] = useState(false);
+  // False on the server and during hydration, true afterwards: tab stops become "roving" only with JavaScript.
+  const enhanced = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => setEnhanced(true), []);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const tabs = Array.from(listRef.current?.querySelectorAll<HTMLAnchorElement>('[role="tab"]') ?? []);
@@ -36,7 +40,6 @@ export function TabList({ active }: { active: TabKey }) {
   }
 
   return (
-    // eslint-disable-next-line jsx-a11y/interactive-supports-focus
     <div ref={listRef} role="tablist" aria-label="Choose a search" className="tablist" onKeyDown={onKeyDown}>
       {SEARCH_TABS.map((t) => {
         const selected = t.key === active;

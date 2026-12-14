@@ -108,3 +108,20 @@ export function formatDate(value: string | null | undefined): string {
   const month = MONTHS[Number(m[2]) - 1];
   return month ? `${month} ${Number(m[3])}, ${m[1]}` : value;
 }
+
+/** An ISO timestamp as "2026-12-14 15:01 UTC". */
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  const iso = d.toISOString();
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+}
+
+/** Signed difference such as "+12", "-3" or "0". */
+export function formatChange(live: number | null | undefined, staged: number | null | undefined): string {
+  if (live == null || staged == null) return NOT_AVAILABLE;
+  const diff = staged - live;
+  if (diff === 0) return "0";
+  return `${diff > 0 ? "+" : "-"}${Math.abs(diff).toLocaleString("en-US")}`;
+}

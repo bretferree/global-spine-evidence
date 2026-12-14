@@ -31,12 +31,7 @@ export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
   useEffect(() => {
     if (!typed) return;
     const q = value.trim();
-    if (q.length < 2) {
-      setOptions([]);
-      setOpen(false);
-      setStatus("");
-      return;
-    }
+    if (q.length < 2) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -134,6 +129,11 @@ export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
           onChange={(e) => {
             setTyped(true);
             setValue(e.target.value);
+            if (e.target.value.trim().length < 2) {
+              setOptions([]);
+              setOpen(false);
+              setStatus("");
+            }
           }}
           onKeyDown={onKeyDown}
           onBlur={() => setOpen(false)}
