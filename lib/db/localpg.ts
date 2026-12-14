@@ -1,0 +1,50 @@
+import "server-only";
+import { Pool, types } from "pg";
+import { buildRpcCall, buildSessionStatements, shapeResult, type Args, type SessionContext } from "./localpg-sql";
+
+let pool: Pool | null = null;
+
+function getPool(): Pool {
+  if (!pool) {
+    const connectionString = process.env.LOCAL_DATABASE_URL;
+    if (!connectionString) throw new Error("DATA_BACKEND=localpg needs LOCAL_DATABASE_URL.");
+    pool = new Pool({
+      connectionString,
+      max: 6,
+      // PostgREST sends numbers as JSON numbers; do the same for numeric, float and bigint.
+      types: {
+        getTypeParser: (oid: number, format?: "text" | "binary") => {
+          if (oid === 1700 || oid === 701 || oid === 700 || oid === 20) return (v: string) => Number(v);
+          return types.getTypeParser(oid, format as "text");
+        },
+      } as never,
+    });
+  }
+  return pool;
+}
+
+export async function localRpc(name: string, args: Args, ctx: SessionContext): Promise<unknown> {
+  const call = buildRpcCall(name, args);
+  const session = buildSessionStatements(ctx);
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    for (const s of session) await client.query(s.text, s.values);
+    const result = await client.query(call.text, call.values);
+    await client.query("COMMIT");
+    return shapeResult(
+      name,
+      result.fields.map((f) => f.name),
+      result.rows,
+    );
+  } catch (e) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* connection already broken */
+    }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
