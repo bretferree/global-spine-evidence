@@ -96,7 +96,7 @@ function RegionSection({
   const ms = profile.multiyear_summary;
   const noRatioReason =
     sum.decomp_to_fusion_ratio === null && sum.decompression_only !== null && sum.fusion === null
-      ? `No ratio can be shown: CMS hid every fusion count (${DECOMP_FOCUSED_LABEL}).`
+      ? `No ratio can be shown because CMS hid every fusion count.${sum.decompression_only >= 15 ? ` In the search, this surgeon is listed as ${DECOMP_FOCUSED_LABEL}.` : ""}`
       : sum.decomp_to_fusion_ratio === null
         ? "No ratio can be shown because a count is hidden or missing."
         : null;

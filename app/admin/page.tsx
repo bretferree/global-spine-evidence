@@ -397,7 +397,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <p>
               The Start button is not connected to GitHub yet. Do the update from GitHub in two steps:
             </p>
-            <ol className="pl-6">
+            <ol className="numbered">
               <li>
                 Open the <a href={actionsPageUrl()} target="_blank" rel="noopener noreferrer">yearly update page on GitHub<span className="sr-only"> (opens in a new tab)</span></a> for {repo}.
               </li>

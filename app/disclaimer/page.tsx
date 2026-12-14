@@ -14,7 +14,7 @@ export default function DisclaimerPage() {
             <p key={p}>{p}</p>
           ))}
           {section.bullets ? (
-            <ul className="pl-6">
+            <ul className="bullets">
               {section.bullets.map((b) => (
                 <li key={b} className="mb-2">
                   {b}
