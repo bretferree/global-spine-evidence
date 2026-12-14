@@ -16,7 +16,7 @@ export const HOW_TO_READ_ITEMS: ReadonlyArray<{ heading: string; body: string }>
   },
   {
     heading: "Counts under 11 are hidden",
-    body: "To protect patient privacy, CMS hides any count that covers fewer than 11 patients. When you see \"fewer than 11\" or \"<11\", the real number is somewhere from 1 to 10. It is not zero, and it is not known.",
+    body: "To protect patient privacy, CMS does not publish a count for a procedure code when fewer than 11 Medicare patients had it that year. When you see \"fewer than 11\" or \"<11\", the real number for each code could be anywhere from 0 to 10, and it is not known. \"Not published by CMS\" means no count was published in any year.",
   },
   {
     heading: "Original Medicare Part B only",

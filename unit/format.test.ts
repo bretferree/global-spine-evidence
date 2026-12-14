@@ -3,6 +3,7 @@ import {
   coverageNote,
   formatAddress,
   formatCount,
+  formatPooledCount,
   formatDistance,
   formatPercent,
   formatRatio,
@@ -25,6 +26,15 @@ describe("formatCount", () => {
   });
   it("keeps zero as 0", () => {
     expect(formatCount(0)).toBe("0");
+  });
+});
+
+describe("formatPooledCount", () => {
+  it("shows a pooled count, or Not published by CMS when no year had one", () => {
+    expect(formatPooledCount(194)).toBe("194");
+    expect(formatPooledCount(0)).toBe("0");
+    expect(formatPooledCount(null)).toBe("Not published by CMS");
+    expect(formatPooledCount(undefined)).toBe("Not published by CMS");
   });
 });
 

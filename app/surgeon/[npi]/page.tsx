@@ -9,6 +9,7 @@ import {
   coverageNote,
   formatAddress,
   formatCount,
+  formatPooledCount,
   formatPercent,
   formatRatio,
   formatTotal,
@@ -115,11 +116,11 @@ function RegionSection({
         </div>
         <div>
           <dt>Decompression-Only</dt>
-          <dd>{formatCount(sum.decompression_only, "long")}</dd>
+          <dd>{formatPooledCount(sum.decompression_only)}</dd>
         </div>
         <div>
           <dt>Surgeries Including a Fusion</dt>
-          <dd>{formatCount(sum.fusion, "long")}</dd>
+          <dd>{formatPooledCount(sum.fusion)}</dd>
         </div>
         <div>
           <dt>Decompression-to-fusion ratio</dt>
@@ -133,11 +134,11 @@ function RegionSection({
           <>
             <div>
               <dt>Cervical Disc Replacement (22856)</dt>
-              <dd>{formatCount(sum.cervical_cdr_22856 ?? null, "long")}</dd>
+              <dd>{formatPooledCount(sum.cervical_cdr_22856 ?? null)}</dd>
             </div>
             <div>
               <dt>ACDF Neck Fusion (22551)</dt>
-              <dd>{formatCount(sum.acdf_22551 ?? null, "long")}</dd>
+              <dd>{formatPooledCount(sum.acdf_22551 ?? null)}</dd>
             </div>
           </>
         ) : null}

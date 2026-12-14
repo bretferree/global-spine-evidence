@@ -27,8 +27,8 @@ export const DISCLAIMER_SECTIONS: ReadonlyArray<{
     ],
     bullets: [
       "The files cover Original Medicare Part B only. They leave out Medicare Advantage, private insurance, and most patients under 65.",
-      "The files count facility claims for the spine operations we track.",
-      "CMS hides any count that covers fewer than 11 patients. A hidden count is not zero.",
+      "The counts come from each surgeon's own Part B claims for the spine operations we track, done in a hospital or surgery center.",
+      "CMS does not publish a count when fewer than 11 patients had a procedure code in a year. A count that is not published could be anywhere from 0 to 10, so it is not known.",
       "The files cover the years 2019 to 2024. Newer years are added when CMS publishes them.",
       "The counts may not show a surgeon's whole practice.",
     ],

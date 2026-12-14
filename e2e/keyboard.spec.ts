@@ -148,7 +148,7 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: decompression-focused group first, the
   await expect(numericRow).toContainText(/\d+\.\d+ : 1/);
   await expect(numericRow).toContainText("Counts pooled from");
   await expect(numericRow.getByRole("link", { name: /^\(\d{3}\) \d{3}-\d{4}$/ })).toHaveAttribute("href", /^tel:\+1\d{10}$/);
-  await expect(results.locator("[data-group=decompression_focused]").first()).toContainText("fewer than 11");
+  await expect(results.locator("[data-group=decompression_focused]").first()).toContainText("Not published by CMS");
 
   // The checkbox removes the first group.
   await tabTo(page, page.getByLabel("Show only surgeons with a numeric ratio"));

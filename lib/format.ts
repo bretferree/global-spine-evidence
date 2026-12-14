@@ -12,6 +12,18 @@ export function formatCount(value: number | null | undefined, style: "short" | "
   return Math.round(value).toLocaleString("en-US");
 }
 
+export const NOT_PUBLISHED = "Not published by CMS";
+
+/**
+ * A count pooled over several years. null means CMS published no count for it in any
+ * year: each code was under 11 patients every year (or zero), so the pooled number is
+ * not known and "fewer than 11" would not be true of it.
+ */
+export function formatPooledCount(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return NOT_PUBLISHED;
+  return Math.round(value).toLocaleString("en-US");
+}
+
 /** A total that is always known (sum of published counts). */
 export function formatTotal(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return NOT_AVAILABLE;

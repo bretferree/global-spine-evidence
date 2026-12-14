@@ -5,9 +5,9 @@ import {
 import {
   coverageNote,
   formatAddress,
-  formatCount,
   formatDistance,
   formatPercent,
+  formatPooledCount,
   formatRatio,
   formatTotal,
   telHref,
@@ -54,8 +54,8 @@ export function Tab2Card({ row, headingLevel }: { row: Tab2Row; headingLevel: 3 
         <Fact label="Distance">{formatDistance(row.distance_miles)}</Fact>
         <Fact label="Decompression-to-fusion ratio">{focused ? DECOMP_FOCUSED_SHORT : formatRatio(row.multiyear_ratio)}</Fact>
         <Fact label="Decompression only">{formatPercent(row.decomp_pct)}</Fact>
-        <Fact label={`${regionWord === "lumbar" ? "Lumbar" : "Cervical"} decompressions`}>{formatCount(row.decomp_volume, "long")}</Fact>
-        <Fact label={`${regionWord === "lumbar" ? "Lumbar" : "Cervical"} fusions`}>{formatCount(row.fusion_volume, "long")}</Fact>
+        <Fact label={`${regionWord === "lumbar" ? "Lumbar" : "Cervical"} decompressions`}>{formatPooledCount(row.decomp_volume)}</Fact>
+        <Fact label={`${regionWord === "lumbar" ? "Lumbar" : "Cervical"} fusions`}>{formatPooledCount(row.fusion_volume)}</Fact>
         <Fact label="Total">{formatTotal(row.total_volume)}</Fact>
       </dl>
       <Contact row={row} />
@@ -77,7 +77,7 @@ export function Tab3Card({ row }: { row: Tab3Row }) {
       {row.primary_specialty ? <p style={{ marginBottom: "0.25rem" }}>{row.primary_specialty}</p> : null}
       <dl className="facts">
         <Fact label="Distance">{formatDistance(row.distance_miles)}</Fact>
-        <Fact label="Procedure count">{formatCount(row.procedure_volume, "long")}</Fact>
+        <Fact label="Procedure count">{formatPooledCount(row.procedure_volume)}</Fact>
         <Fact label={`Overall ${regionWord.toLowerCase()} ratio`}>{ratioText}</Fact>
         <Fact label="Decompression only">{formatPercent(row.overall_decomp_pct)}</Fact>
         <Fact label={`All ${regionWord.toLowerCase()} primary surgeries`}>{formatTotal(row.overall_region_total)}</Fact>
