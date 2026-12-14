@@ -7,16 +7,19 @@ import { VideoForm } from "@/components/admin/VideoForm";
 import { EVIDENCE_TYPES } from "@/content/site";
 import { deleteEvidenceAction, deleteVideoAction, publishRunAction, signOutAction } from "./actions";
 import { getAdminState } from "@/lib/admin-auth";
+import { loadRefreshStatus } from "@/lib/admin-data";
 import { rpc } from "@/lib/db";
 import { actionsPageUrl, dispatchConfigured, repositoryName } from "@/lib/github";
 import { formatChange, formatDate, formatDateTime, formatTotal } from "@/lib/format";
 import { first, type RawParams } from "@/lib/search-params";
-import type { AdminEvidenceRow, AdminVideoRow, NominationRow, RefreshStatus } from "@/lib/types";
+import type { AdminEvidenceRow, AdminVideoRow, NominationRow } from "@/lib/types";
 import { EMPTY_EVIDENCE, EMPTY_VIDEO, type EvidenceValues, type VideoValues } from "@/lib/admin-validate";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 const NOTICES: Record<string, { ok: boolean; text: string }> = {
+  video_updated: { ok: true, text: "The video was updated." },
+  evidence_updated: { ok: true, text: "The evidence item was updated." },
   video_deleted: { ok: true, text: "The video was deleted." },
   evidence_deleted: { ok: true, text: "The evidence item was deleted." },
   published: { ok: true, text: "The new data is now live." },
@@ -32,13 +35,15 @@ const TOTAL_LABELS: Record<string, string> = {
   cervical_acdf_total: "ACDF neck fusion (total)",
 };
 
-async function load<T>(name: string, args?: Record<string, unknown>): Promise<{ data: T | null; failed: boolean }> {
+async function load<T>(fn: () => Promise<T>): Promise<{ data: T | null; failed: boolean }> {
   try {
-    return { data: await rpc<T>(name, args, { admin: true }), failed: false };
+    return { data: await fn(), failed: false };
   } catch {
     return { data: null, failed: true };
   }
 }
+
+const admin = { admin: true } as const;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const state = await getAdminState();
@@ -68,10 +73,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const confirmPublish = first(sp.confirm_publish);
 
   const [videosRes, evidenceRes, nominationsRes, statusRes] = await Promise.all([
-    load<AdminVideoRow[]>("admin_list_videos"),
-    load<AdminEvidenceRow[]>("admin_list_evidence"),
-    load<NominationRow[]>("admin_list_nominations", { p_limit: 200 }),
-    load<RefreshStatus>("admin_refresh_status"),
+    load(() => rpc<AdminVideoRow[]>("admin_list_videos", {}, admin)),
+    load(() => rpc<AdminEvidenceRow[]>("admin_list_evidence", {}, admin)),
+    load(() => rpc<NominationRow[]>("admin_list_nominations", { p_limit: 200 }, admin)),
+    load(() => loadRefreshStatus(first(sp.status_fixture))),
   ]);
   const videos = videosRes.data ?? [];
   const evidence = evidenceRes.data ?? [];
@@ -112,6 +117,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const cmp = status?.comparison ?? null;
   const publishing = staged && confirmPublish === staged ? staged : null;
   const repo = repositoryName();
+  const fx = first(sp.status_fixture) === "staged" ? "&status_fixture=staged" : "";
 
   return (
     <>
@@ -364,14 +370,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       <button type="submit" className="btn btn-danger">
                         Yes, publish now
                       </button>
-                      <Link href="/admin#data" className="btn btn-secondary">
+                      <Link href={`/admin${fx ? "?status_fixture=staged" : ""}#data`} className="btn btn-secondary">
                         No, not yet
                       </Link>
                     </form>
                   </div>
                 ) : (
                   <p>
-                    <Link className="btn" href={`/admin?confirm_publish=${staged}#data`}>
+                    <Link className="btn" href={`/admin?confirm_publish=${staged}${fx}#data`}>
                       Publish
                     </Link>
                   </p>

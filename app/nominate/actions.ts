@@ -31,7 +31,12 @@ export async function submitNominationAction(_prev: NominationState, formData: F
 
   // Honeypot: real visitors never see this field. Pretend it worked, save nothing.
   if (text(formData, "website").trim() !== "") {
-    return { status: "success", errors: {}, values: { yourName: "", yourEmail: "", surgeonName: "", message: "" } };
+    return {
+      status: "success",
+      errors: {},
+      values: { yourName: "", yourEmail: "", surgeonName: "", message: "" },
+      message: "Thank you. Your nomination was received.",
+    };
   }
 
   const errors = validateNomination(values);

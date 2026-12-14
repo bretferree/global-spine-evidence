@@ -1,0 +1,49 @@
+{
+  "runs": [
+    {
+      "run_id": "11111111-aaaa-4bbb-8ccc-222222222222",
+      "status": "staged",
+      "started_at": "2027-06-15T06:00:11Z",
+      "completed_at": "2027-06-15T07:41:02Z",
+      "published_at": null,
+      "years_included": [2019, 2020, 2021, 2022, 2023, 2024, 2025],
+      "notes": "test fixture"
+    },
+    {
+      "run_id": "5ec78978-1bf1-4727-8e5e-1e91fd7f9a6a",
+      "status": "published",
+      "started_at": "2026-12-14T15:01:21Z",
+      "completed_at": "2026-12-14T15:01:24Z",
+      "published_at": "2026-12-14T15:01:24Z",
+      "years_included": [2019, 2020, 2021, 2022, 2023, 2024],
+      "notes": null
+    }
+  ],
+  "live_run_id": "5ec78978-1bf1-4727-8e5e-1e91fd7f9a6a",
+  "staging_run_id": "11111111-aaaa-4bbb-8ccc-222222222222",
+  "staged_run_id": "11111111-aaaa-4bbb-8ccc-222222222222",
+  "comparison": {
+    "live_surgeon_count": 5246,
+    "staged_surgeon_count": 5391,
+    "surgeons_added": 171,
+    "surgeons_removed": 26,
+    "live_surgeons_by_year": { "2019": 3104, "2020": 2981, "2021": 3077, "2022": 3010, "2023": 2988, "2024": 2951 },
+    "staged_surgeons_by_year": { "2019": 3104, "2020": 2981, "2021": 3077, "2022": 3010, "2023": 2988, "2024": 2951, "2025": 2940 },
+    "live_procedure_totals": {
+      "lumbar_decomp_total": 410000,
+      "lumbar_fusion_total": 150000,
+      "cervical_decomp_total": 52000,
+      "cervical_fusion_total": 98000,
+      "cervical_cdr_total": 9000,
+      "cervical_acdf_total": 71000
+    },
+    "staged_procedure_totals": {
+      "lumbar_decomp_total": 468500,
+      "lumbar_fusion_total": 171200,
+      "cervical_decomp_total": 59100,
+      "cervical_fusion_total": 111000,
+      "cervical_cdr_total": 10800,
+      "cervical_acdf_total": 80900
+    }
+  }
+}

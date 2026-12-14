@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-auth";
 import { rpc } from "@/lib/db";
@@ -118,6 +119,10 @@ export async function videoAction(_prev: VideoFormState, fd: FormData): Promise<
       values,
     };
   }
+  revalidatePath("/admin");
+  revalidatePath("/videos");
+  // After editing, leave edit mode so the form goes back to "Add a video".
+  if (clean.id) redirect("/admin?notice=video_updated#videos");
   return { status: "saved", message: clean.id ? "The video was updated." : "The video was added.", errors: {}, values: EMPTY_VIDEO };
 }
 
@@ -173,6 +178,9 @@ export async function evidenceAction(_prev: EvidenceFormState, fd: FormData): Pr
   } catch {
     return { status: "error", message: "The item could not be saved.", errors: {}, values };
   }
+  revalidatePath("/admin");
+  revalidatePath("/evidence");
+  if (clean.id) redirect("/admin?notice=evidence_updated#evidence");
   return { status: "saved", message: clean.id ? "The item was updated." : "The item was added.", errors: {}, values: EMPTY_EVIDENCE };
 }
 
