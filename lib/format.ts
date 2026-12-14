@@ -97,3 +97,14 @@ function plural(n: number, word: string): string {
 export function resultCountText(count: number): string {
   return `${count.toLocaleString("en-US")} ${count === 1 ? "result" : "results"}`;
 }
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+/** "2024-03-01" or an ISO timestamp to "March 1, 2024" (UTC, so the day never shifts). */
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!m) return value;
+  const month = MONTHS[Number(m[2]) - 1];
+  return month ? `${month} ${Number(m[3])}, ${m[1]}` : value;
+}

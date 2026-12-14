@@ -15,6 +15,9 @@ function getPool(): Pool {
       types: {
         getTypeParser: (oid: number, format?: "text" | "binary") => {
           if (oid === 1700 || oid === 701 || oid === 700 || oid === 20) return (v: string) => Number(v);
+          // date stays "YYYY-MM-DD" and timestamptz becomes an ISO string, as in PostgREST JSON.
+          if (oid === 1082) return (v: string) => v;
+          if (oid === 1184) return (v: string) => new Date(v).toISOString();
           return types.getTypeParser(oid, format as "text");
         },
       } as never,

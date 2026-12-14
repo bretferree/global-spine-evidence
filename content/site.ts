@@ -66,8 +66,8 @@ export const PROCEDURE_OPTIONS = [
 export type ProcedureKey = (typeof PROCEDURE_OPTIONS)[number]["key"];
 
 export const EVIDENCE_TYPES = [
-  { key: "clinical_trial", label: "Clinical trial" },
+  { key: "trial", label: "Clinical trial" },
   { key: "guideline", label: "Guideline" },
-  { key: "systematic_review", label: "Systematic review" },
+  { key: "review", label: "Systematic review" },
   { key: "other", label: "Other" },
 ] as const;
