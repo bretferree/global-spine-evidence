@@ -1,0 +1,300 @@
+import { expect, open, tabTo, test } from "./helpers";
+
+// Keyboard-only paths. Focus is moved with Tab, arrow keys, Enter and Space only.
+
+const GROUP_FOCUSED = "Decompression-Focused (Fusions under 11 per code per year, CMS suppressed)";
+
+test("skip link: first Tab stop, Enter jumps to the main content", async ({ page }) => {
+  await open(page, "/about");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to main content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe("main");
+});
+
+test("landmarks and one h1 on every page", async ({ page }) => {
+  for (const url of ["/", "/?tab=zip", "/videos", "/pocket-card", "/evidence", "/nominate", "/about", "/disclaimer", "/surgeon/1548601461"]) {
+    await open(page, url);
+    await expect(page.locator("header")).toHaveCount(1);
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(1);
+    await expect(page.locator("main")).toHaveCount(1);
+    await expect(page.locator("footer")).toHaveCount(1);
+    await expect(page.locator("h1")).toHaveCount(1);
+  }
+});
+
+test("footer shows the data source line and the disclaimer link", async ({ page }) => {
+  await open(page, "/about");
+  const footer = page.locator("footer");
+  await expect(footer).toContainText("Data: CMS Medicare Physician & Other Practitioners, 2019 to 2024");
+  await expect(footer.getByRole("link", { name: "Medical Disclaimer" })).toBeVisible();
+  await expect(footer).toContainText(String(new Date().getFullYear()));
+});
+
+test("body text is at least 20px and controls are at least 56px tall", async ({ page }) => {
+  await open(page, "/?tab=zip");
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))).toBeGreaterThanOrEqual(20);
+  for (const sel of ["#zip", "#radius", "#region", "button[type=submit]"]) {
+    const box = await page.locator(sel).first().boundingBox();
+    expect(box?.height ?? 0, sel).toBeGreaterThanOrEqual(56);
+  }
+});
+
+test("Tab 1: type ferree, arrow to Bret Ferree, Enter opens the profile", async ({ page }) => {
+  await open(page, "/");
+  const combo = page.getByRole("combobox", { name: "Surgeon name" });
+  await tabTo(page, combo);
+  await page.keyboard.type("ferree", { delay: 40 });
+  await expect(page.getByRole("listbox", { name: "Surgeon suggestions" })).toBeVisible();
+  await expect(page.getByTestId("combobox-status")).toContainText("suggestion");
+  let found = false;
+  for (let i = 0; i < 12 && !found; i++) {
+    await page.keyboard.press("ArrowDown");
+    const active = await combo.getAttribute("aria-activedescendant");
+    found = active?.endsWith("1548601461") ?? false;
+  }
+  expect(found, "Bret Ferree is among the suggestions").toBe(true);
+  await expect(combo).toHaveAttribute("aria-expanded", "true");
+  const option = page.locator("[role=option][aria-selected=true]");
+  await expect(option).toContainText("Bret Ferree");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/surgeon\/1548601461$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bret Ferree");
+});
+
+test("Tab 1: Escape closes the list, then clears the box", async ({ page }) => {
+  await open(page, "/");
+  const combo = page.getByRole("combobox", { name: "Surgeon name" });
+  await tabTo(page, combo);
+  await page.keyboard.type("ferree", { delay: 40 });
+  await expect(page.getByRole("listbox", { name: "Surgeon suggestions" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox", { name: "Surgeon suggestions" })).toBeHidden();
+  await expect(combo).toHaveValue("ferree");
+  await page.keyboard.press("Escape");
+  await expect(combo).toHaveValue("");
+});
+
+test("Tab 1 works as a plain form too: Enter without choosing lists matches", async ({ page }) => {
+  await open(page, "/");
+  const combo = page.getByRole("combobox", { name: "Surgeon name" });
+  await tabTo(page, combo);
+  await page.keyboard.type("ferree", { delay: 40 });
+  await expect(page.getByRole("listbox", { name: "Surgeon suggestions" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/tab=name&q=ferree/);
+  await expect(page.getByTestId("name-result").filter({ hasText: "Bret Ferree" })).toBeVisible();
+  await expect(page.getByTestId("live-status")).toContainText(/\d+ results?/);
+});
+
+test("tabs: arrow keys move between tabs, Enter opens one, the URL keeps the state", async ({ page }) => {
+  await open(page, "/");
+  const first = page.getByRole("tab", { name: "Look Up a Surgeon by Name" });
+  await tabTo(page, first);
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  const second = page.getByRole("tab", { name: "Find Motion-Preserving Surgeons Near You" });
+  await expect(second).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/tab=zip/);
+  await expect(second).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "Highest-Volume Surgeons by Procedure" })).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(first).toBeFocused();
+});
+
+test("Tab 2: ZIP 45202, 50 miles, lumbar: decompression-focused group first, then the ratio group", async ({ page }) => {
+  await open(page, "/?tab=zip");
+  await tabTo(page, page.getByLabel("ZIP code", { exact: true }));
+  await page.keyboard.type("45202");
+  await page.keyboard.press("Tab"); // radius, default 50
+  await expect(page.getByLabel("Travel radius")).toHaveValue("50");
+  await page.keyboard.press("Tab"); // region, default lumbar
+  await expect(page.getByLabel("Spine region")).toHaveValue("lumbar");
+  await page.keyboard.press("Tab"); // checkbox, unchecked by default
+  await expect(page.getByLabel("Show only surgeons with a numeric ratio")).not.toBeChecked();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Find surgeons" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(/zip=45202/);
+  const results = page.getByTestId("tab2-results");
+  await expect(results).toBeVisible();
+  // Focus moves to the results heading, and the count is announced.
+  await expect(page.locator("#results-heading")).toBeFocused();
+  await expect(page.getByTestId("live-status")).toContainText(/\d+ results? within 50 miles of 45202/);
+
+  const focusedHeading = results.getByRole("heading", { name: GROUP_FOCUSED });
+  const numericHeading = results.getByRole("heading", { name: "Surgeons with a decompression-to-fusion ratio above 3.0 : 1" });
+  await expect(focusedHeading).toBeVisible();
+  await expect(numericHeading).toBeVisible();
+  const order = await page.evaluate(() => {
+    const a = document.getElementById("group-focused");
+    const b = document.getElementById("group-numeric");
+    return a && b ? (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? "focused first" : "numeric first") : "missing";
+  });
+  expect(order).toBe("focused first");
+
+  // Row content: ratio like "4.2 : 1", counts, phone link, coverage note.
+  const groups = await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-group")));
+  expect(groups.indexOf("numeric_ratio")).toBeGreaterThan(groups.lastIndexOf("decompression_focused"));
+  const numericRow = results.locator("[data-group=numeric_ratio]").first();
+  await expect(numericRow).toContainText(/\d+\.\d+ : 1/);
+  await expect(numericRow).toContainText("Counts pooled from");
+  await expect(numericRow.getByRole("link", { name: /^\(\d{3}\) \d{3}-\d{4}$/ })).toHaveAttribute("href", /^tel:\+1\d{10}$/);
+  await expect(results.locator("[data-group=decompression_focused]").first()).toContainText("fewer than 11");
+
+  // The checkbox removes the first group.
+  await tabTo(page, page.getByLabel("Show only surgeons with a numeric ratio"));
+  await page.keyboard.press("Space");
+  await expect(page.getByLabel("Show only surgeons with a numeric ratio")).toBeChecked();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/numeric=1/);
+  await expect(page.getByTestId("tab2-results").getByRole("heading", { name: "Surgeons with a decompression-to-fusion ratio above 3.0 : 1" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: GROUP_FOCUSED })).toHaveCount(0);
+  await expect(page.locator("[data-group=decompression_focused]")).toHaveCount(0);
+});
+
+test("Tab 2: cervical uses the 1.5 : 1 heading", async ({ page }) => {
+  await open(page, "/?tab=zip&zip=45202&radius=300&region=cervical");
+  await expect(page.getByTestId("tab2-results").getByRole("heading", { name: "Surgeons with a decompression-to-fusion ratio above 1.5 : 1" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /above 3\.0 : 1/ })).toHaveCount(0);
+  await expect(page.locator("[data-group=numeric_ratio]").first()).toContainText("Cervical decompressions");
+});
+
+test("Tab 2: a ZIP with nothing within 10 miles offers a one-click wider search that works", async ({ page }) => {
+  await open(page, "/?tab=zip&zip=99950&radius=10&region=lumbar");
+  await expect(page.locator("#results-heading")).toContainText("No surgeons found within 10 miles of 99950");
+  const expand = page.getByTestId("expand-radius");
+  await expect(expand).toHaveText("Search again within 25 miles");
+  await tabTo(page, expand);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/radius=25/);
+  await expect(page.locator("#results-heading")).toContainText("within 25 miles of 99950");
+
+  // A ZIP near Cincinnati that has no one within 10 miles but several within 25.
+  await open(page, "/?tab=zip&zip=41005&radius=10&region=lumbar");
+  await expect(page.getByTestId("expand-radius")).toBeVisible();
+  await page.getByTestId("expand-radius").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/radius=25/);
+  await expect(page.getByTestId("result-row").first()).toBeVisible();
+});
+
+test("Tab 2: a ZIP that is not 5 digits shows an error tied to the field", async ({ page }) => {
+  await open(page, "/?tab=zip");
+  await tabTo(page, page.getByLabel("ZIP code", { exact: true }));
+  await page.keyboard.type("4520");
+  await page.keyboard.press("Enter");
+  const zip = page.getByLabel("ZIP code", { exact: true });
+  await expect(zip).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#zip-error")).toContainText("5 digit ZIP");
+  expect(await zip.getAttribute("aria-describedby")).toContain("zip-error");
+  await expect(page.getByTestId("tab2-results")).toHaveCount(0);
+});
+
+test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", async ({ page }) => {
+  await open(page, "/?tab=procedure");
+  await tabTo(page, page.getByLabel("ZIP code", { exact: true }));
+  await page.keyboard.type("45202");
+  await tabTo(page, page.getByLabel("Procedure", { exact: true }));
+  for (let i = 0; i < 5; i++) {
+    if ((await page.getByLabel("Procedure", { exact: true }).inputValue()) === "acdf") break;
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect(page.getByLabel("Procedure", { exact: true })).toHaveValue("acdf");
+  await tabTo(page, page.getByRole("button", { name: "Find surgeons" }));
+  await page.keyboard.press("Enter");
+
+  const results = page.getByTestId("tab3-results");
+  await expect(results).toBeVisible();
+  await expect(page.getByTestId("live-status")).toContainText(/\d+ results? within 50 miles of 45202/);
+  await expect(results).toContainText("ACDF Neck Fusion");
+  const volumes = (await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-volume"))))) as number[];
+  expect(volumes.length).toBeGreaterThan(3);
+  for (let i = 1; i < volumes.length; i++) expect(volumes[i]).toBeLessThanOrEqual(volumes[i - 1]);
+  const first = results.getByTestId("result-row").first();
+  await expect(first).toContainText("Distance");
+  await expect(first).toContainText("Overall cervical ratio");
+});
+
+test("Print Results button exists on tabs with results and print view keeps inputs and results", async ({ page }) => {
+  await open(page, "/?tab=zip&zip=45202&radius=50&region=lumbar");
+  await expect(page.getByRole("button", { name: "Print Results" })).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("tab2-results")).toBeVisible();
+  await expect(page.locator("#zip")).toBeVisible();
+  await expect(page.locator("header.site-header")).toBeHidden();
+  await expect(page.locator("footer")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Print Results" })).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=acdf");
+  await expect(page.getByRole("button", { name: "Print Results" })).toBeVisible();
+});
+
+test("every tab shows the How to Read These Numbers callout with the benchmark placeholder", async ({ page }) => {
+  for (const url of ["/", "/?tab=zip", "/?tab=procedure", "/surgeon/1548601461"]) {
+    await open(page, url);
+    const callout = page.getByTestId("how-to-read");
+    await expect(callout.getByRole("heading", { name: "How to Read These Numbers" })).toBeVisible();
+    await expect(callout).toContainText("Benchmark figures from Dr. Ferree will be added here.");
+    await expect(callout).toContainText("fewer than 11");
+    await expect(callout).toContainText("Original Medicare Part B");
+    await expect(callout).toContainText("trauma, tumor, or deformity");
+  }
+});
+
+test("surgeon page: Bret Ferree profile with summary and year table; unknown NPI is a 404", async ({ page }) => {
+  await open(page, "/surgeon/1548601461");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bret Ferree");
+  const lumbar = page.getByTestId("lumbar-section");
+  await expect(lumbar.getByRole("heading", { name: "Multi-Year Combined Summary" })).toBeVisible();
+  await expect(lumbar).toContainText("Total Primary Surgeries");
+  await expect(lumbar).toContainText("% Decompression-Only");
+  await expect(lumbar.getByRole("table")).toContainText("2019");
+  await expect(lumbar.getByRole("table")).toContainText("2024");
+  await expect(lumbar.locator("caption")).toBeVisible();
+  const cervical = page.getByTestId("cervical-section");
+  await expect(cervical).toContainText("Cervical Disc Replacement (22856)");
+  await expect(page.getByRole("button", { name: "Print This Page" })).toBeVisible();
+
+  const res = await page.goto("/surgeon/0000000000");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Page not found");
+  const bad = await page.goto("/surgeon/abc");
+  expect(bad?.status()).toBe(404);
+});
+
+test("noindex: staging sends X-Robots-Tag and robots.txt disallows everything", async ({ request }) => {
+  const home = await request.get("/");
+  expect(home.headers()["x-robots-tag"]).toContain("noindex");
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toMatch(/Disallow: \//);
+});
+
+test("with JavaScript off the three tabs still work as plain forms", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("/?tab=zip");
+  await page.getByLabel("ZIP code", { exact: true }).fill("45202");
+  await page.getByRole("button", { name: "Find surgeons" }).click();
+  await expect(page).toHaveURL(/zip=45202/);
+  await expect(page.getByTestId("tab2-results")).toBeVisible();
+  await page.goto("/?tab=procedure");
+  await page.getByLabel("ZIP code", { exact: true }).fill("45202");
+  await page.getByLabel("Procedure", { exact: true }).selectOption("acdf");
+  await page.getByRole("button", { name: "Find surgeons" }).click();
+  await expect(page.getByTestId("tab3-results")).toBeVisible();
+  await page.goto("/?tab=name");
+  await page.getByLabel("Surgeon name").fill("ferree");
+  await page.getByRole("button", { name: "Search by name" }).click();
+  await expect(page.getByTestId("name-result").filter({ hasText: "Bret Ferree" })).toBeVisible();
+  await context.close();
+});
