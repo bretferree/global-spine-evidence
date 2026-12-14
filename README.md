@@ -129,3 +129,74 @@ Your repository already has the `SUPABASE_DATABASE_URL` secret the workflow need
 2. Update the existing `SUPABASE_DATABASE_URL` secret with a fresh copy of the Supabase **Session pooler** connection string (Supabase dashboard, **Connect** button, **Session pooler**; it starts with `postgresql://postgres.<project-ref>:` and uses port 5432), with the password placeholder replaced by your database password and `?sslmode=require` added at the end. If the password contains special characters such as `@`, `/` or `#`, use their URL-encoded forms (`%40`, `%2F` or `%23`). Keep the connection string private. GitHub's hosted runners have no IPv6, and Supabase's direct connection (`db.<project-ref>.supabase.co`) is IPv6-only unless the paid IPv4 add-on is enabled, so the direct string would fail there. Leave the Transaction pooler (port 6543) aside as well, since the pipeline holds one session open for its bulk loads.
 3. To test the refresh, open **Actions > CMS Annual Medicare Data Refresh > Run workflow**, choose `stage_only` and leave the starting year at 2019. When the run finishes, download the summary under Artifacts and compare the new figures with the live ones. Keep the run ID for the Publish step. `publish_direct` replaces the live data immediately and should only be used for a deliberate direct load.
 4. In `stage_only` mode the workflow leaves live data untouched and stores the comparison summary in `public.etl_runs`. To publish the reviewed run, run the workflow again with `mode=publish_existing_run` and that run ID (or call `public.publish_etl_run(run_id)` from the admin backend). Tick `allow_year_range_change` only when a published year is meant to be dropped.
+
+## Website (Milestone 2)
+
+The public website and the admin page are a Next.js app (App Router, TypeScript, Tailwind CSS) in this repository, next to `etl/` and `sql/`. Vercel detects it with no settings. The browser never talks to the database: pages are server components, searches are plain GET forms plus one route handler (`/api/autocomplete`), and every admin action is a server action. Data calls go through one module, `lib/db` (`rpc(name, args, opts)`).
+
+### Pages
+
+| Address | What it is |
+|---|---|
+| `/` | Mission paragraph and three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. |
+| `/surgeon/[npi]` | Profile: Lumbar and Cervical Multi-Year Combined Summary, Year-by-Year tables, coverage note |
+| `/videos` | "Spinal Fusion Myths" video library |
+| `/pocket-card` | 5-Question Doctor Visit Pocket Card (prints on one US Letter page) |
+| `/evidence` | Global Evidence Library, filter by type |
+| `/nominate` | Surgeon nomination form (4 fields) |
+| `/about`, `/disclaimer` | About Dr. Ferree and Medical Disclaimer (drafts, see `content/README.md`) |
+| `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, Nominations (not indexed) |
+
+All visible wording lives in `content/`. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.
+
+### Setting up the database for the website
+
+Run `sql/004_site.sql` after `001` and `002` (it is safe to run again). It adds the Tab 2 two-group search, the content tables, the admin functions and `get_data_coverage()`. Then add the site owner as an administrator, after his Supabase Auth user exists (Supabase dashboard, Authentication, Users shows the user id):
+
+```sql
+INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree');
+```
+
+### Environment variables (Vercel)
+
+| Variable | Needed | Meaning |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project URL and the public (anon) key |
+| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` and a `robots.txt` that disallows everything. Set `production` only for the public launch. |
+| `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, each nomination is also emailed to the office inbox through Resend. The nomination is always saved first and never depends on the email. |
+| `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>` |
+| `GITHUB_ACTIONS_TOKEN`, `GITHUB_REPOSITORY` | no | A fine-grained token with Actions write on the repository turns on the admin "Start yearly update" button (default repository `bretferree/global-spine-evidence`). Without the token the admin page shows a link to the Actions page and two plain steps. |
+
+### Admin sign-in
+
+`/admin` needs a real Supabase Auth session: sign in at `/admin/login` with email and password. The account must also be listed in `public.site_admins` (`is_site_admin()` true); otherwise the page says "Not authorised" and offers Sign out. Nothing goes live until an administrator presses Publish.
+
+Local testing only: when **both** `DATA_BACKEND=localpg` and `LOCAL_ADMIN_TEST_USER_ID=<uuid>` are set, `/admin` treats every visitor as that user (no password), and the data layer talks to a local PostgreSQL through `pg`. This cannot switch on by accident in production: Vercel never sets `DATA_BACKEND`, the local path needs both variables, and the code refuses it when `VERCEL_ENV=production`.
+
+### Running it locally
+
+```bash
+npm install
+npm run dev            # needs a database: set the variables below, or the Supabase ones
+npm run build && npm start
+```
+
+Local PostgreSQL setup (see the header of `e2e/fixtures/supabase_stub.sql` for the order): the stub, `001`, `002`, `004`, then the stub again (adds the test administrator `00000000-0000-4000-8000-00000000a001`). Then:
+
+```bash
+export DATA_BACKEND=localpg
+export LOCAL_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres
+export LOCAL_ADMIN_TEST_USER_ID=00000000-0000-4000-8000-00000000a001
+```
+
+### Tests
+
+```bash
+npm run lint && npx tsc --noEmit   # lint and types
+npm test                           # unit tests (vitest): formatting, ZIP, YouTube links, nominations, SQL building
+npm run test:e2e                   # builds, starts the site on port 3100, runs Playwright
+```
+
+The Playwright tests run in Chromium at three sizes (phone 390x844, iPad 820x1180, desktop 1280x900) against `next start` with the local PostgreSQL backend. They run axe-core with the tags wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa and best-practice on every page, on each tab's results state and on the admin page; they also cover keyboard-only paths, printing the pocket card to one Letter page, the nomination form and the admin forms. A small local server stands in for YouTube's oEmbed answer and browser requests to any other host are refused, so tests never reach the network. Rows the tests add (their titles and names start with "E2E") are removed when the run ends. A made-up staged run for the admin comparison table is read from `e2e/fixtures/refresh-status-staged.json` when the page address has `?status_fixture=staged`, and only in the local test setup.
+
+Screen reader checks with NVDA are done by hand on Windows, since they cannot run in a script.

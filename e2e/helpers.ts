@@ -36,7 +36,7 @@ const TINY_PNG = Buffer.from(
  * touches the network.
  */
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     const external: string[] = [];
     await page.route(
       (url) => !["127.0.0.1", "localhost"].includes(url.hostname),
@@ -48,7 +48,7 @@ export const test = base.extend({
         return route.abort();
       },
     );
-    await use(page);
+    await provide(page);
     // No page may depend on an outside address for anything but images.
     const notImages = external.filter((u) => !/\.(jpg|png|gif|webp)$/i.test(u));
     expect(notImages, "requests to outside hosts").toEqual([]);
