@@ -29,6 +29,7 @@ describe("content requirements", () => {
   it("has the five pocket card questions and the case log request", () => {
     expect(pocket.POCKET_CARD_QUESTIONS).toHaveLength(5);
     expect(pocket.POCKET_CARD_QUESTIONS.join(" ")).toContain("HIPAA-compliant 2-year hospital recertification case log");
+    expect(pocket.POCKET_CARD_HIGHLIGHTED_QUESTION).toContain("HIPAA-compliant 2-year hospital recertification case log");
   });
   it("keeps the benchmark placeholder in its own constant", () => {
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toBe("Benchmark figures from Dr. Ferree will be added here.");
@@ -37,7 +38,7 @@ describe("content requirements", () => {
     expect(about.ABOUT_BIO_PENDING).toBe("Full biography to come from Dr. Ferree.");
     expect(about.ABOUT_PARAGRAPHS.join(" ")).toContain("40 years of experience");
   });
-  it("one decompression-focused label, with the agreed wording", () => {
+  it("one decompression-focused label, kept in one place", () => {
     expect(site.DECOMP_FOCUSED_LABEL).toBe("Decompression-Focused (Fusions under 11 per code per year, CMS suppressed)");
   });
   it("lists the six navigation items and five procedures", () => {

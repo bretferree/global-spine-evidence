@@ -180,13 +180,17 @@ test("evidence library: add, filter on the public page, edit, delete", async ({ 
   expect(await sql("SELECT 1 FROM public.evidence_items WHERE title LIKE 'E2E%'")).toHaveLength(0);
 });
 
-test("public empty states appear when nothing is published", async ({ page }) => {
+test("public empty states appear when nothing is published, and pass axe", async ({ page }) => {
+  await cleanupTestRows();
   const videos = await sql("SELECT 1 FROM public.site_videos WHERE is_published");
-  await open(page, "/videos");
-  if (videos.length === 0) await expect(page.getByTestId("videos-empty")).toBeVisible();
   const evidence = await sql("SELECT 1 FROM public.evidence_items WHERE is_published");
+  test.skip(videos.length > 0 || evidence.length > 0, "the test database has published videos or evidence items of its own");
+  await open(page, "/videos");
+  await expect(page.getByTestId("videos-empty")).toBeVisible();
+  await expectNoAxeViolations(page, "videos page with nothing published");
   await open(page, "/evidence");
-  if (evidence.length === 0) await expect(page.getByTestId("evidence-empty")).toBeVisible();
+  await expect(page.getByTestId("evidence-empty")).toBeVisible();
+  await expectNoAxeViolations(page, "evidence library with nothing published");
 });
 
 test("yearly Medicare data: runs table, no staged run, and the two plain steps", async ({ page }) => {

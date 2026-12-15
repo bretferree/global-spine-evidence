@@ -1,6 +1,6 @@
-# GlobalSpineEvidence.org data pipeline
+# GlobalSpineEvidence.org website and data pipeline
 
-This repository holds the CMS Medicare data ingestion pipeline, PostgreSQL and Supabase schema, search SQL functions, verification tooling, and yearly GitHub Actions refresh workflow for GlobalSpineEvidence.org.
+This repository holds the GlobalSpineEvidence.org website (see "Website (Milestone 2)" below) and its CMS Medicare data ingestion pipeline, PostgreSQL and Supabase schema, search SQL functions, verification tooling, and yearly GitHub Actions refresh workflow.
 
 ## Data sources and filtering rules
 

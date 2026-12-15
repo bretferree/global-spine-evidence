@@ -20,6 +20,11 @@ test("pocket card prints to exactly one US Letter page, black on white", async (
   await expect(page.locator("footer")).toBeHidden();
   await expect(page.getByRole("button", { name: "Print 1-Page Pocket Card" })).toBeHidden();
   await expect(page.locator(".pocket-card li")).toHaveCount(5);
+  // The case-log question is the one highlighted, with a heavy black frame on paper
+  const highlighted = page.locator(".pocket-card li.pocket-highlight");
+  await expect(highlighted).toHaveCount(1);
+  await expect(highlighted).toContainText("HIPAA-compliant 2-year hospital recertification case log");
+  expect(await highlighted.evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth))).toBeGreaterThanOrEqual(3);
   const colours = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
     const li = getComputedStyle(document.querySelector(".pocket-card li")!);

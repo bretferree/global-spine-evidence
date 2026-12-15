@@ -13,5 +13,8 @@ export const POCKET_CARD_QUESTIONS: readonly string[] = [
   "What results and complications have your own patients had, and how often is a second operation needed?",
 ];
 
+/** The question the card highlights: the specification asks for the case-log request to stand out. */
+export const POCKET_CARD_HIGHLIGHTED_QUESTION = POCKET_CARD_QUESTIONS[1];
+
 export const POCKET_CARD_NOTE =
   "Global Spine Evidence is a free educational site. This card is not medical advice.";
