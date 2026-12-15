@@ -74,11 +74,62 @@ test("Tab 1: type ferree, arrow to Bret Ferree, Enter opens the profile", async 
 test("a menu link moves focus to the new page's heading; a first page load does not", async ({ page }) => {
   await open(page, "/");
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
-  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About Dr. Ferree" });
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const menu = nav.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) {
+    // Phone width: the links are behind the Menu button.
+    await tabTo(page, menu);
+    await page.keyboard.press("Enter");
+  }
+  const link = nav.getByRole("link", { name: "About Dr. Ferree" });
   await tabTo(page, link);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("menu: on a phone the links open and close behind the Menu button; wider screens show them all", async ({ page }, info) => {
+  await open(page, "/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const menu = nav.getByRole("button", { name: "Menu" });
+  const links = nav.getByRole("link");
+  if (info.project.name !== "phone-390") {
+    await expect(menu).toBeHidden();
+    await expect(links).toHaveCount(6);
+    for (const l of await links.all()) await expect(l).toBeVisible();
+    return;
+  }
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(links).toHaveCount(0);
+  await tabTo(page, menu);
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(links).toHaveCount(6);
+  for (const l of await links.all()) await expect(l).toBeVisible();
+  // Escape closes the menu and keeps focus on the button.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeFocused();
+  await expect(links).toHaveCount(0);
+  // A tap opens it; choosing a link opens that page and closes the menu.
+  await menu.click();
+  await nav.getByRole("link", { name: "Videos" }).click();
+  await expect(page).toHaveURL(/\/videos$/);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(links).toHaveCount(0);
+});
+
+test("menu: with scripts off a phone shows every link and no Menu button", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("button", { name: "Menu" })).toBeHidden();
+  await expect(nav.getByRole("link")).toHaveCount(6);
+  for (const l of await nav.getByRole("link").all()) await expect(l).toBeVisible();
+  await context.close();
 });
 
 test("Tab 1: the active suggestion stays in view while the arrow keys move through a full list", async ({ page }) => {

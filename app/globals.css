@@ -291,6 +291,17 @@ p, ul, ol, dl { margin: 0 0 1rem; }
   font-weight: 600;
 }
 .nav-list a[aria-current="page"] { background: var(--color-brand); color: #fff; text-decoration: none; border-radius: 6px; }
+/* Phone menu: under 40rem, and only where scripts run, the links fold behind the "Menu" button
+   (components/MainNav.tsx). Without scripts the button stays hidden and every link is shown. */
+.menu-button { display: none; }
+@media (max-width: 39.99rem) and (scripting: enabled) {
+  .site-header .wrap { position: relative; }
+  .site-title { padding: 0.75rem 6.5rem 0.75rem 0; line-height: 1.25; }
+  .menu-button { display: inline-flex; position: absolute; top: 1.2rem; right: 1rem; padding: 0.5rem 1rem; }
+  .nav-list[data-open="false"] { display: none; }
+  .nav-list { flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 0 0 0.75rem; }
+  .nav-list a { min-height: 56px; }
+}
 .site-footer { border-top: 4px solid var(--color-brand); background: var(--color-paper); margin-top: 3rem; padding: 1.5rem 0; }
 
 /* Results */
