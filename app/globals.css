@@ -226,8 +226,8 @@ p, ul, ol, dl { margin: 0 0 1rem; }
   font-weight: 600;
 }
 
-/* Tabs */
-.tablist { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+/* Tabs: one joined stack on phones and tablets; from 64rem (1024px) one even row of three equal tabs. */
+.tablist { display: flex; flex-direction: column; margin: 1.5rem 0 0; padding: 0; list-style: none; }
 .tab {
   display: flex;
   align-items: center;
@@ -238,10 +238,17 @@ p, ul, ol, dl { margin: 0 0 1rem; }
   color: var(--color-brand);
   background: #fff;
   border: 3px solid var(--color-brand);
-  border-radius: 8px 8px 0 0;
-  flex: 1 1 14rem;
+  border-radius: 0;
 }
+.tab + .tab { margin-top: -3px; }
+.tab:first-child { border-radius: 8px 8px 0 0; }
+.tab:focus-visible { position: relative; z-index: 1; }
 .tab[aria-selected="true"] { background: var(--color-brand); color: #fff; }
+@media (min-width: 64rem) {
+  .tablist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .tab { justify-content: center; text-align: center; text-wrap: balance; border-radius: 8px 8px 0 0; }
+  .tab + .tab { margin-top: 0; }
+}
 .tabpanel {
   border: 3px solid var(--color-brand);
   border-radius: 0 0 8px 8px;
