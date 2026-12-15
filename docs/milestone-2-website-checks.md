@@ -19,7 +19,7 @@ The pocket card prints on exactly one US Letter page, with the question about th
 
 ## Screen reader (NVDA)
 
-On December 15 I went through the staging site with the NVDA screen reader (version 2026.3.2) in Microsoft Edge on Windows 11, using the keyboard only, and checked what NVDA said in its speech log. The pass covered the home page and the three search tabs, the name suggestions in Tab 1, a ZIP code search and a procedure search with their error messages, a surgeon page and its year-by-year tables, the nomination form and its error messages, the pocket card, video, evidence, About and Disclaimer pages, the admin sign-in form and the footer.
+On December 15 I went through the staging site with the NVDA screen reader (version 2026.3.2) in Microsoft Edge on Windows 11, using the keyboard only, and checked what NVDA said in its speech log. The pass covered the home page and the three search tabs, the name suggestions in Tab 1, a ZIP code search with its error messages, a procedure search, a surgeon page and its year-by-year tables, the nomination form and its error messages, the pocket card, video, evidence, About and Disclaimer pages, the admin sign-in form and the footer.
 
 NVDA read out the page titles, headings and landmarks, the search tabs with their place ("1 of 3"), how many name suggestions there are as you type, how many results a search found, every error message, and the column and row headings with each table cell.
 
@@ -30,7 +30,7 @@ It also turned up four problems, which this update fixes:
 - The four boxes of the nomination form are now announced as required.
 - The footer's copyright line was read with the year run into the site name ("2026Global Spine Evidence"). It is now read with the space.
 
-The browser tests check each of these fixes, and they will show on the staging site once this update is in the repository. Two things I left as they are, since neither hides anything: after a search NVDA says the number of results more than once, and the facts on each result card are read as a list with two items per fact, a label and a value.
+The browser tests check each of these fixes, and they will show on the staging site once this update is in the repository. Three things I left as they are, since none of them hides anything: after a search NVDA says the number of results more than once, the facts on each result card are read as a list with two items per fact, a label and a value, and after the "Skip to main content" link NVDA reads the main part of the page through in one go.
 
 ## Numbers on the pages
 
