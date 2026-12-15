@@ -138,7 +138,7 @@ function RegionSection({
     <section aria-labelledby={headingId} data-testid={`${region}-section`}>
       <h2 id={headingId}>{title}</h2>
       <h3>Multi-Year Combined Summary</h3>
-      <dl className="facts">
+      <dl className="facts facts-tiles">
         <div>
           <dt>Total Primary Surgeries Reported by CMS</dt>
           <dd>{formatPooledCount(sum.total_primary_surgeries)}</dd>
