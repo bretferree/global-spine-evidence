@@ -3,17 +3,17 @@
 Prepared by: Thomas Darby
 Date: December 15, 2026
 
-This note covers the website in the global-spine-evidence repository (the Next.js app beside `etl/` and `sql/`) and the database additions in `sql/004_site.sql`, which are already in your Supabase project. Vercel builds the staging site from the repository's main branch, at https://global-spine-evidence-6gs6.vercel.app.
+This note covers the website in the global-spine-evidence repository (the Next.js app beside `etl/` and `sql/`) and the database additions in `sql/004_site.sql`, which are already in your Supabase project. Vercel builds the staging site from the repository's main branch, at https://global-spine-evidence.vercel.app.
 
 ## Accessibility
 
-I ran axe-core, using its level A and AA rules for WCAG 2.0, 2.1 and 2.2, its AAA rules and its best-practice rules, 37 times at each of three screen sizes: a phone (390 pixels wide), an iPad (820) and a desktop (1280). The scans covered each search tab empty and with results, a name with no match in Tab 1, and on Tabs 2 and 3 a search with no surgeon nearby (with its wider-search button), a ZIP code that isn't in the ZIP code list, and a ZIP code box left blank or not 5 digits. They also covered the surgeon page, the page-not-found screen, every content page, the video and evidence pages both empty and with a sample video and a sample evidence item, the nomination form showing its error messages, the admin sign-in form, and the signed-in admin screens, including editing, a delete confirmation, a sample staged run and the publish confirmation. A few screens were scanned twice by different tests. axe found no violations at any size. The AAA rules include the enhanced contrast check, which asks for 7:1 on normal-size text.
+I ran axe-core, using its level A and AA rules for WCAG 2.0, 2.1 and 2.2, its AAA rules and its best-practice rules, 37 times at each of three screen sizes, a phone (390 pixels wide), an iPad (820) and a desktop (1280), and on the phone twice more with its menu open. The scans covered each search tab empty and with results, a name with no match in Tab 1, and on Tabs 2 and 3 a search with no surgeon nearby (with its wider-search button), a ZIP code that isn't in the ZIP code list, and a ZIP code box left blank or not 5 digits. They also covered the surgeon page, the page-not-found screen, every content page, the video and evidence pages both empty and with a sample video and a sample evidence item, the nomination form showing its error messages, the admin sign-in form, and the signed-in admin screens, including editing, a delete confirmation, a sample staged run and the publish confirmation. A few screens were scanned twice by different tests. axe found no violations at any size. The AAA rules include the enhanced contrast check, which asks for 7:1 on normal-size text.
 
-For the senior-friendly layout in the specification, I also measured 12 pages and search views as they load from your Supabase project, at the same three sizes. On those pages the smallest text was 18px and body text was 20px, the shortest text box, menu or button was 59px tall, and none of them scrolled sideways. The style sheet sets text boxes, menus and buttons to at least 56px.
+For the senior-friendly layout in the specification, I also measured 12 pages and search views as they load from your Supabase project, at the same three sizes. On those pages the smallest text was 18px and body text was 20px, the shortest text box, menu or button was 58px tall (the Menu button on a phone), and none of them scrolled sideways. The style sheet sets text boxes, menus and buttons to at least 56px.
 
 ## Keyboard and printing
 
-I checked these with the keyboard alone: the "Skip to main content" link, which is the first Tab stop; the three search tabs, which move with the arrow keys, Home and End; the name suggestions in Tab 1, where typing part of a name opens the list of matches, the arrow keys move through it and keep the chosen name in view, Enter opens the surgeon's page and Escape closes the list; the ZIP and procedure searches; the "numeric ratio only" checkbox in Tab 2, which removes the decompression-focused surgeons listed first; and the wider-search button that appears when no surgeon is found within the chosen distance. All three searches and the nomination form also work with JavaScript turned off.
+I checked these with the keyboard alone: the "Skip to main content" link, which is the first Tab stop; the Menu button that holds the page links on a phone, which opens with Enter and closes with Escape or when a link is chosen; the three search tabs, which move with the arrow keys, Home and End; the name suggestions in Tab 1, where typing part of a name opens the list of matches, the arrow keys move through it and keep the chosen name in view, Enter opens the surgeon's page and Escape closes the list; the ZIP and procedure searches; the "numeric ratio only" checkbox in Tab 2, which removes the decompression-focused surgeons listed first; and the wider-search button that appears when no surgeon is found within the chosen distance. All three searches and the nomination form also work with JavaScript turned off.
 
 The pocket card prints on exactly one US Letter page, with the question about the hospital case log in a heavy frame so that it stands out. Print Results prints the search and the results on screen. When there is more than one page of results, the printout says which ones it holds, for example results 1 to 100 of 250.
 
@@ -30,7 +30,7 @@ It also turned up four problems, which this update fixes:
 - The four boxes of the nomination form are now announced as required.
 - The footer's copyright line was read with the year run into the site name ("2026Global Spine Evidence"). It is now read with the space.
 
-The browser tests check each of these fixes, and they will show on the staging site once this update is in the repository. Three things I left as they are, since none of them hides anything: after a search NVDA says the number of results more than once, the facts on each result card are read as a list with two items per fact, a label and a value, and after the "Skip to main content" link NVDA reads the main part of the page through in one go.
+The browser tests check each of these fixes, and they are on the staging site. Three things I left as they are, since none of them hides anything: after a search NVDA says the number of results more than once, the facts on each result card are read as a list with two items per fact, a label and a value, and after the "Skip to main content" link NVDA reads the main part of the page through in one go.
 
 ## Numbers on the pages
 
@@ -46,7 +46,7 @@ On the admin page I added, edited and deleted a video and an evidence item, and 
 
 I checked the database functions in your project role by role, and undid every test change afterwards. A visitor can search, read published videos and evidence items, and send a nomination. A visitor cannot call any admin function or read the nominations, the admin list or the refresh records. A signed-in account that isn't on the admin list gets "Not authorised". Publishing a run that isn't the staged one is refused. I also ran the website locally with only its public settings, the project address and the publishable key, and checked the public pages against your Supabase project. Opening the admin page there took me to the sign-in screen. I tested the signed-in admin screens separately, with a local test account and a test copy of the database.
 
-In all, 204 browser tests (68 at each screen size) and 73 unit tests pass.
+In all, 219 browser tests (73 at each screen size) and 73 unit tests pass.
 
 ## Still to check on the staging site
 
