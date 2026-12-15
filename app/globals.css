@@ -115,10 +115,12 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 }
 .skip-link:focus { top: 0.5rem; }
 
+/* Side padding only, so the space above and below the page's content (pt-6 on main) applies. */
 .wrap {
   max-width: 62rem;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 /* Form controls: at least 56px tall. */
