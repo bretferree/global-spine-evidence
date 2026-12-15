@@ -121,6 +121,30 @@ test("menu: on a phone the links open and close behind the Menu button; wider sc
   await expect(links).toHaveCount(0);
 });
 
+test("menu: on a phone, choosing the link of the page already showing closes the menu and moves focus to its heading", async ({ page }, info) => {
+  await open(page, "/videos");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const menu = nav.getByRole("button", { name: "Menu" });
+  const links = nav.getByRole("link");
+  if (info.project.name !== "phone-390") {
+    // Wider screens have no Menu button: the links are always shown.
+    await expect(menu).toBeHidden();
+    await expect(links).toHaveCount(6);
+    return;
+  }
+  await tabTo(page, menu);
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  const current = nav.getByRole("link", { name: "Videos" });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await tabTo(page, current);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/videos$/);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(links).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
 test("menu: with scripts off a phone shows every link and no Menu button", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();

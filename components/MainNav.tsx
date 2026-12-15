@@ -8,8 +8,9 @@ import { NAV_ITEMS } from "@/content/site";
 /**
  * The main menu. On a phone (under 40rem wide, with scripts on) the six links sit behind a
  * "Menu" button that opens and closes them; Escape closes it and puts focus back on the button,
- * and opening another page closes it. With scripts off, or on a wider screen, the links are
- * always shown and the button is not (app/globals.css, "Header, nav, footer").
+ * and choosing any link closes it, the link of the page already showing included (focus then goes
+ * to that page's heading, as it does after a move to another page). With scripts off, or on a wider
+ * screen, the links are always shown and the button is not (app/globals.css, "Header, nav, footer").
  */
 export function MainNav() {
   const pathname = usePathname() ?? "/";
@@ -30,6 +31,20 @@ export function MainNav() {
     }
   }
 
+  // Choosing a link closes the menu. For the page already showing nothing else changes, so focus
+  // goes to its heading instead of staying on a link that the closed menu hides.
+  function onLinkClick(current: boolean) {
+    if (!open) return;
+    setOpen(false);
+    if (current) {
+      const heading = document.querySelector<HTMLElement>("main h1");
+      if (heading) {
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.focus();
+      }
+    }
+  }
+
   return (
     <nav aria-label="Main" className="main-nav" onKeyDown={onKeyDown}>
       <button
@@ -47,7 +62,7 @@ export function MainNav() {
           const current = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           return (
             <li key={item.href}>
-              <Link href={item.href} aria-current={current ? "page" : undefined}>
+              <Link href={item.href} aria-current={current ? "page" : undefined} onClick={() => onLinkClick(current)}>
                 {item.label}
               </Link>
             </li>
