@@ -1,6 +1,79 @@
 # GlobalSpineEvidence.org website and data pipeline
 
-This repository holds the GlobalSpineEvidence.org website (see "Website (Milestone 2)" below) and its CMS Medicare data ingestion pipeline, PostgreSQL and Supabase schema, search SQL functions, verification tooling, and yearly GitHub Actions refresh workflow.
+This repository holds the GlobalSpineEvidence.org website (see "Website" below) and its CMS Medicare data ingestion pipeline, PostgreSQL and Supabase schema, search SQL functions, verification tooling, and yearly GitHub Actions refresh workflow.
+
+## Handover guide
+
+This part is for you, Bret, and for whoever looks after the site later. The technical reference for a developer starts at "Data sources and filtering rules" below.
+
+### What you own and where it lives
+
+| Service | What it does | Where to find it |
+|---|---|---|
+| GitHub | Holds the code (this repository, `bretferree/global-spine-evidence`) and runs the yearly Medicare update | Your GitHub account |
+| Vercel | Builds the website from GitHub and serves it to visitors | Your Vercel account, free Hobby plan |
+| Supabase | The database: the Medicare numbers, your videos and evidence items, the nominations, and the admin sign-in | Your Supabase organization, free plan |
+| Namecheap | The two domain names, GlobalSpineEvidence.org and GlobalSpineEvidence.com | Your Namecheap account |
+| Resend | Emails each nomination to your inbox | Your Resend account |
+
+Nothing runs on my side. Every part of the site sits in these accounts of yours.
+
+### The live site and the two domains
+
+The site's address is https://globalspineevidence.org. The other three names, www.globalspineevidence.org, globalspineevidence.com and www.globalspineevidence.com, send visitors to it. These forwards are set in Vercel, in the project that has the domain, under Settings, then Domains.
+
+The padlock comes from a free certificate that Vercel renews by itself. It keeps working as long as the DNS records at Namecheap point at Vercel. Those are the records under Domain List, Manage, Advanced DNS: an A record for `@` and a CNAME record for `www` on each domain, with the values Vercel shows on its Domains page. Leave them as they are. If one is changed or deleted, that name stops loading and Vercel's Domains page marks it with a warning.
+
+Both domains are paid up to December 12, 2027. In Namecheap's Domain List, check that Auto-Renew is switched on for both. A domain that lapses takes the site offline, and after a grace period someone else can buy the name.
+
+The Vercel addresses that end in `.vercel.app` always ask search engines to leave them out, so Google lists the site under its own address only. That address is open to search engines once `NEXT_PUBLIC_SITE_STAGE` is set to `production` (see "Environment variables" below). Until then, people can visit the site, but Google won't list it.
+
+### Things you'll do from time to time
+
+All of these are on the admin page, https://globalspineevidence.org/admin, after you sign in with your admin email and password.
+
+- To add a video, go to Videos, paste the YouTube link and press Look up. The title and the picture fill in by themselves. Add a short summary, the episode number and its place in the order, tick Published and press Add video. It shows on the Videos page straight away, and you can edit it later from the same list.
+- To add a study or guideline, go to Evidence Library, choose the type and fill in the title, a short summary, the source, its link and the date. Tick Published and press Add item.
+- Nominations are saved first and listed in the Nominations table, which also says whether each one's email was sent. With Resend set up, each nomination is emailed to the address in `NOMINATION_INBOX`.
+- Every June 15, GitHub collects the newest CMS files and stages them for the yearly Medicare update. It never publishes them by itself. The next time you open the admin page, the Yearly Medicare Data section shows the new counts next to the live ones, and if they look right you press Publish and confirm. You can also start an update yourself with "Start yearly update". Without the `GITHUB_ACTIONS_TOKEN` setting, that button shows two short steps for starting it from GitHub instead. GitHub turns off scheduled runs in a public repository after 60 days with no activity, so look at the Actions tab in early June and switch the workflow back on if it says it is disabled.
+
+If you forget the admin password, a developer can set a new one for your user in Supabase. The site has no reset link of its own.
+
+### Changing the wording
+
+The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the pocket card questions, the About page, the disclaimer and the search labels. `content/README.md` says which of them are still drafts waiting for your wording.
+
+To change one, open the file on GitHub, click the pencil icon, edit the text between the quotation marks, and click Commit changes. Vercel builds the new version and puts it live in a minute or two. If you'd rather not edit code files, send the new wording to whoever looks after the site and they can make the change.
+
+### Settings in Vercel
+
+The site's settings are in Vercel, in the project that has the domain, under Settings, then Environment Variables. The full list is under "Environment variables" further down. A changed setting only takes effect in a new build, so afterwards go to Deployments, open the menu next to the newest one and choose Redeploy. The ones you're most likely to touch:
+
+- `NOMINATION_INBOX` is where nominations are emailed. To use a @globalspineevidence.org address, add that domain in Resend first. Resend then gives you a few DNS records to enter at Namecheap.
+- `RESEND_API_KEY` is the key Resend gave you.
+- `GITHUB_ACTIONS_TOKEN` turns on the "Start yearly update" button. A GitHub token stops working on the expiry date you chose when you made it, so put a reminder in your calendar to make a new one before then.
+
+### What it costs
+
+Vercel, Supabase, Resend (up to 100 emails a day) and GitHub's yearly update all run on free plans. The only regular bill is the two domain renewals at Namecheap. Vercel's free plan is meant for non-commercial sites, so if the site ever takes payments or carries advertising, Vercel will ask for its paid plan.
+
+Supabase pauses a free project that has had no activity for a week. A live site with visitors stays active. If Supabase ever emails you that the project is paused, open it in the Supabase dashboard and restore it.
+
+The Medicare numbers can always be loaded again from CMS. Your videos, evidence items and nominations can't, so every few months it's worth keeping a copy. In Supabase, open Table Editor, choose `site_videos`, `evidence_items` and `nominations` in turn, and export each one as CSV.
+
+### If something goes wrong
+
+If the site shows an error after a change, open Deployments in Vercel. The newest deployment usually shows what failed, and Instant Rollback puts the previous working version back in one step while the change is fixed.
+
+If the padlock shows a warning or one of the names stops loading, Vercel's Settings, then Domains page says which record at Namecheap is missing or wrong.
+
+If searches return an error, check whether Supabase has paused the project.
+
+If the yearly update fails, open the run in GitHub's Actions tab. A connection error there usually means the database password changed, and "GitHub Actions yearly refresh setup" below shows how to save the new connection string.
+
+### Bringing in another developer
+
+GitHub (Settings, Collaborators) and Supabase (your organization's Team page) both let you invite someone and remove them again when the work is done. Vercel's free plan has a single member, so changes there stay with you unless you move to its paid plan. You can remove my access to GitHub and Supabase whenever you're ready.
 
 ## Data sources and filtering rules
 
@@ -130,7 +203,7 @@ Your repository already has the `SUPABASE_DATABASE_URL` secret the workflow need
 3. To test the refresh, open **Actions > CMS Annual Medicare Data Refresh > Run workflow**, choose `stage_only` and leave the starting year at 2019. When the run finishes, download the summary under Artifacts and compare the new figures with the live ones. Keep the run ID for the Publish step. `publish_direct` replaces the live data immediately and should only be used for a deliberate direct load.
 4. In `stage_only` mode the workflow leaves live data untouched and stores the comparison summary in `public.etl_runs`. To publish the reviewed run, run the workflow again with `mode=publish_existing_run` and that run ID (or call `public.publish_etl_run(run_id)` from the admin backend). Tick `allow_year_range_change` only when a published year is meant to be dropped.
 
-## Website (Milestone 2)
+## Website
 
 The public website and the admin page are a Next.js app (App Router, TypeScript, Tailwind CSS) in this repository, next to `etl/` and `sql/`. Vercel detects it with no settings. The browser never talks to the database: pages are server components, searches are plain GET forms plus one route handler (`/api/autocomplete`), and every admin action is a server action. Data calls go through one module, `lib/db` (`rpc(name, args, opts)`).
 
@@ -162,7 +235,8 @@ INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree
 | Variable | Needed | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project URL and the public (anon) key |
-| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` and a `robots.txt` that disallows everything. Set `production` only for the public launch. |
+| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` on every address and a `robots.txt` that disallows everything. With `production`, only the site's own address (`SITE_HOST`) may be indexed: every other address, such as the `.vercel.app` ones and previews, still sends `X-Robots-Tag: noindex`. `.env.production` in the repository sets it; a value set in Vercel takes precedence. |
+| `SITE_HOST` | no | The site's own address for the rule above, default `globalspineevidence.org` |
 | `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, the website saves each nomination and then tries to email it to the office through Resend. A failed email does not remove the nomination from the admin page, and the admin page's Nominations table says for each one whether its email was sent, failed or is not set up. |
 | `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>` |
 | `GITHUB_ACTIONS_TOKEN`, `GITHUB_REPOSITORY` | no | A fine-grained token with Actions write on the repository turns on the admin "Start yearly update" button (default repository `bretferree/global-spine-evidence`). Without the token, or when GitHub does not confirm the start, the admin page shows a link to the Actions page and two plain steps. |

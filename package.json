@@ -2,7 +2,7 @@
   "name": "global-spine-evidence",
   "version": "0.2.0",
   "private": true,
-  "description": "GlobalSpineEvidence.org website (Milestone 2)",
+  "description": "GlobalSpineEvidence.org website",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
