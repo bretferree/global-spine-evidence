@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
-// Staging must not be indexed. Only NEXT_PUBLIC_SITE_STAGE=production lifts the block.
+// Staging must not be indexed. Only NEXT_PUBLIC_SITE_STAGE=production lifts the block, and then
+// only on the site's own address: the Vercel addresses (*.vercel.app, previews) stay out of search
+// engines, so the same pages are never listed twice.
 const isProduction = process.env.NEXT_PUBLIC_SITE_STAGE === "production";
+const SITE_HOST = (process.env.SITE_HOST || "globalspineevidence.org").toLowerCase();
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -9,14 +12,22 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
+const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    const headers = [...securityHeaders];
     if (!isProduction) {
-      headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+      return [{ source: "/:path*", headers: [...securityHeaders, noindex] }];
     }
-    return [{ source: "/:path*", headers }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/:path*",
+        missing: [{ type: "host", value: SITE_HOST.replace(/\./g, "\\.") }],
+        headers: [noindex],
+      },
+    ];
   },
 };
 
