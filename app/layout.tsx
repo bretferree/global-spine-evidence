@@ -3,6 +3,7 @@ import "./globals.css";
 import { SITE_NAME } from "@/content/site";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RouteFocus } from "@/components/RouteFocus";
 
 // Pages read live data on each request.
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <SiteFooter />
+        <RouteFocus />
       </body>
     </html>
   );

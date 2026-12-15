@@ -290,8 +290,9 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 .facts dt { font-size: 0.9rem; color: var(--color-muted); font-weight: 600; }
 .facts dd { margin: 0; font-weight: 700; font-size: 1.15rem; }
 
-/* Tables: horizontal scroll inside a focusable, labelled region on small screens. */
-.table-scroll { overflow-x: auto; border: 3px solid var(--color-line); border-radius: 6px; margin: 0 0 1rem; }
+/* Tables: horizontal scroll inside a focusable, labelled region on small screens. The region is the
+   positioned box, so screen-reader-only text in a cell scrolls with the table and never widens the page. */
+.table-scroll { position: relative; overflow-x: auto; border: 3px solid var(--color-line); border-radius: 6px; margin: 0 0 1rem; }
 .data-table { width: 100%; border-collapse: collapse; min-width: 44rem; }
 .data-table caption { text-align: left; font-weight: 700; padding: 0.75rem; }
 .data-table th,

@@ -8,6 +8,8 @@ import {
   coverageNote,
   formatAddress,
   formatCount,
+  SUPPRESSED_LONG,
+  SUPPRESSED_SHORT,
   formatPooledCount,
   formatPercent,
   formatRatio,
@@ -221,12 +223,12 @@ function RegionSection({
               return (
                 <tr key={year}>
                   <th scope="row">{year}</th>
-                  <td className="num">{formatCount(r.d)}</td>
-                  <td className="num">{formatCount(r.f)}</td>
+                  <td className="num"><CountText value={r.d} /></td>
+                  <td className="num"><CountText value={r.f} /></td>
                   <td className="num">{formatYearTotal(r.t)}</td>
                   <td className="num">{formatRatio(ratioFromCounts(r.d, r.f) ?? r.ratio)}</td>
                   <td className="num">{formatPercent(r.pct)}</td>
-                  {region === "cervical" ? <td className="num">{formatCount(y.cervical_cdr)}</td> : null}
+                  {region === "cervical" ? <td className="num"><CountText value={y.cervical_cdr} /></td> : null}
                 </tr>
               );
             })}
@@ -256,4 +258,16 @@ function yearsToShow(live: number[], profile: SurgeonProfile): number[] {
   const all: number[] = [];
   for (let y = sorted[0]; y <= sorted[sorted.length - 1]; y += 1) all.push(y);
   return all;
+}
+
+/** A yearly count. A count CMS left out shows as "<11" and is read out by screen readers as "fewer than 11". */
+function CountText({ value }: { value: number | null | undefined }) {
+  const text = formatCount(value);
+  if (text !== SUPPRESSED_SHORT) return <>{text}</>;
+  return (
+    <>
+      <span aria-hidden="true">{SUPPRESSED_SHORT}</span>
+      <span className="sr-only">{SUPPRESSED_LONG}</span>
+    </>
+  );
 }

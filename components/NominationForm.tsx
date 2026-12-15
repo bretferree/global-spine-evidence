@@ -56,6 +56,7 @@ export function NominationForm({ renderedAt }: { renderedAt: number }) {
             autoComplete="name"
             maxLength={NOMINATION_LIMITS.name}
             defaultValue={state.values.yourName}
+            aria-required="true"
             aria-invalid={err("yourName") ? true : undefined}
             aria-describedby={err("yourName") ? "your_name-error" : undefined}
           />
@@ -71,6 +72,7 @@ export function NominationForm({ renderedAt }: { renderedAt: number }) {
             autoComplete="email"
             maxLength={NOMINATION_LIMITS.email}
             defaultValue={state.values.yourEmail}
+            aria-required="true"
             aria-invalid={err("yourEmail") ? true : undefined}
             aria-describedby={err("yourEmail") ? "your_email-error" : undefined}
           />
@@ -85,6 +87,7 @@ export function NominationForm({ renderedAt }: { renderedAt: number }) {
             className="input"
             maxLength={NOMINATION_LIMITS.surgeon}
             defaultValue={state.values.surgeonName}
+            aria-required="true"
             aria-invalid={err("surgeonName") ? true : undefined}
             aria-describedby={err("surgeonName") ? "surgeon_name-error" : undefined}
           />
@@ -98,6 +101,7 @@ export function NominationForm({ renderedAt }: { renderedAt: number }) {
             className="textarea"
             maxLength={NOMINATION_LIMITS.message}
             defaultValue={state.values.message}
+            aria-required="true"
             aria-invalid={err("message") ? true : undefined}
             aria-describedby={err("message") ? "message-error" : undefined}
           />

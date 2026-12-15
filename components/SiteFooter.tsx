@@ -15,7 +15,7 @@ export async function SiteFooter() {
           Data: {DATA_SOURCE_NAME}, {yearsText(coverage)}
         </p>
         <p>
-          &copy; {year} {SITE_NAME}. Free for patients and families. For education only, not medical advice.
+          {`\u00a9 ${year} ${SITE_NAME}. Free for patients and families. For education only, not medical advice.`}
         </p>
       </div>
     </footer>

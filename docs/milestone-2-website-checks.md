@@ -1,9 +1,9 @@
 # Milestone 2: website checks
 
 Prepared by: Thomas Darby
-Date: December 14, 2026
+Date: December 15, 2026
 
-This note covers the website in the global-spine-evidence repository (the Next.js app beside `etl/` and `sql/`) and the database additions in `sql/004_site.sql`, which are already in your Supabase project.
+This note covers the website in the global-spine-evidence repository (the Next.js app beside `etl/` and `sql/`) and the database additions in `sql/004_site.sql`, which are already in your Supabase project. Vercel builds the staging site from the repository's main branch, at https://global-spine-evidence-6gs6.vercel.app.
 
 ## Accessibility
 
@@ -16,6 +16,21 @@ For the senior-friendly layout in the specification, I also measured 12 pages an
 I checked these with the keyboard alone: the "Skip to main content" link, which is the first Tab stop; the three search tabs, which move with the arrow keys, Home and End; the name suggestions in Tab 1, where typing part of a name opens the list of matches, the arrow keys move through it and keep the chosen name in view, Enter opens the surgeon's page and Escape closes the list; the ZIP and procedure searches; the "numeric ratio only" checkbox in Tab 2, which removes the decompression-focused surgeons listed first; and the wider-search button that appears when no surgeon is found within the chosen distance. All three searches and the nomination form also work with JavaScript turned off.
 
 The pocket card prints on exactly one US Letter page, with the question about the hospital case log in a heavy frame so that it stands out. Print Results prints the search and the results on screen. When there is more than one page of results, the printout says which ones it holds, for example results 1 to 100 of 250.
+
+## Screen reader (NVDA)
+
+On December 15 I went through the staging site with the NVDA screen reader (version 2026.3.2) in Microsoft Edge on Windows 11, using the keyboard only, and checked what NVDA said in its speech log. The pass covered the home page and the three search tabs, the name suggestions in Tab 1, a ZIP code search and a procedure search with their error messages, a surgeon page and its year-by-year tables, the nomination form and its error messages, the pocket card, video, evidence, About and Disclaimer pages, the admin sign-in form and the footer.
+
+NVDA read out the page titles, headings and landmarks, the search tabs with their place ("1 of 3"), how many name suggestions there are as you type, how many results a search found, every error message, and the column and row headings with each table cell.
+
+It also turned up four problems, which this update fixes:
+
+- After you chose a name suggestion, the surgeon's page opened, but NVDA stayed on the search box, which was no longer on the page, so its keys for moving by heading found nothing until you clicked into the page. Now the keyboard focus moves to the main heading of the new page, after a name suggestion and after any link to another page of the site.
+- In the year-by-year tables, NVDA reads "<11" as "less 11" at its usual punctuation setting, and as just "11" with punctuation turned off. The tables now give screen readers "fewer than 11" instead.
+- The four boxes of the nomination form are now announced as required.
+- The footer's copyright line was read with the year run into the site name ("2026Global Spine Evidence"). It is now read with the space.
+
+The browser tests check each of these fixes, and they will show on the staging site once this update is in the repository. Two things I left as they are, since neither hides anything: after a search NVDA says the number of results more than once, and the facts on each result card are read as a list with two items per fact, a label and a value.
 
 ## Numbers on the pages
 
@@ -31,11 +46,10 @@ On the admin page I added, edited and deleted a video and an evidence item, and 
 
 I checked the database functions in your project role by role, and undid every test change afterwards. A visitor can search, read published videos and evidence items, and send a nomination. A visitor cannot call any admin function or read the nominations, the admin list or the refresh records. A signed-in account that isn't on the admin list gets "Not authorised". Publishing a run that isn't the staged one is refused. I also ran the website locally with only its public settings, the project address and the publishable key, and checked the public pages against your Supabase project. Opening the admin page there took me to the sign-in screen. I tested the signed-in admin screens separately, with a local test account and a test copy of the database.
 
-In all, 201 browser tests (67 at each screen size) and 73 unit tests pass.
+In all, 204 browser tests (68 at each screen size) and 73 unit tests pass.
 
 ## Still to check on the staging site
 
-- A screen reader pass with NVDA on Windows, once the staging address is online.
 - Signing in to the admin page with your own account, once you've sent the email you'd like to use.
 - The nomination email and the "Start yearly update" button, once their settings are in Vercel.
 

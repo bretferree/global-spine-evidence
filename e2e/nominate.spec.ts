@@ -59,6 +59,7 @@ test("empty and invalid forms show errors linked to their inputs", async ({ page
   ] as const) {
     const input = page.locator(`#${id}`);
     await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(input).toHaveAttribute("aria-required", "true");
     expect(await input.getAttribute("aria-describedby")).toBe(`${id}-error`);
     await expect(page.locator(`#${id}-error`)).toHaveText(text);
     await expect(summary.getByRole("link", { name: text })).toHaveAttribute("href", `#${id}`);

@@ -32,6 +32,10 @@ test("footer shows the data source line and the disclaimer link", async ({ page 
   await expect(footer).toContainText("Data: CMS Medicare Physician & Other Practitioners, 2019 to 2024");
   await expect(footer.getByRole("link", { name: "Medical Disclaimer" })).toBeVisible();
   await expect(footer).toContainText(String(new Date().getFullYear()));
+  // One text node, so screen readers keep the space between the year and the site name.
+  const copyright = footer.locator("p").last();
+  await expect(copyright).toContainText(`${new Date().getFullYear()} Global Spine Evidence.`);
+  expect(await copyright.evaluate((p) => p.childNodes.length)).toBe(1);
 });
 
 test("body text is at least 20px and controls are at least 56px tall", async ({ page }) => {
@@ -63,6 +67,18 @@ test("Tab 1: type ferree, arrow to Bret Ferree, Enter opens the profile", async 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/surgeon\/1548601461$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Bret Ferree");
+  // Focus moves to the new page's heading, so a screen reader announces the page and reads on from its top.
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("a menu link moves focus to the new page's heading; a first page load does not", async ({ page }) => {
+  await open(page, "/");
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About Dr. Ferree" });
+  await tabTo(page, link);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 test("Tab 1: the active suggestion stays in view while the arrow keys move through a full list", async ({ page }) => {
@@ -335,6 +351,13 @@ test("surgeon page: Bret Ferree profile with summary and year table; unknown NPI
   await expect(lumbar.getByRole("table")).toContainText("2019");
   await expect(lumbar.getByRole("table")).toContainText("2024");
   await expect(lumbar.locator("caption")).toBeVisible();
+  // A count CMS left out shows "<11" and is read out as "fewer than 11".
+  const hidden = page.locator("td .sr-only").filter({ hasText: "fewer than 11" });
+  expect(await hidden.count()).toBeGreaterThan(0);
+  await expect(hidden.first().locator("xpath=preceding-sibling::span[1]")).toHaveAttribute("aria-hidden", "true");
+  await expect(hidden.first().locator("xpath=preceding-sibling::span[1]")).toHaveText("<11");
+  // The wide year tables scroll inside their own region; the page itself never scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   const cervical = page.getByTestId("cervical-section");
   await expect(cervical).toContainText("Cervical Disc Replacement (22856)");
   await expect(page.getByRole("button", { name: "Print This Page" })).toBeVisible();
