@@ -144,7 +144,7 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 | `/pocket-card` | 5-Question Doctor Visit Pocket Card (prints on one US Letter page) |
 | `/evidence` | Global Evidence Library, filter by type |
 | `/nominate` | Surgeon nomination form (4 fields) |
-| `/about`, `/disclaimer` | About Dr. Ferree and Medical Disclaimer (drafts, see `content/README.md`) |
+| `/about`, `/disclaimer` | About Dr. Ferree (draft) and Medical Disclaimer (approved by Dr. Ferree), see `content/README.md` |
 | `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, Nominations (not indexed) |
 
 The main public information, pocket-card questions and search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.

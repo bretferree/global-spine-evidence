@@ -1,5 +1,5 @@
-// Medical Disclaimer. DRAFT for Dr. Ferree's approval (and legal review if he wants it).
-// Awaiting Dr. Ferree's approval.
+// Medical Disclaimer. Approved by Dr. Ferree on December 15, 2026, with his bullet on subspecialty case mix added.
+// He may still have it reviewed by a lawyer before launch.
 
 export const DISCLAIMER_TITLE = "Medical Disclaimer";
 
@@ -31,6 +31,7 @@ export const DISCLAIMER_SECTIONS: ReadonlyArray<{
       "CMS leaves out a procedure code when fewer than 11 Medicare patients had that procedure with a particular surgeon in a year. That could mean zero to ten patients for each code. We cannot tell how many procedures were left out altogether.",
       "The bottom of each page shows which years are included. New Medicare data appears here after the yearly update has been reviewed and published.",
       "The counts may not show a surgeon's whole practice.",
+      "Surgeons who specialize in spinal trauma, tumors, infections, or severe spinal deformities naturally perform a higher proportion of spinal fusions than surgeons treating routine degenerative conditions.",
     ],
   },
   {
