@@ -89,6 +89,10 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 }
 [tabindex="-1"]:focus { outline: none; box-shadow: none; }
 [tabindex="-1"]:focus-visible { outline: 4px solid #000; outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+/* After a search, focus moves to the results heading so screen readers read the result. The heading is not a
+   control and no Tab stop, so it shows no focus box; every control keeps the ring above. Only the h2: a ZIP
+   that is not five digits puts the same id on an error box, which keeps its focus box. */
+h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 
 .sr-only {
   position: absolute;

@@ -207,6 +207,24 @@ test("Tab 1 works as a plain form too: Enter without choosing lists matches", as
   await expect(page.getByTestId("live-status")).toContainText(/\d+ results?/);
 });
 
+test("after a search focus is on the results heading, with no focus box; the next control keeps its ring", async ({ page }) => {
+  await open(page, "/?tab=name&q=ferree");
+  const heading = page.locator("#results-heading");
+  await expect(heading).toBeFocused();
+  expect(await heading.evaluate((el) => [el.matches(":focus-visible"), getComputedStyle(el).outlineStyle])).toEqual([true, "none"]);
+  await page.keyboard.press("Tab");
+  const ring = await page.evaluate(() => {
+    const cs = getComputedStyle(document.activeElement as Element);
+    return `${cs.outlineStyle} ${cs.outlineWidth}`;
+  });
+  expect(ring).toBe("solid 4px");
+  // A ZIP that is not five digits puts focus on the error box instead, which keeps its focus box.
+  await open(page, "/?tab=zip&zip=123&radius=50&region=lumbar");
+  const box = page.locator("p#results-heading");
+  await expect(box).toBeFocused();
+  expect(await box.evaluate((el) => [el.matches(":focus-visible"), getComputedStyle(el).outlineStyle])).toEqual([true, "solid"]);
+});
+
 test("tabs: arrow keys move between tabs, Enter opens one, the URL keeps the state", async ({ page }) => {
   await open(page, "/");
   const first = page.getByRole("tab", { name: "Look Up a Surgeon by Name" });
