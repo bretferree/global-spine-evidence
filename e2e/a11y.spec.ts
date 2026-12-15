@@ -60,6 +60,22 @@ for (const [name, url] of PAGES) {
   });
 }
 
+test("axe: phone menu open", async ({ page }, info) => {
+  for (const url of ["/", "/surgeon/1548601461"]) {
+    await open(page, url);
+    const menu = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Menu" });
+    if (info.project.name !== "phone-390") {
+      // Wider screens have no Menu button; their pages are scanned above with every link shown.
+      await expect(menu).toBeHidden();
+      continue;
+    }
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(6);
+    await expectNoAxeViolations(page, `phone menu open (${url})`);
+  }
+});
+
 test("axe: nomination form showing errors", async ({ page }) => {
   await open(page, "/nominate");
   await page.getByRole("button", { name: "Send nomination" }).click();
