@@ -237,5 +237,5 @@ test("yearly Medicare data: comparison table and the publish confirm step (made-
   await page.getByRole("link", { name: "Publish" }).click();
   await page.getByRole("button", { name: "Yes, publish now" }).click();
   // The made-up run id is not a real run, so the database refuses it: nothing changed.
-  await expect(page.getByTestId("admin-notice")).toContainText("could not be published");
+  await expect(page.getByTestId("admin-notice")).toContainText("refused to publish the new data, so nothing was changed");
 });

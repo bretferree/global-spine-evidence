@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EVIDENCE_TYPES } from "@/content/site";
 import { listEvidence } from "@/lib/data";
-import { formatDate, noDashes, resultCountText } from "@/lib/format";
+import { formatDate, resultCountText } from "@/lib/format";
 import { first, type RawParams } from "@/lib/search-params";
 import type { EvidenceRow } from "@/lib/types";
 import { Announcer } from "@/components/Announcer";
@@ -63,16 +63,16 @@ export default async function EvidencePage({ searchParams }: { searchParams: Pro
               <p style={{ margin: 0, fontWeight: 700 }}>
                 {labelOf(item.item_type)}, <time dateTime={item.published_on}>{formatDate(item.published_on)}</time>
               </p>
-              <h3 style={{ margin: "0.25rem 0 0.5rem" }}>{noDashes(item.title)}</h3>
-              <p style={{ marginBottom: "0.5rem" }}>{noDashes(item.summary)}</p>
+              <h3 style={{ margin: "0.25rem 0 0.5rem" }}>{item.title}</h3>
+              <p style={{ marginBottom: "0.5rem" }}>{item.summary}</p>
               <p style={{ marginBottom: 0 }}>
                 Source:{" "}
                 {item.source_url ? (
                   <a href={item.source_url} target="_blank" rel="noopener noreferrer">
-                    {noDashes(item.source)}<span className="sr-only"> (opens in a new tab)</span>
+                    {item.source}<span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
-                  noDashes(item.source)
+                  item.source
                 )}
               </p>
             </li>

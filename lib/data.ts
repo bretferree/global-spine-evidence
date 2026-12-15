@@ -6,6 +6,7 @@ import type {
   AutocompleteRow,
   DataCoverage,
   EvidenceRow,
+  RegionYears,
   SurgeonProfile,
   Tab2Row,
   Tab3Row,
@@ -57,6 +58,32 @@ export async function searchTab3(args: {
   return rows ?? [];
 }
 
+/**
+ * Is the ZIP code in the ZIP table? null when the database could not say (the page then
+ * shows the ordinary "no surgeons found" text).
+ */
+export async function zipIsKnown(zip5: string): Promise<boolean | null> {
+  try {
+    return (await rpc<boolean | null>("zip_is_known", { p_zip5: zip5 })) === true;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The years CMS published each pooled count in, for the surgeons on one page of results.
+ * null when the database could not answer (cards then show the shorter coverage note).
+ */
+export async function getRegionYears(npis: string[], region: "lumbar" | "cervical"): Promise<Map<string, RegionYears> | null> {
+  if (npis.length === 0) return new Map();
+  try {
+    const rows = (await rpc<RegionYears[] | null>("get_region_years", { p_npis: npis, p_region: region })) ?? [];
+    return new Map(rows.map((r) => [r.npi, { ...r, decomp_years: (r.decomp_years ?? []).map(Number), fusion_years: (r.fusion_years ?? []).map(Number) }]));
+  } catch {
+    return null;
+  }
+}
+
 /** Never throws: the footer must still render if the database is slow or unreachable. */
 export async function getDataCoverage(): Promise<DataCoverage | null> {
   try {
@@ -81,6 +108,15 @@ export async function listVideos(): Promise<VideoRow[]> {
 
 export async function listEvidence(): Promise<EvidenceRow[]> {
   return (await rpc<EvidenceRow[] | null>("list_evidence_items")) ?? [];
+}
+
+/** Records whether the office email for a nomination went out. Never throws. */
+export async function recordNominationEmail(id: string, status: "sent" | "failed" | "not_set_up"): Promise<void> {
+  try {
+    await rpc("record_nomination_email", { p_id: id, p_status: status });
+  } catch {
+    /* the nomination is saved either way; the admin page then shows its email as not confirmed */
+  }
 }
 
 export async function submitNomination(args: {

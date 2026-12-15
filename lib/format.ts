@@ -24,19 +24,47 @@ export function formatPooledCount(value: number | null | undefined): string {
   return Math.round(value).toLocaleString("en-US");
 }
 
-/** A total that is always known (sum of published counts). */
+export const NOT_PUBLISHED_SHORT = "Not published";
+
+/**
+ * A yearly total in a year-by-year table. null means CMS published neither count in the
+ * group that year; "<11" would wrongly suggest the whole group was under 11 patients.
+ */
+export function formatYearTotal(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return NOT_PUBLISHED_SHORT;
+  return Math.round(value).toLocaleString("en-US");
+}
+
+/** A count in an admin table, where a missing value is shown as N/A. */
 export function formatTotal(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return NOT_AVAILABLE;
   return Math.round(value).toLocaleString("en-US");
 }
 
-/** Ratio shown as "4.2 : 1". null (a count was suppressed) is "N/A". */
+/** The exact ratio from two counts; null when either is missing or the fusion count is 0. */
+export function ratioFromCounts(decomp: number | null | undefined, fusion: number | null | undefined): number | null {
+  if (decomp == null || fusion == null || Number.isNaN(decomp) || Number.isNaN(fusion) || fusion <= 0) return null;
+  return decomp / fusion;
+}
+
+const RATIO_THRESHOLDS = [3, 1.5];
+
+/**
+ * Ratio shown as "4.2 : 1". null (a count was not published) is "N/A". Pass the exact
+ * ratio (ratioFromCounts), not one rounded already: more decimals are shown when one
+ * decimal would hide that a ratio is above a search threshold (604 / 201 is "3.005 : 1",
+ * not "3.0 : 1") or would show a small ratio as zero.
+ */
 export function formatRatio(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return NOT_AVAILABLE;
   let digits = 1;
-  // A ratio just above a search threshold must not be displayed as the threshold itself.
-  const oneDecimal = value.toFixed(1);
-  if ((value > 3 && oneDecimal === "3.0") || (value > 1.5 && oneDecimal === "1.5")) digits = 2;
+  while (digits < 4) {
+    const shown = Number(value.toFixed(digits));
+    const hidesThreshold = RATIO_THRESHOLDS.some((t) => value > t && shown <= t);
+    const hidesValue = value > 0 && shown === 0;
+    if (!hidesThreshold && !hidesValue) break;
+    digits += 1;
+  }
   return `${value.toFixed(digits)} : 1`;
 }
 
@@ -74,31 +102,63 @@ export function formatAddress(parts: {
   return [street, place].filter(Boolean).join(", ");
 }
 
-/** Replace any em or en dash in text from outside sources (house style: none in visible text). */
-export function noDashes(text: string): string {
-  return text.replace(/\s*[–—]\s*/g, ", ");
-}
-
 export interface CoverageInput {
   years_min?: number | null;
   years_max?: number | null;
   decomp_years_reported?: number | null;
   fusion_years_reported?: number | null;
+  /** The years CMS published each count in. When given, the note lists them. */
+  decomp_years?: readonly number[] | null;
+  fusion_years?: readonly number[] | null;
+}
+
+export const PRIVACY_SENTENCE = "CMS leaves out a procedure code for a year when fewer than 11 patients had it, to protect their privacy.";
+
+/** [2019, 2020, 2021, 2023] as "2019 to 2021 and 2023". */
+export function formatYears(years: readonly number[]): string {
+  const sorted = Array.from(new Set(years.filter((y) => Number.isFinite(y)))).sort((a, b) => a - b);
+  const runs: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i <= sorted.length; i += 1) {
+    const y = sorted[i];
+    if (y === prev + 1) {
+      prev = y;
+      continue;
+    }
+    if (start !== undefined) {
+      if (start === prev) runs.push(String(start));
+      else if (prev === start + 1) runs.push(String(start), String(prev));
+      else runs.push(`${start} to ${prev}`);
+    }
+    start = y;
+    prev = y;
+  }
+  if (runs.length <= 1) return runs[0] ?? "";
+  return `${runs.slice(0, -1).join(", ")} and ${runs[runs.length - 1]}`;
 }
 
 /**
- * Coverage note shown under counts.
- * "Counts pooled from 2019 to 2024. Decompression counts published in 6 of 6 years,
- *  fusion counts in 3 of 6. CMS hides any count under 11 patients for privacy."
+ * Coverage note shown beside a pooled ratio (Dr. Ferree's choice of Dec 14: keep the
+ * pooled ratio, say which years were included and that CMS hides small yearly counts).
+ * "Years included: decompressions 2019 to 2024; fusions 2020 to 2024. CMS leaves out ..."
+ * When the two counts share no year, the note says so.
  */
 export function coverageNote(input: CoverageInput): string {
+  const { decomp_years: dy, fusion_years: fy } = input;
+  if (dy && fy) {
+    const d = dy.length > 0 ? formatYears(dy) : "none published";
+    const f = fy.length > 0 ? formatYears(fy) : "none published";
+    const shared = dy.some((y) => fy.includes(y));
+    const apart = dy.length > 0 && fy.length > 0 && !shared ? " No year has both counts, so this ratio compares different years." : "";
+    return `Years included: decompressions ${d}; fusions ${f}.${apart} ${PRIVACY_SENTENCE}`;
+  }
   const { years_min: min, years_max: max, decomp_years_reported: d, fusion_years_reported: f } = input;
-  const hidden = "CMS hides any count under 11 patients for privacy.";
-  if (min == null || max == null) return hidden;
+  if (min == null || max == null) return PRIVACY_SENTENCE;
   const span = max - min + 1;
   const range = min === max ? `Counts are from ${min}.` : `Counts pooled from ${min} to ${max}.`;
-  if (d == null || f == null) return `${range} ${hidden}`;
-  return `${range} Decompression counts published in ${d} of ${span} ${plural(span, "year")}, fusion counts in ${f} of ${span}. ${hidden}`;
+  if (d == null || f == null) return `${range} ${PRIVACY_SENTENCE}`;
+  return `${range} Decompression counts published in ${d} of ${span} ${plural(span, "year")}, fusion counts in ${f} of ${span}. ${PRIVACY_SENTENCE}`;
 }
 
 function plural(n: number, word: string): string {

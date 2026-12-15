@@ -1,5 +1,5 @@
 // Medical Disclaimer. DRAFT for Dr. Ferree's approval (and legal review if he wants it).
-// Written by the developer in plain English. Not yet approved wording.
+// Awaiting Dr. Ferree's approval.
 
 export const DISCLAIMER_TITLE = "Medical Disclaimer";
 
@@ -28,8 +28,8 @@ export const DISCLAIMER_SECTIONS: ReadonlyArray<{
     bullets: [
       "The files cover Original Medicare Part B only. They leave out Medicare Advantage, private insurance, and most patients under 65.",
       "The counts come from each surgeon's own Part B claims for the spine operations we track, done in a hospital or surgery center.",
-      "CMS does not publish a count when fewer than 11 patients had a procedure code in a year. A count that is not published could be anywhere from 0 to 10, so it is not known.",
-      "The files cover the years 2019 to 2024. Newer years are added when CMS publishes them.",
+      "CMS leaves out a procedure code when fewer than 11 Medicare patients had that procedure with a particular surgeon in a year. That could mean zero to ten patients for each code. We cannot tell how many procedures were left out altogether.",
+      "The bottom of each page shows which years are included. New Medicare data appears here after the yearly update has been reviewed and published.",
       "The counts may not show a surgeon's whole practice.",
     ],
   },

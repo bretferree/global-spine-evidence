@@ -19,15 +19,24 @@ export const DECOMP_FOCUSED_SHORT = "Decompression-focused";
 
 // One short line under the group heading.
 export const DECOMP_FOCUSED_EXPLANATION =
-  "These surgeons reported at least 15 decompressions. CMS hides any fusion count under 11 patients, so no ratio can be shown for them.";
+  "These surgeons had at least 15 reported decompressions and no published fusion count in any year. CMS leaves out a fusion code for a year when fewer than 11 patients had it, and that includes none at all, so no ratio can be shown for them.";
 
 export function numericGroupHeading(region: "lumbar" | "cervical"): string {
   const threshold = region === "lumbar" ? "3.0" : "1.5";
   return `Surgeons with a decompression-to-fusion ratio above ${threshold} : 1`;
 }
 
+// Under a year-by-year table: what "<11" means there.
 export const SUPPRESSED_EXPLANATION =
-  "Fewer than 11 means CMS hides the count when it covers fewer than 11 patients, to protect privacy.";
+  "\"<11\" means CMS left out every procedure code in that group for that year, because fewer than 11 patients had each one. Each code could be anywhere from 0 to 10 patients, and several codes together could cover more.";
+
+// Above search results that show "Not published by CMS".
+export const NOT_PUBLISHED_EXPLANATION =
+  "\"Not published by CMS\" means CMS left out that count in every year, because fewer than 11 patients had each procedure code each year. The real number is not known, and it could be zero.";
+
+// Under search results and on the surgeon page.
+export const CONTACT_CAVEAT =
+  "Addresses and phone numbers come from Medicare records and can be out of date. Call the practice to confirm before you travel.";
 
 export const NAV_ITEMS: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/", label: "Find a Surgeon" },

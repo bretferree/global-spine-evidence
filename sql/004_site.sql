@@ -12,6 +12,8 @@
 --   4. Site administrators and the admin functions behind /admin, including the
 --      yearly data comparison and the Publish step.
 --   5. get_data_coverage(): which years are live, for the site's coverage notes.
+--   6. zip_is_known() and get_region_years(): help the search pages tell an unknown
+--      ZIP from an empty search and show which years each pooled count adds up.
 --
 -- Public visitors (Supabase role anon) can only read published content and call the
 -- search and nomination functions. Every admin function checks is_site_admin()
@@ -98,6 +100,11 @@ CREATE TABLE IF NOT EXISTS public.nominations (
 );
 ALTER TABLE public.nominations ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_nominations_created ON public.nominations (created_at DESC);
+-- Whether the office email for a nomination went out: 'pending' until the website
+-- records the answer, then 'sent', 'failed' or 'not_set_up' (no email settings).
+ALTER TABLE public.nominations
+    ADD COLUMN IF NOT EXISTS email_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (email_status IN ('pending', 'sent', 'failed', 'not_set_up'));
 
 -- Published content is readable by everyone; nothing is writable except through the
 -- admin functions below.
@@ -327,6 +334,83 @@ END;
 $$;
 
 -- ============================================================================
+-- 3b. Helpers for the search pages
+-- ============================================================================
+-- Is this ZIP code in the ZIP table? Both ZIP searches return no rows for a ZIP they
+-- cannot place, so the page asks this to tell an unknown ZIP from "no surgeons nearby".
+CREATE OR REPLACE FUNCTION public.zip_is_known(p_zip5 TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.zip_centroids z
+        WHERE z.zip5 = regexp_replace(COALESCE(p_zip5, ''), '[^0-9]', '', 'g')
+    );
+$$;
+
+-- For the surgeons on one page of results: the pooled regional counts and the years in
+-- which CMS published each of them, so the page can show which years a pooled ratio
+-- adds up and work the ratio out from the counts without rounding them first.
+-- p_npis is a JSON array of NPIs (at most 500).
+CREATE OR REPLACE FUNCTION public.get_region_years(p_npis JSONB, p_region TEXT DEFAULT 'lumbar')
+RETURNS TABLE (
+    npi             VARCHAR(10),
+    decomp_total    INT,
+    fusion_total    INT,
+    decomp_years    SMALLINT[],
+    fusion_years    SMALLINT[]
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+    v_region    TEXT := lower(trim(COALESCE(p_region, 'lumbar')));
+    v_npis      TEXT[];
+BEGIN
+    IF v_region NOT IN ('lumbar', 'cervical') THEN
+        RAISE EXCEPTION 'Invalid spine region: %. Must be lumbar or cervical.', v_region;
+    END IF;
+    IF p_npis IS NULL OR jsonb_typeof(p_npis) <> 'array' THEN
+        RETURN;
+    END IF;
+    SELECT array_agg(DISTINCT e) INTO v_npis
+    FROM jsonb_array_elements_text(p_npis) AS e
+    WHERE e ~ '^[0-9]{10}$';
+    IF v_npis IS NULL THEN
+        RETURN;
+    END IF;
+    IF cardinality(v_npis) > 500 THEN
+        RAISE EXCEPTION 'Too many surgeons in one request (at most 500).';
+    END IF;
+
+    RETURN QUERY
+    SELECT
+        m.npi,
+        CASE WHEN v_region = 'lumbar' THEN m.lumbar_decomp_total ELSE m.cervical_decomp_total END,
+        CASE WHEN v_region = 'lumbar' THEN m.lumbar_fusion_total ELSE m.cervical_fusion_total END,
+        COALESCE((
+            SELECT array_agg(y.data_year ORDER BY y.data_year)
+            FROM public.surgeon_yearly_metrics y
+            WHERE y.npi = m.npi
+              AND (CASE WHEN v_region = 'lumbar' THEN y.lumbar_decomp ELSE y.cervical_decomp END) IS NOT NULL
+        ), ARRAY[]::SMALLINT[]),
+        COALESCE((
+            SELECT array_agg(y.data_year ORDER BY y.data_year)
+            FROM public.surgeon_yearly_metrics y
+            WHERE y.npi = m.npi
+              AND (CASE WHEN v_region = 'lumbar' THEN y.lumbar_fusion ELSE y.cervical_fusion END) IS NOT NULL
+        ), ARRAY[]::SMALLINT[])
+    FROM public.surgeon_multiyear_metrics m
+    WHERE m.npi = ANY (v_npis);
+END;
+$$;
+
+-- ============================================================================
 -- 4. Public content and coverage functions
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.list_site_videos()
@@ -438,6 +522,28 @@ BEGIN
     VALUES (v_name, v_email, v_surgeon, v_message)
     RETURNING id INTO v_id;
     RETURN v_id;
+END;
+$$;
+
+-- After saving a nomination the website tries the office email and records the answer
+-- here, so the admin page shows which nominations still need a look. It only changes a
+-- nomination that is still 'pending' and less than 15 minutes old.
+CREATE OR REPLACE FUNCTION public.record_nomination_email(p_id UUID, p_status TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+    IF p_status IS NULL OR p_status NOT IN ('sent', 'failed', 'not_set_up') THEN
+        RAISE EXCEPTION 'invalid_email_status' USING ERRCODE = '22023';
+    END IF;
+    UPDATE public.nominations
+    SET email_status = p_status
+    WHERE id = p_id
+      AND email_status = 'pending'
+      AND created_at > NOW() - INTERVAL '15 minutes';
 END;
 $$;
 
@@ -617,14 +723,18 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.admin_list_nominations(p_limit INT DEFAULT 200)
+-- Dropped first because its columns changed (email_status added); the grants for it are
+-- made again in section 6.
+DROP FUNCTION IF EXISTS public.admin_list_nominations(INT);
+CREATE FUNCTION public.admin_list_nominations(p_limit INT DEFAULT 200)
 RETURNS TABLE (
     id              UUID,
     created_at      TIMESTAMPTZ,
     your_name       TEXT,
     your_email      TEXT,
     surgeon_name    TEXT,
-    message         TEXT
+    message         TEXT,
+    email_status    TEXT
 )
 LANGUAGE plpgsql
 STABLE
@@ -634,7 +744,7 @@ AS $$
 BEGIN
     PERFORM public.require_site_admin();
     RETURN QUERY
-    SELECT n.id, n.created_at, n.your_name, n.your_email, n.surgeon_name, n.message
+    SELECT n.id, n.created_at, n.your_name, n.your_email, n.surgeon_name, n.message, n.email_status
     FROM public.nominations n
     ORDER BY n.created_at DESC
     LIMIT LEAST(GREATEST(COALESCE(p_limit, 200), 1), 1000);
@@ -721,6 +831,9 @@ REVOKE ALL ON FUNCTION public.list_site_videos() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.list_evidence_items() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_data_coverage() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.submit_nomination(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.record_nomination_email(UUID, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.zip_is_known(TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_region_years(JSONB, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_list_videos() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_save_video(UUID, TEXT, TEXT, TEXT, TEXT, SMALLINT, INT, BOOLEAN) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_delete_video(UUID) FROM PUBLIC;
@@ -754,6 +867,9 @@ BEGIN
         GRANT EXECUTE ON FUNCTION public.list_evidence_items() TO anon, authenticated;
         GRANT EXECUTE ON FUNCTION public.get_data_coverage() TO anon, authenticated;
         GRANT EXECUTE ON FUNCTION public.submit_nomination(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+        GRANT EXECUTE ON FUNCTION public.record_nomination_email(UUID, TEXT) TO anon, authenticated;
+        GRANT EXECUTE ON FUNCTION public.zip_is_known(TEXT) TO anon, authenticated;
+        GRANT EXECUTE ON FUNCTION public.get_region_years(JSONB, TEXT) TO anon, authenticated;
 
         -- Signed-in accounts; each function refuses anyone not in site_admins
         GRANT EXECUTE ON FUNCTION public.is_site_admin() TO authenticated;

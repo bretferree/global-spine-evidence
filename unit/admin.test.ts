@@ -3,6 +3,7 @@ import { isRealDate, validateEvidence, validateVideo } from "@/lib/admin-validat
 import { buildDispatchRequest, actionsPageUrl, dispatchConfigured, repositoryName, startYearlyUpdate } from "@/lib/github";
 import { nominationEmail, sendOfficeEmail } from "@/lib/email";
 import { formatChange, formatDate, formatDateTime } from "@/lib/format";
+import { publishErrorNotice } from "@/lib/publish-error";
 
 const goodVideo = {
   id: "",
@@ -78,6 +79,24 @@ describe("GitHub dispatch", () => {
     expect((await startYearlyUpdate({ GITHUB_ACTIONS_TOKEN: "x" }, async () => ({ ok: true, status: 204 }))).ok).toBe(true);
     expect((await startYearlyUpdate({ GITHUB_ACTIONS_TOKEN: "x" }, async () => ({ ok: false, status: 403 }))).ok).toBe(false);
     expect((await startYearlyUpdate({ GITHUB_ACTIONS_TOKEN: "x" }, async () => { throw new Error("x"); })).ok).toBe(false);
+  });
+  it("does not claim a timed-out start failed: it asks to check GitHub first", async () => {
+    const res = await startYearlyUpdate({ GITHUB_ACTIONS_TOKEN: "x" }, async () => { throw new Error("timeout"); });
+    expect(res.message).toContain("could not confirm");
+    expect(res.message).toContain("before you start another");
+  });
+});
+
+describe("publish errors", () => {
+  it("a database answer means the publish was rolled back", () => {
+    expect(publishErrorNotice({ code: "P0001" })).toBe("publish_refused");
+    expect(publishErrorNotice({ code: "42501" })).toBe("publish_refused");
+    expect(publishErrorNotice({ code: "PGRST202" })).toBe("publish_refused");
+  });
+  it("anything else leaves it unknown whether the publish went through", () => {
+    expect(publishErrorNotice(new Error("fetch failed"))).toBe("publish_unconfirmed");
+    expect(publishErrorNotice({ code: "" })).toBe("publish_unconfirmed");
+    expect(publishErrorNotice(undefined)).toBe("publish_unconfirmed");
   });
 });
 

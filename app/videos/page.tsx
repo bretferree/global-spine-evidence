@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { listVideos } from "@/lib/data";
-import { noDashes } from "@/lib/format";
 import { youtubeWatchUrl } from "@/lib/youtube";
 import type { VideoRow } from "@/lib/types";
 
@@ -38,8 +37,8 @@ export default async function VideosPage() {
                 <img className="thumb" src={v.thumbnail_url} alt="" width={480} height={270} loading="lazy" />
               ) : null}
               {v.episode_number ? <p style={{ margin: "0.75rem 0 0", fontWeight: 700 }}>Part {v.episode_number}</p> : null}
-              <h2 style={{ marginTop: "0.25rem", fontSize: "1.25rem" }}>{noDashes(v.title)}</h2>
-              {v.summary ? <p>{noDashes(v.summary)}</p> : null}
+              <h2 style={{ marginTop: "0.25rem", fontSize: "1.25rem" }}>{v.title}</h2>
+              {v.summary ? <p>{v.summary}</p> : null}
               <p style={{ marginBottom: 0 }}>
                 <a href={youtubeWatchUrl(v.youtube_id)} target="_blank" rel="noopener noreferrer">
                   Watch on YouTube<span className="sr-only">: {v.title}</span> (opens YouTube in a new tab)

@@ -1,7 +1,8 @@
 import { cleanupTestRows, expect, expectNoAxeViolations, open, sql, test } from "./helpers";
 
-// axe-core (wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa, best-practice) on every page
-// and on every search tab's results state, at each viewport (the project decides the size).
+// axe-core (wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa, best-practice) on the public
+// pages, the search states listed below, the sign-in form and the signed-in admin screens, at each
+// viewport (the project decides the size).
 
 test.describe.configure({ mode: "serial" });
 
@@ -13,7 +14,7 @@ test.beforeAll(async () => {
   );
   await sql(
     `INSERT INTO public.evidence_items (item_type, title, summary, source, source_url, published_on, is_published)
-     VALUES ('trial', 'E2E axe sample trial', 'What the trial found, in plain words.', 'Sample Journal', 'https://example.org/trial', '2024-03-15', true)`,
+     VALUES ('trial', 'E2E axe sample trial', 'What the trial found from 2019–2024, in plain words.', 'Sample Journal', 'https://example.org/trial', '2024-03-15', true)`,
   );
 });
 
@@ -30,10 +31,13 @@ const PAGES: Array<[string, string]> = [
   ["tab 2 results (numeric only)", "/?tab=zip&zip=45202&radius=50&region=lumbar&numeric=1"],
   ["tab 2 results (cervical)", "/?tab=zip&zip=45202&radius=100&region=cervical"],
   ["tab 2 no results with expand button", "/?tab=zip&zip=99950&radius=10&region=lumbar"],
+  ["tab 2 zip code not in the zip table", "/?tab=zip&zip=00001&radius=50&region=lumbar"],
   ["tab 2 invalid zip", "/?tab=zip&zip=45a&radius=50&region=lumbar"],
   ["home, procedure tab, empty form", "/?tab=procedure"],
   ["tab 3 results (ACDF)", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"],
   ["tab 3 results (lumbar decompression)", "/?tab=procedure&zip=45202&radius=50&procedure=lumbar_decomp"],
+  ["tab 3 no results with expand button", "/?tab=procedure&zip=99950&radius=10&procedure=acdf"],
+  ["tab 3 zip code not in the zip table", "/?tab=procedure&zip=00001&radius=50&procedure=acdf"],
   ["tab 3 invalid zip", "/?tab=procedure&zip=&radius=50&procedure=acdf"],
   ["surgeon page", "/surgeon/1548601461"],
   ["videos", "/videos"],
@@ -43,7 +47,7 @@ const PAGES: Array<[string, string]> = [
   ["nominate", "/nominate"],
   ["about", "/about"],
   ["disclaimer", "/disclaimer"],
-  ["admin sign-in", "/admin/login"],
+  ["admin sign-in form", "/admin/login?preview=form"],
   ["admin", "/admin"],
   ["not found", "/surgeon/0000000000"],
 ];
@@ -76,6 +80,16 @@ test("axe: admin with a video being edited and confirm steps", async ({ page }) 
 test("axe: the video grid and library show test rows", async ({ page }) => {
   await open(page, "/videos");
   await expect(page.getByTestId("video-card").first()).toBeVisible();
+  await expectNoAxeViolations(page, "videos with a card");
   await open(page, "/evidence");
   await expect(page.getByTestId("evidence-item").first()).toBeVisible();
+  // Text Dr. Ferree enters is shown as entered: a year range keeps its dash.
+  await expect(page.getByTestId("evidence-item").first()).toContainText("from 2019–2024, in plain words");
+  await expectNoAxeViolations(page, "evidence library with an item");
+});
+
+test("the sign-in form is shown with its two fields in the preview", async ({ page }) => {
+  await open(page, "/admin/login?preview=form");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
 });

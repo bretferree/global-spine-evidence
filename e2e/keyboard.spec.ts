@@ -65,6 +65,55 @@ test("Tab 1: type ferree, arrow to Bret Ferree, Enter opens the profile", async 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Bret Ferree");
 });
 
+test("Tab 1: the active suggestion stays in view while the arrow keys move through a full list", async ({ page }) => {
+  await open(page, "/");
+  const combo = page.getByRole("combobox", { name: "Surgeon name" });
+  await tabTo(page, combo);
+  await page.keyboard.type("smith", { delay: 40 });
+  const list = page.getByRole("listbox", { name: "Surgeon suggestions" });
+  await expect(list).toBeVisible();
+  const count = await list.getByRole("option").count();
+  expect(count).toBeGreaterThanOrEqual(8);
+  const active = page.locator("[role=option][aria-selected=true]");
+  for (let i = 0; i < count; i++) {
+    await page.keyboard.press("ArrowDown");
+    await expect(active).toHaveCount(1);
+    await expect(active).toBeInViewport();
+    const [a, l] = await Promise.all([active.boundingBox(), list.boundingBox()]);
+    expect(a!.y, `option ${i + 1} top`).toBeGreaterThanOrEqual(l!.y - 1);
+    expect(a!.y + a!.height, `option ${i + 1} bottom`).toBeLessThanOrEqual(l!.y + l!.height + 1);
+  }
+  // Up from the first wraps to the last, which must come into view as well.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await expect(active).toBeInViewport();
+});
+
+test("Tab 1: suggestions for old text are cleared at once, and a late answer does not reopen the list", async ({ page }) => {
+  await open(page, "/");
+  const combo = page.getByRole("combobox", { name: "Surgeon name" });
+  const list = page.getByRole("listbox", { name: "Surgeon suggestions" });
+  await tabTo(page, combo);
+  await page.keyboard.type("ferree", { delay: 40 });
+  await expect(list).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(combo).toHaveAttribute("aria-activedescendant", /opt-/);
+  await page.keyboard.press("x");
+  expect(await combo.getAttribute("aria-activedescendant")).toBeNull();
+  await expect(list).toBeHidden();
+
+  // Type and leave the box before the answer comes back.
+  await combo.fill("");
+  const answer = page.waitForResponse((r) => r.url().includes("/api/autocomplete?q=bono"));
+  await combo.focus();
+  await page.keyboard.type("bono");
+  await page.keyboard.press("Tab");
+  await answer;
+  await page.waitForTimeout(300);
+  await expect(list).toBeHidden();
+  await expect(combo).toHaveAttribute("aria-expanded", "false");
+});
+
 test("Tab 1: Escape closes the list, then clears the box", async ({ page }) => {
   await open(page, "/");
   const combo = page.getByRole("combobox", { name: "Surgeon name" });
@@ -146,7 +195,7 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: decompression-focused group first, the
   expect(groups.indexOf("numeric_ratio")).toBeGreaterThan(groups.lastIndexOf("decompression_focused"));
   const numericRow = results.locator("[data-group=numeric_ratio]").first();
   await expect(numericRow).toContainText(/\d+\.\d+ : 1/);
-  await expect(numericRow).toContainText("Counts pooled from");
+  await expect(numericRow.getByTestId("coverage-note")).toContainText(/Years included: decompressions \d{4}/);
   await expect(numericRow.getByRole("link", { name: /^\(\d{3}\) \d{3}-\d{4}$/ })).toHaveAttribute("href", /^tel:\+1\d{10}$/);
   await expect(results.locator("[data-group=decompression_focused]").first()).toContainText("Not published by CMS");
 
@@ -185,6 +234,31 @@ test("Tab 2: a ZIP with nothing within 10 miles offers a one-click wider search 
   await page.getByTestId("expand-radius").focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/radius=25/);
+  await expect(page.getByTestId("result-row").first()).toBeVisible();
+});
+
+test("Tabs 2 and 3: a ZIP code that is not in the ZIP table says so and offers no wider search", async ({ page }) => {
+  await open(page, "/?tab=zip&zip=00001&radius=50&region=lumbar");
+  await expect(page.locator("#results-heading")).toContainText("ZIP code 00001 was not found");
+  await expect(page.getByTestId("unknown-zip")).toContainText("not in our list of ZIP codes");
+  await expect(page.getByTestId("expand-radius")).toHaveCount(0);
+  await expect(page.getByTestId("live-status")).toContainText("ZIP code 00001 is not in our list");
+  await open(page, "/?tab=procedure&zip=00001&radius=50&procedure=acdf");
+  await expect(page.locator("#results-heading")).toContainText("ZIP code 00001 was not found");
+  await expect(page.getByTestId("expand-radius")).toHaveCount(0);
+  // A real ZIP with no one nearby still gets the wider search on Tab 3.
+  await open(page, "/?tab=procedure&zip=99950&radius=10&procedure=acdf");
+  await expect(page.locator("#results-heading")).toContainText("No surgeons found within 10 miles of 99950");
+  await expect(page.getByTestId("expand-radius")).toHaveText("Search again within 25 miles");
+});
+
+test("Tabs 2 and 3: a page number past the last page goes to the last page", async ({ page }) => {
+  await open(page, "/?tab=zip&zip=45202&radius=50&region=lumbar&page=2");
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(page.locator("#results-heading")).toContainText(/\d+ results? within 50 miles of 45202/);
+  await expect(page.getByTestId("result-row").first()).toBeVisible();
+  await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=acdf&page=3");
+  await expect(page).not.toHaveURL(/page=/);
   await expect(page.getByTestId("result-row").first()).toBeVisible();
 });
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { submitNomination } from "@/lib/data";
+import { recordNominationEmail, submitNomination } from "@/lib/data";
 import { nominationEmail, sendOfficeEmail } from "@/lib/email";
 import { isTooFast, validateNomination, type NominationErrors, type NominationInput } from "@/lib/nomination";
 
@@ -53,8 +53,9 @@ export async function submitNominationAction(_prev: NominationState, formData: F
     };
   }
 
+  let id: string;
   try {
-    await submitNomination({
+    id = await submitNomination({
       yourName: values.yourName.trim(),
       yourEmail: values.yourEmail.trim(),
       surgeonName: values.surgeonName.trim(),
@@ -69,8 +70,9 @@ export async function submitNominationAction(_prev: NominationState, formData: F
     };
   }
 
-  // The nomination is saved. Telling the office is best effort and never changes the answer.
-  await sendOfficeEmail(
+  // The nomination is saved. Telling the office is best effort and never changes the answer;
+  // the result is recorded so the admin page shows any nomination whose email did not go out.
+  const email = await sendOfficeEmail(
     nominationEmail({
       yourName: values.yourName.trim(),
       yourEmail: values.yourEmail.trim(),
@@ -78,6 +80,7 @@ export async function submitNominationAction(_prev: NominationState, formData: F
       message: values.message.trim(),
     }),
   );
+  await recordNominationEmail(id, email.sent ? "sent" : email.reason === "failed" ? "failed" : "not_set_up");
 
   return {
     status: "success",

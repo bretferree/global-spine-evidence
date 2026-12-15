@@ -17,10 +17,15 @@ export function localBackendActive(): boolean {
   return process.env.DATA_BACKEND === "localpg";
 }
 
-/** Local admin bypass: needs DATA_BACKEND=localpg AND LOCAL_ADMIN_TEST_USER_ID. */
+/** True on any Vercel deployment (production or preview): Vercel sets VERCEL=1 on all of them. */
+function onVercel(): boolean {
+  return Boolean(process.env.VERCEL);
+}
+
+/** Local admin bypass: needs DATA_BACKEND=localpg AND LOCAL_ADMIN_TEST_USER_ID, and never on Vercel. */
 export function localAdminUserId(): string | null {
   if (!localBackendActive()) return null;
-  if (process.env.VERCEL_ENV === "production") return null; // never on a production deployment
+  if (onVercel()) return null; // never on a Vercel deployment, production or preview
   const id = process.env.LOCAL_ADMIN_TEST_USER_ID;
   return id && id.trim() ? id.trim() : null;
 }
@@ -31,8 +36,8 @@ export function localAdminUserId(): string | null {
  */
 export async function rpc<T = unknown>(name: string, args?: Args, opts: RpcOptions = {}): Promise<T> {
   if (localBackendActive()) {
-    if (process.env.VERCEL_ENV === "production") {
-      throw new Error("The local database backend is not allowed on a production deployment.");
+    if (onVercel()) {
+      throw new Error("The local database backend is not allowed on a Vercel deployment.");
     }
     let userId: string | undefined;
     if (opts.admin) {

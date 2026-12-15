@@ -36,6 +36,12 @@ test("a valid nomination is saved, announced, and no email is attempted without 
   expect(rows[0].surgeon_name).toBe("E2E Dr. Jane Doe, Dayton OH");
   // The form is empty again.
   await expect(page.getByLabel("Your name")).toHaveValue("");
+
+  // With no email settings the nomination is marked so, and the admin page says so.
+  const status2 = await sql<{ email_status: string }>("SELECT email_status FROM public.nominations WHERE your_name = $1", [who]);
+  expect(status2[0].email_status).toBe("not_set_up");
+  await open(page, "/admin#nominations");
+  await expect(page.getByTestId("admin-nominations").getByRole("row", { name: new RegExp(who) })).toContainText("Email not set up");
 });
 
 test("empty and invalid forms show errors linked to their inputs", async ({ page }, info) => {

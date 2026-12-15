@@ -16,6 +16,7 @@ import {
   type VideoValues,
 } from "@/lib/admin-validate";
 import { startYearlyUpdate } from "@/lib/github";
+import { publishErrorNotice } from "@/lib/publish-error";
 import { lookupYouTube } from "@/lib/youtube";
 
 const str = (fd: FormData, key: string) => {
@@ -205,10 +206,11 @@ export async function startUpdateAction(_prev: UpdateState): Promise<UpdateState
 export async function publishRunAction(fd: FormData): Promise<void> {
   await requireAdmin();
   const runId = str(fd, "run_id");
+  let notice = "published";
   try {
     await rpc("admin_publish_run", { p_run_id: runId }, { admin: true });
-  } catch {
-    redirect("/admin?notice=publish_failed#data");
+  } catch (e) {
+    notice = publishErrorNotice(e);
   }
-  redirect("/admin?notice=published#data");
+  redirect(`/admin?notice=${notice}#data`);
 }

@@ -70,6 +70,15 @@ export interface Tab3Row extends SurgeonRowBase {
   overall_years_both_reported: number | null;
 }
 
+/** get_region_years(): pooled regional counts and the years CMS published each one. */
+export interface RegionYears {
+  npi: string;
+  decomp_total: number | null;
+  fusion_total: number | null;
+  decomp_years: number[];
+  fusion_years: number[];
+}
+
 export interface RegionSummary {
   total_primary_surgeries: number | null;
   decompression_only: number | null;
@@ -185,6 +194,8 @@ export interface NominationRow {
   your_email: string;
   surgeon_name: string;
   message: string;
+  /** Whether the office email went out: pending, sent, failed or not_set_up. */
+  email_status?: string | null;
 }
 
 export interface RunRow {

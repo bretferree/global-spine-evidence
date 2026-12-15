@@ -4,17 +4,21 @@ import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/admin/SignInForm";
 import { getAdminState } from "@/lib/admin-auth";
 import { localAdminUserId } from "@/lib/db";
+import { first, type RawParams } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "Admin sign-in", robots: { index: false, follow: false } };
 
-export default async function AdminLoginPage() {
-  const state = await getAdminState();
-  if (state.kind === "admin") redirect("/admin");
+export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<RawParams> }) {
+  const sp = await searchParams;
   const local = localAdminUserId() !== null;
+  // Local test mode only: ?preview=form shows the sign-in form so the accessibility tests can check it.
+  const preview = local && first(sp.preview) === "form";
+  const state = await getAdminState();
+  if (state.kind === "admin" && !preview) redirect("/admin");
   return (
     <>
       <h1>Admin sign-in</h1>
-      {local ? (
+      {local && !preview ? (
         <p className="note">
           Local test mode is on. <Link href="/admin">Open the admin page</Link>.
         </p>

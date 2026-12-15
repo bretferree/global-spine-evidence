@@ -1,5 +1,4 @@
-// "How to Read These Numbers" callout. DRAFT: neutral wording written by the developer,
-// awaiting Dr. Ferree's review. The Scandinavian benchmark figures are NOT filled in:
+// "How to Read These Numbers" callout. DRAFT: neutral wording, awaiting Dr. Ferree's review. The Scandinavian benchmark figures are NOT filled in:
 // Dr. Ferree supplies them (see SCANDINAVIAN_BENCHMARK_TEXT).
 
 export const HOW_TO_READ_TITLE = "How to Read These Numbers";
@@ -16,7 +15,7 @@ export const HOW_TO_READ_ITEMS: ReadonlyArray<{ heading: string; body: string }>
   },
   {
     heading: "Counts under 11 are hidden",
-    body: "To protect patient privacy, CMS does not publish a count for a procedure code when fewer than 11 Medicare patients had it that year. When you see \"fewer than 11\" or \"<11\", the real number for each code could be anywhere from 0 to 10, and it is not known. \"Not published by CMS\" means no count was published in any year.",
+    body: "To protect patient privacy, CMS leaves out a procedure code when fewer than 11 Medicare patients had it with that surgeon in a year. In a yearly table, \"<11\" means every code in that group was left out: each code could be anywhere from 0 to 10 patients, and several codes together could cover more. \"Not published by CMS\" means no count was available for the whole period shown.",
   },
   {
     heading: "Original Medicare Part B only",

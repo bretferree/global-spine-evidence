@@ -13,14 +13,17 @@ interface Option {
  * Surgeon name autocomplete following the WAI-ARIA APG combobox pattern with list
  * autocomplete: type to get suggestions, Down and Up Arrow move through them (focus stays
  * in the box, aria-activedescendant names the current one), Enter opens the chosen surgeon,
- * Escape closes the list (a second Escape clears the box). With JavaScript off it is a
- * plain text box in a GET form.
+ * Escape closes the list (a second Escape clears the box). The active suggestion is kept
+ * scrolled into view. Suggestions from an earlier query are cleared as soon as the text
+ * changes, and an answer that arrives after focus has left the box does not open the list.
+ * With JavaScript off it is a plain text box in a GET form.
  */
 export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
   const router = useRouter();
   const baseId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const listId = `${baseId}-list`;
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const [value, setValue] = useState(initialQuery);
   const [options, setOptions] = useState<Option[]>([]);
   const [open, setOpen] = useState(false);
@@ -37,9 +40,11 @@ export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
       try {
         const res = await fetch(`/api/autocomplete?q=${encodeURIComponent(q)}`, { signal: controller.signal });
         const data = (await res.json()) as { options: Option[] };
+        if (controller.signal.aborted) return;
         setOptions(data.options);
         setActive(-1);
-        setOpen(data.options.length > 0);
+        // Only open the list while the box still has focus (the user may have tabbed away).
+        setOpen(data.options.length > 0 && document.activeElement === inputRef.current);
         setStatus(
           data.options.length === 0
             ? "No suggestions. Press Enter to search the full list."
@@ -54,6 +59,13 @@ export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
       controller.abort();
     };
   }, [value, typed]);
+
+  // Keep the active suggestion visible inside the scrolling list.
+  useEffect(() => {
+    if (!open || active < 0) return;
+    const el = listRef.current?.children[active] as HTMLElement | undefined;
+    el?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
 
   function choose(option: Option) {
     setOpen(false);
@@ -129,16 +141,16 @@ export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
           onChange={(e) => {
             setTyped(true);
             setValue(e.target.value);
-            if (e.target.value.trim().length < 2) {
-              setOptions([]);
-              setOpen(false);
-              setStatus("");
-            }
+            // Suggestions for the old text no longer apply: clear them until the new answer arrives.
+            setOptions([]);
+            setActive(-1);
+            setOpen(false);
+            if (e.target.value.trim().length < 2) setStatus("");
           }}
           onKeyDown={onKeyDown}
           onBlur={() => setOpen(false)}
         />
-        <ul id={listId} role="listbox" aria-label="Surgeon suggestions" className="listbox" hidden={!open}>
+        <ul ref={listRef} id={listId} role="listbox" aria-label="Surgeon suggestions" className="listbox" hidden={!open}>
           {options.map((o, i) => (
             <li
               key={o.npi}

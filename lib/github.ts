@@ -58,6 +58,10 @@ export async function startYearlyUpdate(
     }
     return { ok: false, message: `GitHub did not start the update (answer ${res.status}). Use the steps below instead.` };
   } catch {
-    return { ok: false, message: "Could not reach GitHub. Use the steps below instead." };
+    // A timeout can come after GitHub has already started the run, so this cannot say it did not start.
+    return {
+      ok: false,
+      message: "We could not confirm that GitHub started the update. Check the yearly update page on GitHub for a new run before you start another (steps below).",
+    };
   }
 }

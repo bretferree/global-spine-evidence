@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EvidenceForm } from "@/components/admin/EvidenceForm";
 import { StartUpdateButton } from "@/components/admin/StartUpdateButton";
+import { UpdateSteps } from "@/components/admin/UpdateSteps";
 import { VideoForm } from "@/components/admin/VideoForm";
 import { EVIDENCE_TYPES } from "@/content/site";
 import { deleteEvidenceAction, deleteVideoAction, publishRunAction, signOutAction } from "./actions";
@@ -23,7 +24,15 @@ const NOTICES: Record<string, { ok: boolean; text: string }> = {
   video_deleted: { ok: true, text: "The video was deleted." },
   evidence_deleted: { ok: true, text: "The evidence item was deleted." },
   published: { ok: true, text: "The new data is now live." },
-  publish_failed: { ok: false, text: "The new data could not be published. Nothing was changed. Check the run and try again." },
+  publish_refused: { ok: false, text: "The database refused to publish the new data, so nothing was changed. Check the run below and try again." },
+  publish_unconfirmed: { ok: false, text: "We could not confirm whether the new data was published. Refresh this page and check which run is live before trying again." },
+};
+
+const EMAIL_STATUS: Record<string, string> = {
+  sent: "Sent",
+  failed: "Failed: read it here",
+  not_set_up: "Email not set up",
+  pending: "Not confirmed",
 };
 
 const TOTAL_LABELS: Record<string, string> = {
@@ -391,20 +400,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
         <h3>Start a yearly update</h3>
         {dispatchConfigured() ? (
-          <StartUpdateButton />
+          <StartUpdateButton actionsUrl={actionsPageUrl()} repo={repo} />
         ) : (
-          <div className="note" data-testid="update-steps">
-            <p>
-              The Start button is not connected to GitHub yet. Do the update from GitHub in two steps:
-            </p>
-            <ol className="numbered">
-              <li>
-                Open the <a href={actionsPageUrl()} target="_blank" rel="noopener noreferrer">yearly update page on GitHub<span className="sr-only"> (opens in a new tab)</span></a> for {repo}.
-              </li>
-              <li>Press Run workflow, choose stage_only, keep the starting year 2019, then press the green Run workflow button.</li>
-            </ol>
-            <p style={{ marginBottom: 0 }}>When it finishes, come back here to compare and publish.</p>
-          </div>
+          <UpdateSteps
+            actionsUrl={actionsPageUrl()}
+            repo={repo}
+            intro="The Start button is not connected to GitHub yet. Do the update from GitHub in two steps:"
+          />
         )}
       </section>
 
@@ -412,6 +414,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <section id="nominations" aria-labelledby="nominations-heading">
         <h2 id="nominations-heading">Nominations</h2>
         {nominationsRes.failed ? <p className="error-box">The nominations could not be loaded.</p> : null}
+        <p>Every nomination is saved here first. The last column says whether its email reached the office.</p>
         {nominations.length === 0 && !nominationsRes.failed ? (
           <p>No nominations yet.</p>
         ) : (
@@ -424,6 +427,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <th scope="col">From</th>
                   <th scope="col">Surgeon</th>
                   <th scope="col">Why</th>
+                  <th scope="col">Office email</th>
                 </tr>
               </thead>
               <tbody>
@@ -437,6 +441,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </th>
                     <td>{n.surgeon_name}</td>
                     <td>{n.message}</td>
+                    <td>{EMAIL_STATUS[n.email_status ?? ""] ?? "Not confirmed"}</td>
                   </tr>
                 ))}
               </tbody>

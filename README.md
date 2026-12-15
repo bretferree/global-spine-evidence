@@ -147,11 +147,11 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 | `/about`, `/disclaimer` | About Dr. Ferree and Medical Disclaimer (drafts, see `content/README.md`) |
 | `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, Nominations (not indexed) |
 
-All visible wording lives in `content/`. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.
+The main public information, pocket-card questions and search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.
 
 ### Setting up the database for the website
 
-Run `sql/004_site.sql` after `001` and `002` (it is safe to run again). It adds the Tab 2 two-group search, the content tables, the admin functions and `get_data_coverage()`. Then add the site owner as an administrator, after his Supabase Auth user exists (Supabase dashboard, Authentication, Users shows the user id):
+Run `sql/004_site.sql` after `001` and `002` (it is safe to run again). It adds the Tab 2 two-group search, the content tables, the admin functions, `get_data_coverage()`, and two helpers for the search pages: `zip_is_known()` (so a ZIP code that is not in the ZIP table gets its own message instead of "no surgeons found") and `get_region_years()` (the years CMS published each pooled count in, shown beside each ratio). Then add the site owner as an administrator, after his Supabase Auth user exists (Supabase dashboard, Authentication, Users shows the user id):
 
 ```sql
 INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree');
@@ -163,15 +163,15 @@ INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project URL and the public (anon) key |
 | `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` and a `robots.txt` that disallows everything. Set `production` only for the public launch. |
-| `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, each nomination is also emailed to the office inbox through Resend. The nomination is always saved first and never depends on the email. |
+| `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, the website saves each nomination and then tries to email it to the office through Resend. A failed email does not remove the nomination from the admin page, and the admin page's Nominations table says for each one whether its email was sent, failed or is not set up. |
 | `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>` |
-| `GITHUB_ACTIONS_TOKEN`, `GITHUB_REPOSITORY` | no | A fine-grained token with Actions write on the repository turns on the admin "Start yearly update" button (default repository `bretferree/global-spine-evidence`). Without the token the admin page shows a link to the Actions page and two plain steps. |
+| `GITHUB_ACTIONS_TOKEN`, `GITHUB_REPOSITORY` | no | A fine-grained token with Actions write on the repository turns on the admin "Start yearly update" button (default repository `bretferree/global-spine-evidence`). Without the token, or when GitHub does not confirm the start, the admin page shows a link to the Actions page and two plain steps. |
 
 ### Admin sign-in
 
-`/admin` needs a real Supabase Auth session: sign in at `/admin/login` with email and password. The account must also be listed in `public.site_admins` (`is_site_admin()` true); otherwise the page says "Not authorised" and offers Sign out. Nothing goes live until an administrator presses Publish.
+`/admin` needs a real Supabase Auth session: sign in at `/admin/login` with email and password. The account must also be listed in `public.site_admins` (`is_site_admin()` true); otherwise the page says "Not authorised" and offers Sign out. A yearly Medicare update goes live only after an administrator confirms Publish. Videos and evidence items appear when you save them with Published selected.
 
-Local testing only: when **both** `DATA_BACKEND=localpg` and `LOCAL_ADMIN_TEST_USER_ID=<uuid>` are set, `/admin` treats every visitor as that user (no password), and the data layer talks to a local PostgreSQL through `pg`. This cannot switch on by accident in production: Vercel never sets `DATA_BACKEND`, the local path needs both variables, and the code refuses it when `VERCEL_ENV=production`.
+Local testing only: when **both** `DATA_BACKEND=localpg` and `LOCAL_ADMIN_TEST_USER_ID=<uuid>` are set, `/admin` treats every visitor as that user (no password), and the data layer talks to a local PostgreSQL through `pg`. This cannot switch on by accident on Vercel: Vercel never sets `DATA_BACKEND`, the local path needs both variables, and the code refuses it on any Vercel deployment, production or preview (Vercel sets `VERCEL=1` on all of them). In local test mode, `/admin/login?preview=form` still shows the sign-in form, so the accessibility tests can check it.
 
 ### Running it locally
 
@@ -181,7 +181,7 @@ npm run dev            # needs a database: set the variables below, or the Supab
 npm run build && npm start
 ```
 
-Local PostgreSQL setup (see the header of `e2e/fixtures/supabase_stub.sql` for the order): the stub, `001`, `002`, `004`, then the stub again (adds the test administrator `00000000-0000-4000-8000-00000000a001`). Then:
+Local PostgreSQL setup (see the header of `e2e/fixtures/supabase_stub.sql` for the order): the stub, `001`, `002`, `004`, then the stub again (adds the test administrator `00000000-0000-4000-8000-00000000a001`). Then load the Medicare data into the same database with the pipeline (see "Running the pipeline locally" above), for example `DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres python -m etl.run_pipeline --min-year 2019 --cache-dir data_cache`. The browser tests need the 2019 to 2024 data: several of them use particular surgeons and ZIP codes, such as NPI 1548601461 and ZIP 45202. Then:
 
 ```bash
 export DATA_BACKEND=localpg
@@ -197,6 +197,6 @@ npm test                           # unit tests (vitest): formatting, ZIP, YouTu
 npm run test:e2e                   # builds, starts the site on port 3100, runs Playwright
 ```
 
-The Playwright tests run in Chromium at three sizes (phone 390x844, iPad 820x1180, desktop 1280x900) against `next start` with the local PostgreSQL backend. They run axe-core with the tags wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa and best-practice on every page, on each tab's results state and on the admin page; they also cover keyboard-only paths, printing the pocket card to one Letter page, the nomination form and the admin forms. A small local server stands in for YouTube's oEmbed answer and browser requests to any other host are refused, so tests never reach the network. Rows the tests add (their titles and names start with "E2E") are removed when the run ends. A made-up staged run for the admin comparison table is read from `e2e/fixtures/refresh-status-staged.json` when the page address has `?status_fixture=staged`, and only in the local test setup.
+The Playwright tests run in Chromium at three sizes (phone 390x844, iPad 820x1180, desktop 1280x900) against `next start` with the local PostgreSQL backend. They run axe-core with the tags wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa and best-practice on the public pages, the search states listed in `e2e/a11y.spec.ts`, the sign-in form and the signed-in admin screens; they also cover keyboard-only paths, printing the pocket card to one Letter page, the nomination form and the admin forms. A small local server stands in for YouTube's oEmbed answer and browser requests to any other host are refused, so tests never reach the network. Rows the tests add (their titles and names start with "E2E") are removed when the run ends. A made-up staged run for the admin comparison table is read from `e2e/fixtures/refresh-status-staged.json` when the page address has `?status_fixture=staged`, and only in the local test setup.
 
 Screen reader checks with NVDA are done by hand on Windows, since they cannot run in a script.
