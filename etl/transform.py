@@ -22,6 +22,8 @@ from etl.config import (
     CPT_TO_GROUP,
     DAC_NDF_CHUNKSIZE,
     DAC_NDF_USECOLS,
+    DOWNLOAD_RETRY_COUNT,
+    DOWNLOAD_RETRY_MAX_SECONDS,
     EXCLUDED_ADDON_CPTS,
     PRIMARY_INDEX_CPTS,
     PROV_SVC_CHUNKSIZE,
@@ -238,14 +240,29 @@ def round_pct(numerator: int | None, denominator: int | None) -> Decimal | None:
     return val.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
 
+def download_command(url: str, tmp: Path) -> list[str]:
+    """The curl command for one file download.
+
+    curl retries a timeout or an HTTP 408, 429, 500, 502, 503 or 504 answer by itself. With no
+    fixed --retry-delay it waits 1 second, then doubles the wait each time up to 10 minutes, and
+    when the server sends Retry-After it waits that long instead. --retry-max-time stops the
+    retries after DOWNLOAD_RETRY_MAX_SECONDS, so a busy CMS server gets about half an hour.
+    """
+    return [
+        _curl_binary(),
+        "-fsSL",
+        "--retry", str(DOWNLOAD_RETRY_COUNT),
+        "--retry-max-time", str(DOWNLOAD_RETRY_MAX_SECONDS),
+        "-o", str(tmp),
+        url,
+    ]
+
+
 def download_file(url: str, dest: Path) -> Path:
-    """Download a remote file atomically using curl with retry."""
+    """Download a remote file atomically using curl, retrying patiently (see download_command)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    subprocess.run(
-        [_curl_binary(), "-fsSL", "--retry", "3", "--retry-delay", "5", "-o", str(tmp), url],
-        check=True,
-    )
+    subprocess.run(download_command(url, tmp), check=True)
     tmp.replace(dest)
     return dest
 

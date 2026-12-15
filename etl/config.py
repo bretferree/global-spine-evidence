@@ -118,6 +118,12 @@ DAC_NDF_CHUNKSIZE = 250_000
 # A failed annual stream is restarted from the first row with fresh counters this many times
 PROV_SVC_STREAM_ATTEMPTS = 3
 
+# A file download that CMS's server answers with 429 (too many requests) or 503 is tried again,
+# waiting longer each time (or as long as the server's Retry-After asks), for up to this long in all
+DOWNLOAD_RETRY_MAX_SECONDS = 30 * 60
+# Upper bound on tries within that time; the waits double from 1 second up to 10 minutes
+DOWNLOAD_RETRY_COUNT = 30
+
 # PostgreSQL advisory lock shared by staging and publishing (same number in sql/002_views_and_functions.sql)
 ETL_ADVISORY_LOCK_ID = 727274001
 

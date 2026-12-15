@@ -291,6 +291,38 @@ class TestEtlLogic(unittest.TestCase):
         self.assertEqual(stats["source_mode"], "streamed_http")
 
 
+    def test_downloads_wait_and_retry_when_cms_is_busy(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from etl import transform
+        from etl.config import DOWNLOAD_RETRY_MAX_SECONDS
+
+        cmd = transform.download_command("https://example.org/f.csv", Path("f.csv.part"))
+        self.assertIn("--retry", cmd)
+        self.assertGreaterEqual(int(cmd[cmd.index("--retry") + 1]), 10)
+        # About half an hour in all, and no fixed delay: a fixed delay turns off curl's doubling waits
+        self.assertEqual(int(cmd[cmd.index("--retry-max-time") + 1]), DOWNLOAD_RETRY_MAX_SECONDS)
+        self.assertGreaterEqual(DOWNLOAD_RETRY_MAX_SECONDS, 25 * 60)
+        self.assertNotIn("--retry-delay", cmd)
+        self.assertIn("-f", cmd[1])  # an HTTP error is a failure (and 429 or 503 a retry), never a saved error page
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dest = Path(tmpdir) / "sub" / "f.csv"
+            calls = []
+
+            def fake_run(args, check):
+                calls.append(args)
+                Path(args[args.index("-o") + 1]).write_text("a,b\n", encoding="utf-8")
+
+            with mock.patch.object(transform.subprocess, "run", side_effect=fake_run):
+                self.assertEqual(transform.download_file("https://example.org/f.csv", dest), dest)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0], transform.download_command("https://example.org/f.csv", Path(str(dest) + ".part")))
+            self.assertTrue(dest.exists())
+            self.assertFalse(Path(str(dest) + ".part").exists())
+
     def test_conflicting_degrees_are_kept_and_not_displayed(self):
         from etl.transform import credential_degrees, resolve_credentials
 
