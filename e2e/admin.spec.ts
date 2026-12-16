@@ -186,8 +186,9 @@ test("public empty states appear when nothing is published, and pass axe", async
   const evidence = await sql("SELECT 1 FROM public.evidence_items WHERE is_published");
   test.skip(videos.length > 0 || evidence.length > 0, "the test database has published videos or evidence items of its own");
   await open(page, "/videos");
-  await expect(page.getByTestId("videos-empty")).toBeVisible();
-  await expectNoAxeViolations(page, "videos page with nothing published");
+  await expect(page.getByTestId("series-episode")).toHaveCount(7);
+  await expect(page.getByTestId("video-card")).toHaveCount(0);
+  await expectNoAxeViolations(page, "videos page with no additional admin videos published");
   await open(page, "/evidence");
   await expect(page.getByTestId("evidence-empty")).toBeVisible();
   await expectNoAxeViolations(page, "evidence library with nothing published");

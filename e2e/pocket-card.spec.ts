@@ -8,11 +8,18 @@ function pdfPageCount(pdf: Buffer): number {
 test("pocket card prints to exactly one US Letter page, black on white", async ({ page }) => {
   await open(page, "/pocket-card");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("5-Question Doctor Visit Pocket Card");
-  const q2 = page.locator(".pocket-card li").nth(1);
-  await expect(q2).toContainText("standing bending (flexion-extension) X-rays");
-  await expect(q2).toContainText("Why ask:");
-  await expect(q2).toContainText("2021 Norwegian NORDSTEN-DS");
-  await expect(page.getByRole("listitem").filter({ hasText: "HIPAA-compliant 2-year hospital recertification case log" })).toBeVisible();
+  await expect(page.locator(".pocket-intro").first()).toContainText("Print this 1-page checklist");
+  const items = page.locator(".pocket-card li");
+  await expect(items).toHaveCount(5);
+  await expect(items.nth(0)).toContainText("structured non-surgical care");
+  await expect(items.nth(0)).toContainText("Why ask:");
+  await expect(items.nth(1)).toContainText("standing bending (flexion-extension) X-rays");
+  await expect(items.nth(1)).toContainText("2021 Norwegian NORDSTEN-DS");
+  await expect(items.nth(2)).toContainText("HIPAA-compliant 2-year hospital recertification case log");
+  await expect(items.nth(3)).toContainText("fuse only the single unstable level");
+  await expect(items.nth(3)).toContainText("Why ask:");
+  await expect(items.nth(4)).toContainText("5- and 10-year repeat surgery rates");
+  await expect(items.nth(4)).toContainText("Why ask:");
   await expect(page.getByRole("button", { name: "Print 1-Page Pocket Card" })).toBeVisible();
 
   const pdf = await page.pdf({ format: "Letter", printBackground: true });

@@ -422,12 +422,13 @@ test("Print Results button exists on tabs with results and print view keeps inpu
   await expect(page.getByRole("button", { name: "Print Results" })).toBeVisible();
 });
 
-test("every tab shows the How to Read These Numbers callout with the benchmark placeholder", async ({ page }) => {
+test("every tab shows the How to Read These Numbers callout with the Scandinavian benchmarks note", async ({ page }) => {
   for (const url of ["/", "/?tab=zip", "/?tab=procedure", "/surgeon/1548601461"]) {
     await open(page, url);
     const callout = page.getByTestId("how-to-read");
     await expect(callout.getByRole("heading", { name: "How to Read These Numbers" })).toBeVisible();
-    await expect(callout).toContainText("Benchmark figures from Dr. Ferree will be added here.");
+    await expect(callout).toContainText("4x to 5x more spinal fusions per capita overall");
+    await expect(callout).toContainText("only 7% of patients (a ~13:1 decompression-to-fusion ratio)");
     await expect(callout).toContainText("fewer than 11");
     await expect(callout).toContainText("Original Medicare Part B");
     await expect(callout).toContainText("trauma, tumor, or deformity");
@@ -489,7 +490,23 @@ test("with JavaScript off the three tabs still work as plain forms", async ({ br
   await context.close();
 });
 
-test("evidence library shows annual commitment under intro, 5 core pillars with non-operative care #1, and NORDSTEN-DS detail", async ({ page }) => {
+test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links for Parts 1-2 and release dates for Parts 3-7", async ({ page }) => {
+  await open(page, "/videos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText('The 7-Part "Spinal Fusion Myths" Video Series');
+  const episodes = page.getByTestId("series-episode");
+  await expect(episodes).toHaveCount(7);
+  await expect(episodes.nth(0).getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/-7vxiO2EhNs");
+  await expect(episodes.nth(1).getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/vtoa4pmkSzE");
+  await expect(episodes.nth(2)).toContainText("Releasing December 19, 2026");
+  await expect(episodes.nth(3)).toContainText("Releasing December 26, 2026");
+  await expect(episodes.nth(4)).toContainText("Releasing January 2, 2027");
+  await expect(episodes.nth(5)).toContainText("Releasing January 9, 2027");
+  await expect(episodes.nth(6)).toContainText("Part 7 (Series Finale)");
+  await expect(episodes.nth(6)).toContainText("Releasing January 16, 2027");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("evidence library shows annual commitment under intro, 5 core pillars with non-operative care #1, and all 6 landmark citations", async ({ page }) => {
   await open(page, "/evidence");
   const commitment = page.getByTestId("annual-commitment");
   await expect(commitment).toBeVisible();
@@ -503,13 +520,27 @@ test("evidence library shows annual commitment under intro, 5 core pillars with 
   await expect(pillars.nth(2)).toContainText("20% to 40%+ of patients over 5 to 15 years");
   await expect(pillars.nth(4)).toContainText("prevent adjacent segment disease");
 
-  const citation = page.getByTestId("featured-citation").first();
-  await expect(citation).toContainText("NORDSTEN-DS — New England Journal of Medicine, 2021");
-  await expect(citation).toContainText("slip motion on standing flexion-extension bending X-rays");
+  const citations = page.getByTestId("featured-citation");
+  await expect(citations).toHaveCount(6);
+  await expect(citations.nth(0)).toContainText("NORDSTEN-DS — New England Journal of Medicine, 2021");
+  await expect(citations.nth(0)).toContainText("slip motion on standing flexion-extension bending X-rays");
+  await expect(citations.nth(1)).toContainText("SSEP — New England Journal of Medicine, 2016");
+  await expect(citations.nth(2)).toContainText("NORDSTEN-DS 5-Year Follow-Up (The BMJ, 2024)");
+  await expect(citations.nth(3)).toContainText("Swespine");
+  await expect(citations.nth(4)).toContainText("NORspine");
+  await expect(citations.nth(5)).toContainText("UK NICE Guidelines");
 });
 
-test("about page shows educational YouTube and LinkedIn links with no phone or clinic referral links", async ({ page }) => {
+test("about page shows biography, training/philosophy, 5-year goal, and educational YouTube/LinkedIn links with no phone or clinic referral links", async ({ page }) => {
   await open(page, "/about");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("About Dr. Bret Ferree, MD");
+  await expect(page.locator("main")).toContainText("Cincinnati, Ohio with 40 years of clinical experience");
+  const philosophy = page.getByTestId("about-philosophy");
+  await expect(philosophy.getByRole("heading", { name: "Training & Clinical Philosophy" })).toBeVisible();
+  await expect(philosophy).toContainText("Harvard University and Tufts University");
+  await expect(philosophy).toContainText("Our 5-Year National Goal:");
+  await expect(philosophy).toContainText("reduce unnecessary spinal fusions in the United States by 50%");
+
   const linksSection = page.getByTestId("about-links");
   await expect(linksSection.getByRole("heading", { name: "Educational YouTube Channel & Social Links" })).toBeVisible();
   const yt = linksSection.getByRole("link", { name: /www\.YouTube\.com\/@DrBretFerree/ });

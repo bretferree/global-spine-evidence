@@ -41,7 +41,7 @@ If you forget the admin password, a developer can set a new one for your user in
 
 ### Changing the wording
 
-The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the pocket card questions, the About page, the disclaimer and the search labels. `content/README.md` says which of them are still drafts waiting for your wording.
+The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the 7-part video series, the pocket card questions, the Evidence Library sections, the Nominate a Surgeon intro, the About page, the disclaimer and the search labels. `content/README.md` lists which files use Dr. Ferree's wording and which still hold draft wording.
 
 To change one, open the file on GitHub, click the pencil icon, edit the text between the quotation marks, and click Commit changes. Vercel builds the new version and puts it live in a minute or two. If you'd rather not edit code files, send the new wording to whoever looks after the site and they can make the change.
 
@@ -217,7 +217,7 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 | `/pocket-card` | 5-Question Doctor Visit Pocket Card (prints on one US Letter page) |
 | `/evidence` | Global Evidence Library, filter by type |
 | `/nominate` | Surgeon nomination form (4 fields) |
-| `/about`, `/disclaimer` | About Dr. Ferree (draft) and Medical Disclaimer (approved by Dr. Ferree), see `content/README.md` |
+| `/about`, `/disclaimer` | About Dr. Ferree and Medical Disclaimer (both using Dr. Ferree's wording), see `content/README.md` |
 | `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, Nominations (not indexed) |
 
 The main public information, pocket-card questions and search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.

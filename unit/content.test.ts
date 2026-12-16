@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import * as site from "@/content/site";
 import * as howToRead from "@/content/how-to-read";
+import * as videos from "@/content/videos";
 import * as pocket from "@/content/pocket-card";
 import * as evidence from "@/content/evidence";
+import * as nominate from "@/content/nominate";
 import * as about from "@/content/about";
 import * as disclaimer from "@/content/disclaimer";
+import { parseYouTubeId } from "@/lib/youtube";
 
 function strings(value: unknown, out: string[] = []): string[] {
   if (typeof value === "string") out.push(value);
@@ -13,13 +16,14 @@ function strings(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
-// House-drafted strings (Dr. Ferree's own verbatim wording keeps his punctuation as supplied).
+// House-drafted strings (Dr. Ferree's own verbatim wording keeps his punctuation and phrasing as supplied).
 const houseDrafted = [
   site,
-  howToRead,
   disclaimer,
+  howToRead.HOW_TO_READ_TITLE,
+  howToRead.HOW_TO_READ_FOOTNOTE,
+  howToRead.HOW_TO_READ_ITEMS.filter((item) => !item.fromClient).map((item) => [item.heading, item.body]),
   pocket.POCKET_CARD_TITLE,
-  pocket.POCKET_CARD_INTRO,
   pocket.POCKET_CARD_NOTE,
   pocket.POCKET_CARD_ITEMS.filter((item) => !item.fromClient).map((item) => item.question),
   evidence.EVIDENCE_TITLE,
@@ -27,38 +31,63 @@ const houseDrafted = [
   evidence.ANNUAL_UPDATE_COMMITMENT_TITLE,
   evidence.CORE_PILLARS_TITLE,
   evidence.KEY_CITATIONS_TITLE,
-  about.ABOUT_TITLE,
-  about.ABOUT_PARAGRAPHS,
-  about.ABOUT_BIO_PENDING,
+  nominate.NOMINATE_REQUIRED_NOTE,
   about.ABOUT_LINKS_TITLE,
 ].flatMap((m) => strings(m));
 
-const all = [site, howToRead, pocket, evidence, about, disclaimer].flatMap((m) => strings(m));
 const DASHES = /[–—]/;
 
 describe("house style", () => {
   it("no house-drafted text contains an em dash or an en dash", () => {
     expect(houseDrafted.filter((s) => DASHES.test(s))).toEqual([]);
   });
-  it("no hype words", () => {
+  it("no hype words in house-drafted text", () => {
     const hype = /\b(best|amazing|revolutionary|breakthrough|miracle|guaranteed|top-rated)\b/i;
-    expect(all.filter((s) => hype.test(s))).toEqual([]);
+    expect(houseDrafted.filter((s) => hype.test(s))).toEqual([]);
   });
 });
 
 describe("content requirements", () => {
-  it("has five pocket card questions, Dr. Ferree's Question #2 with Why ask, and the highlighted case log request", () => {
+  it("has Dr. Ferree's Scandinavian benchmarks note in How to Read These Numbers", () => {
+    expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("4x to 5x more spinal fusions per capita overall");
+    expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("5x to 7x more lumbar fusions");
+    expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("only 7% of patients (a ~13:1 decompression-to-fusion ratio)");
+    expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("above 3.0 : 1");
+    expect(howToRead.HOW_TO_READ_ITEMS[0].body).toBe(howToRead.SCANDINAVIAN_BENCHMARK_TEXT);
+  });
+  it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-2 and release dates for Parts 3-7", () => {
+    expect(videos.VIDEOS_TITLE).toBe('The 7-Part "Spinal Fusion Myths" Video Series');
+    expect(videos.SERIES_EPISODES).toHaveLength(7);
+    expect(videos.SERIES_EPISODES[0].youtubeId).toBe("-7vxiO2EhNs");
+    expect(parseYouTubeId(videos.SERIES_EPISODES[0].youtubeUrl)).toBe("-7vxiO2EhNs");
+    expect(videos.SERIES_EPISODES[1].youtubeId).toBe("vtoa4pmkSzE");
+    expect(parseYouTubeId(videos.SERIES_EPISODES[1].youtubeUrl)).toBe("vtoa4pmkSzE");
+    expect(videos.SERIES_EPISODES.slice(2).map((ep) => ep.releaseStatus)).toEqual([
+      "Releasing December 19, 2026",
+      "Releasing December 26, 2026",
+      "Releasing January 2, 2027",
+      "Releasing January 9, 2027",
+      "Releasing January 16, 2027",
+    ]);
+    expect(videos.SERIES_EPISODES[6].partLabel).toBe("Part 7 (Series Finale)");
+  });
+  it("has five pocket card questions, four Why ask explanations, and the highlighted case log request", () => {
+    expect(pocket.POCKET_CARD_INTRO).toContain("Print this 1-page checklist");
     expect(pocket.POCKET_CARD_ITEMS).toHaveLength(5);
     expect(pocket.POCKET_CARD_QUESTIONS).toHaveLength(5);
+    expect(pocket.POCKET_CARD_ITEMS[0].question).toContain("structured non-surgical care");
+    expect(pocket.POCKET_CARD_ITEMS[0].whyAsk).toContain("80% to 95% of patients");
     expect(pocket.POCKET_CARD_ITEMS[1].question).toContain("standing bending (flexion-extension) X-rays");
-    expect(pocket.POCKET_CARD_ITEMS[1].question).toContain("midline-preserving microdecompression without fusion");
     expect(pocket.POCKET_CARD_ITEMS[1].whyAsk).toContain("2016 Swedish SSEP");
     expect(pocket.POCKET_CARD_ITEMS[1].whyAsk).toContain("2021 Norwegian NORDSTEN-DS");
-    expect(pocket.POCKET_CARD_ITEMS[1].whyAsk).toContain("slip motion between flexion and extension X-rays");
-    expect(pocket.POCKET_CARD_QUESTIONS.join(" ")).toContain("HIPAA-compliant 2-year hospital recertification case log");
+    expect(pocket.POCKET_CARD_ITEMS[2].highlighted).toBe(true);
     expect(pocket.POCKET_CARD_HIGHLIGHTED_QUESTION).toContain("HIPAA-compliant 2-year hospital recertification case log");
+    expect(pocket.POCKET_CARD_ITEMS[3].question).toContain("fuse only the single unstable level");
+    expect(pocket.POCKET_CARD_ITEMS[3].whyAsk).toContain("rigid lever arm");
+    expect(pocket.POCKET_CARD_ITEMS[4].question).toContain("5- and 10-year repeat surgery rates");
+    expect(pocket.POCKET_CARD_ITEMS[4].whyAsk).toContain("3 to 10+ years after fusion");
   });
-  it("evidence library has the annual update commitment, 5 core pillars with non-operative care #1, and NORDSTEN-DS detail", () => {
+  it("evidence library has the annual update commitment, 5 core pillars, and all 6 landmark citations and registries", () => {
     expect(evidence.ANNUAL_UPDATE_COMMITMENT_BODY).toContain("updating this Evidence Library annually");
     expect(evidence.ANNUAL_UPDATE_COMMITMENT_BODY).toContain("next year’s update will focus on non-operative treatments");
     expect(evidence.CORE_EVIDENCE_PILLARS).toHaveLength(5);
@@ -66,17 +95,30 @@ describe("content requirements", () => {
     expect(evidence.CORE_EVIDENCE_PILLARS[1]).toContain("4x to 5x more fusions per capita than Scandinavian surgeons");
     expect(evidence.CORE_EVIDENCE_PILLARS[2]).toContain("20% to 40%+ of patients over 5 to 15 years");
     expect(evidence.CORE_EVIDENCE_PILLARS[4]).toContain("prevent adjacent segment disease");
+    expect(evidence.KEY_CITATIONS).toHaveLength(6);
     expect(evidence.KEY_CITATIONS[0].title).toContain("NORDSTEN-DS — New England Journal of Medicine, 2021");
-    expect(evidence.KEY_CITATIONS[0].citation).toContain("2021;385(6):526-538");
-    expect(evidence.KEY_CITATIONS[0].summary).toContain("(N = 267)");
-    expect(evidence.KEY_CITATIONS[0].summary).toContain("slip motion on standing flexion-extension bending X-rays");
+    expect(evidence.KEY_CITATIONS[1].title).toContain("SSEP — New England Journal of Medicine, 2016");
+    expect(evidence.KEY_CITATIONS[2].title).toContain("NORDSTEN-DS 5-Year Follow-Up (The BMJ, 2024)");
+    expect(evidence.KEY_CITATIONS[3].title).toContain("Swespine");
+    expect(evidence.KEY_CITATIONS[4].title).toContain("NORspine");
+    expect(evidence.KEY_CITATIONS[5].title).toContain("UK NICE Guidelines");
   });
-  it("keeps the benchmark placeholder in its own constant", () => {
-    expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toBe("Benchmark figures from Dr. Ferree will be added here.");
+  it("nominate page has Dr. Ferree's heading and intro paragraphs", () => {
+    expect(nominate.NOMINATE_TITLE).toBe("Nominate a Motion-Preserving Spine Surgeon");
+    expect(nominate.NOMINATE_INTRO_PARAGRAPHS).toHaveLength(2);
+    expect(nominate.NOMINATE_INTRO_PARAGRAPHS[1]).toContain("Surgeons never pay to be listed on GlobalSpineEvidence.org.");
   });
-  it("about page keeps educational YouTube/LinkedIn links with no referral links or office phone numbers", () => {
-    expect(about.ABOUT_BIO_PENDING).toBe("Full biography to come from Dr. Ferree.");
-    expect(about.ABOUT_PARAGRAPHS.join(" ")).toContain("40 years of experience");
+  it("about page has Dr. Ferree's biography, training/philosophy, 5-year goal, and educational links with no phone or referral links", () => {
+    expect(about.ABOUT_TITLE).toBe("About Dr. Bret Ferree, MD");
+    expect(about.ABOUT_BIOGRAPHY).toContain("Cincinnati, Ohio with 40 years of clinical experience");
+    expect(about.ABOUT_BIOGRAPHY).toContain("more than 25,000 patients");
+    expect(about.ABOUT_PHILOSOPHY_TITLE).toBe("Training & Clinical Philosophy");
+    expect(about.ABOUT_PHILOSOPHY_ITEMS.map((i) => i.label)).toEqual([
+      "Fellowship Training",
+      "Patient-First Philosophy",
+      "Our 5-Year National Goal",
+    ]);
+    expect(about.ABOUT_PHILOSOPHY_ITEMS[2].body).toContain("reduce unnecessary spinal fusions in the United States by 50%");
     expect(about.ABOUT_LINKS_TITLE).toBe("Educational YouTube Channel & Social Links");
     expect(about.ABOUT_YOUTUBE.href).toBe("https://www.YouTube.com/@DrBretFerree");
     expect(about.ABOUT_LINKEDIN.href).toBe("https://www.linkedin.com/in/bret-ferree-8509b5126/");

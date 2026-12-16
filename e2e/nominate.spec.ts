@@ -11,7 +11,9 @@ const WAIT_FOR_MIN_FILL = 2300;
 test("a valid nomination is saved, announced, and no email is attempted without Resend settings", async ({ page }, info) => {
   const who = `E2E Tester ${info.project.name}`;
   await open(page, "/nominate");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nominate a Surgeon");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nominate a Motion-Preserving Spine Surgeon");
+  await expect(page.locator("main")).toContainText("Help us expand this free national resource!");
+  await expect(page.locator("main")).toContainText("Surgeons never pay to be listed on GlobalSpineEvidence.org.");
   // Exactly four fields for people (the hidden trap field is not counted).
   await expect(page.locator("form[aria-label='Nominate a surgeon'] :is(input:not([type=hidden]):not(#website), textarea, select):visible")).toHaveCount(4);
 
