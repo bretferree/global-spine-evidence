@@ -488,3 +488,36 @@ test("with JavaScript off the three tabs still work as plain forms", async ({ br
   await expect(page.getByTestId("name-result").filter({ hasText: "Bret Ferree" })).toBeVisible();
   await context.close();
 });
+
+test("evidence library shows annual commitment under intro, 5 core pillars with non-operative care #1, and NORDSTEN-DS detail", async ({ page }) => {
+  await open(page, "/evidence");
+  const commitment = page.getByTestId("annual-commitment");
+  await expect(commitment).toBeVisible();
+  await expect(commitment).toContainText("Annual Update Commitment");
+  await expect(commitment).toContainText("next year’s update will focus on non-operative treatments");
+
+  const pillars = page.getByTestId("core-pillars").getByRole("listitem");
+  await expect(pillars).toHaveCount(5);
+  await expect(pillars.nth(0)).toContainText("Non-operative treatments succeed in 80% to 95%");
+  await expect(pillars.nth(1)).toContainText("4x to 5x more fusions per capita than Scandinavian surgeons");
+  await expect(pillars.nth(2)).toContainText("20% to 40%+ of patients over 5 to 15 years");
+  await expect(pillars.nth(4)).toContainText("prevent adjacent segment disease");
+
+  const citation = page.getByTestId("featured-citation").first();
+  await expect(citation).toContainText("NORDSTEN-DS — New England Journal of Medicine, 2021");
+  await expect(citation).toContainText("slip motion on standing flexion-extension bending X-rays");
+});
+
+test("about page shows educational YouTube and LinkedIn links with no phone or clinic referral links", async ({ page }) => {
+  await open(page, "/about");
+  const linksSection = page.getByTestId("about-links");
+  await expect(linksSection.getByRole("heading", { name: "Educational YouTube Channel & Social Links" })).toBeVisible();
+  const yt = linksSection.getByRole("link", { name: /www\.YouTube\.com\/@DrBretFerree/ });
+  await expect(yt).toHaveAttribute("href", "https://www.YouTube.com/@DrBretFerree");
+  await expect(yt).toHaveAttribute("target", "_blank");
+  const li = linksSection.getByRole("link", { name: /linkedin\.com\/in\/bret-ferree-8509b5126/ });
+  await expect(li).toHaveAttribute("href", "https://www.linkedin.com/in/bret-ferree-8509b5126/");
+  await expect(li).toHaveAttribute("target", "_blank");
+  await expect(page.locator("main a[href^='tel:']")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});

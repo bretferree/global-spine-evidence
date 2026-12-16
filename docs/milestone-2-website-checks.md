@@ -46,7 +46,7 @@ On the admin page I added, edited and deleted a video and an evidence item, and 
 
 I checked the database functions in your project role by role, and undid every test change afterwards. A visitor can search, read published videos and evidence items, and send a nomination. A visitor cannot call any admin function or read the nominations, the admin list or the refresh records. A signed-in account that isn't on the admin list gets "Not authorised". Publishing a run that isn't the staged one is refused. I also ran the website locally with only its public settings, the project address and the publishable key, and checked the public pages against your Supabase project. Opening the admin page there took me to the sign-in screen. I tested the signed-in admin screens separately, with a local test account and a test copy of the database.
 
-In all, 219 browser tests (73 at each screen size) and 73 unit tests pass.
+In all, 225 browser tests (75 at each screen size) and 74 unit tests pass.
 
 ## Still to check on the staging site
 
