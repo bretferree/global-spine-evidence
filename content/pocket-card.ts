@@ -1,7 +1,7 @@
 // 5-Question Doctor Visit Pocket Card.
-// Question #2 and its "Why ask" explanation are Dr. Ferree's wording (December 16, 2026).
-// Questions #1, #3 (highlighted hospital case-log request), #4, and #5 remain drafts
-// awaiting Dr. Ferree's final wording.
+// Intro and Questions #1, #2, #4, and #5 (with their "Why ask" explanations) are Dr. Ferree's
+// wording (December 16, 2026). Question #3 keeps the highlighted HIPAA-compliant 2-year hospital
+// recertification case log request in the heavy frame.
 
 export interface PocketCardItem {
   question: string;
@@ -13,12 +13,15 @@ export interface PocketCardItem {
 export const POCKET_CARD_TITLE = "5-Question Doctor Visit Pocket Card";
 
 export const POCKET_CARD_INTRO =
-  "Print this card and bring it to your visit. Write down the answers. It is fine to ask for time to think before you decide.";
+  "Print this 1-page checklist (or take a photo with your phone) and bring it to your spine consultation before agreeing to any back or neck surgery.";
 
 export const POCKET_CARD_ITEMS: readonly PocketCardItem[] = [
   {
     question:
-      "How many of these operations have you done in the last two years, and how many of them included a fusion?",
+      "Have we truly exhausted structured non-surgical care—including flexion-based physical therapy, walking or cycling, and targeted injections—first?",
+    whyAsk:
+      "Across clinical studies, 80% to 95% of patients with back pain, sciatica, disc herniations, or lumbar spinal stenosis improve without needing spine surgery at all.",
+    fromClient: true,
   },
   {
     question:
@@ -33,11 +36,18 @@ export const POCKET_CARD_ITEMS: readonly PocketCardItem[] = [
     highlighted: true,
   },
   {
-    question: "What are my non-surgical options, and what happens if I wait?",
+    question:
+      "If a fusion is truly necessary, can we fuse only the single unstable level and decompress any other tight levels without fusing them?",
+    whyAsk:
+      "Multilevel fusions act as a rigid lever arm that accelerates breakdown and fractures at neighboring discs.",
+    fromClient: true,
   },
   {
     question:
-      "What results and complications have your own patients had, and how often is a second operation needed?",
+      "What are the 5- and 10-year repeat surgery rates for this exact operation—not just the 1-year results?",
+    whyAsk:
+      "Adjacent segment breakdown and hardware complications typically appear 3 to 10+ years after fusion, long after the initial 3-month surgical checkup.",
+    fromClient: true,
   },
 ];
 

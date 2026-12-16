@@ -35,14 +35,20 @@ export default function PocketCardPage() {
             </li>
           ))}
         </ol>
-        <p className="write-label" style={{ margin: "1rem 0 0" }}>
-          Doctor&rsquo;s name
-        </p>
-        <div className="write-line" aria-hidden="true" />
-        <p className="write-label" style={{ margin: "0.6rem 0 0" }}>
-          Date
-        </p>
-        <div className="write-line" aria-hidden="true" />
+        <div className="write-fields">
+          <div>
+            <p className="write-label" style={{ margin: "1rem 0 0" }}>
+              Doctor&rsquo;s name
+            </p>
+            <div className="write-line" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="write-label" style={{ margin: "0.6rem 0 0" }}>
+              Date
+            </p>
+            <div className="write-line" aria-hidden="true" />
+          </div>
+        </div>
         <p className="hint pocket-footnote" style={{ margin: "0.6rem 0 0" }}>
           {SITE_NAME}, GlobalSpineEvidence.org. {POCKET_CARD_NOTE}
         </p>
