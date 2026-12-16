@@ -1,17 +1,23 @@
-// "How to Read These Numbers" callout. DRAFT: neutral wording, awaiting Dr. Ferree's review. The Scandinavian benchmark figures are NOT filled in:
-// Dr. Ferree supplies them (see SCANDINAVIAN_BENCHMARK_TEXT).
+// "How to Read These Numbers" callout.
+// Scandinavian benchmarks bullet is Dr. Ferree's wording (December 16, 2026).
+// The other three bullets, title, and footnote remain house-drafted educational notes.
 
 export const HOW_TO_READ_TITLE = "How to Read These Numbers";
 
-// Placeholder on purpose. Do not invent benchmark figures. Replace this one sentence
-// with the figures Dr. Ferree supplies.
 export const SCANDINAVIAN_BENCHMARK_TEXT =
-  "Benchmark figures from Dr. Ferree will be added here.";
+  "While the U.S. and Sweden perform virtually identical rates of hip replacements and lumbar microdiscectomies per capita, U.S. surgeons perform 4x to 5x more spinal fusions per capita overall—and 5x to 7x more lumbar fusions (~85–105+ per 100,000 in the U.S. vs. ~11–19 per 100,000 across Sweden, Norway, and Denmark). For lumbar spinal stenosis with degenerative spondylolisthesis, Norwegian registry data shows surgeons now fuse only 7% of patients (a ~13:1 decompression-to-fusion ratio), whereas U.S. surgeons fuse 60% to 90%+. A decompression-to-fusion ratio above 3.0 : 1 (meaning more than 3 decompressions without fusion for every 1 fusion) indicates a practice pattern much closer to Scandinavian evidence-based guidelines.";
 
-export const HOW_TO_READ_ITEMS: ReadonlyArray<{ heading: string; body: string }> = [
+export interface HowToReadItem {
+  heading: string;
+  body: string;
+  fromClient?: boolean;
+}
+
+export const HOW_TO_READ_ITEMS: ReadonlyArray<HowToReadItem> = [
   {
     heading: "Scandinavian benchmarks",
-    body: `Spine registries in Scandinavian countries are often used as a point of comparison for how often a fusion is added to a spine operation. ${SCANDINAVIAN_BENCHMARK_TEXT}`,
+    body: SCANDINAVIAN_BENCHMARK_TEXT,
+    fromClient: true,
   },
   {
     heading: "Counts under 11 are hidden",
