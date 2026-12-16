@@ -60,7 +60,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: Pro
           {KEY_CITATIONS.map((c) => (
             <li key={c.title} className="card" data-testid="featured-citation">
               <h3 style={{ marginTop: 0 }}>{c.title}</h3>
-              <p>{c.citation}</p>
+              {c.citation ? <p>{c.citation}</p> : null}
               <p style={{ marginBottom: 0 }}>{c.summary}</p>
             </li>
           ))}

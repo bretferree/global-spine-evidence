@@ -1,10 +1,10 @@
 // Global Evidence Library editorial sections.
-// Annual Update Commitment, Core Evidence Pillars (1 to 5), and the NORDSTEN-DS citation
-// are Dr. Ferree's wording (December 16, 2026).
+// Annual Update Commitment, Core Evidence Pillars (1 to 5), and Landmark Clinical Trials
+// & National Spine Registries are Dr. Ferree's wording (December 16, 2026).
 
 export interface KeyCitation {
   title: string;
-  citation: string;
+  citation?: string;
   summary: string;
 }
 
@@ -28,7 +28,7 @@ export const CORE_EVIDENCE_PILLARS: readonly string[] = [
   "Minimally invasive surgery and newer implant technologies have not been shown to prevent adjacent segment disease, repeat surgery, or chronic disability.",
 ];
 
-export const KEY_CITATIONS_TITLE = "Key Clinical Trials";
+export const KEY_CITATIONS_TITLE = "Landmark Clinical Trials & National Spine Registries";
 
 export const KEY_CITATIONS: readonly KeyCitation[] = [
   {
@@ -37,5 +37,35 @@ export const KEY_CITATIONS: readonly KeyCitation[] = [
       "Austevoll IM, Hermansen E, Fagerland MW, et al. Decompression with or without Fusion in Degenerative Lumbar Spondylolisthesis. N Engl J Med. 2021;385(6):526-538.",
     summary:
       "Multicenter randomized noninferiority trial (N = 267) proving decompression alone was noninferior to decompression with instrumented fusion at 2 years (71.4% vs. 72.9% achieving clinically meaningful improvement). Crucially, this trial included patients with slip motion on standing flexion-extension bending X-rays—a finding commonly used in the U.S. to justify fusion—and demonstrated zero advantage from adding rods and screws.",
+  },
+  {
+    title: "Swedish Spinal Stenosis Study (SSEP — New England Journal of Medicine, 2016)",
+    citation:
+      "Försth P, Ólafsson G, Carlsson T, et al. A Randomized, Controlled Trial of Fusion Surgery for Lumbar Spinal Stenosis. N Engl J Med. 2016;374(15):1413-1423.",
+    summary:
+      "Multicenter randomized trial (N = 247, including patients with degenerative spondylolisthesis) demonstrating no clinical benefit in pain, walking distance, or disability from adding fusion to decompression at 2 and 5 years, while fusion nearly doubled operative time, blood loss, hospital stay, and cost.",
+  },
+  {
+    title: "Norwegian NORDSTEN-DS 5-Year Follow-Up (The BMJ, 2024)",
+    citation:
+      "Austevoll IM, Hermansen E, Fagerland MW, et al. Decompression alone versus decompression with instrumental fusion the NORDSTEN degenerative spondylolisthesis trial (NORDSTEN-DS): five year follow-up of a randomised non-inferiority trial. BMJ. 2024;386:e079771.",
+    summary:
+      "Confirmed at 5 years that decompression alone remained equally effective (63% vs. 63% achieving meaningful functional improvement) with zero long-term advantage from adding rods and screws.",
+  },
+  {
+    title: "Swespine (Swedish Spine Register — swespine.se)",
+    summary:
+      "Tracks >90% of spine surgeries across Sweden with long-term 2-, 5-, and 10-year outcomes, including the 2,521-patient study showing extending an existing fusion causes higher 10-year repeat surgery (31% vs. 23%) than decompression without fusion extension.",
+  },
+  {
+    title:
+      "NORspine (Norwegian Registry for Spine Surgery — norspine.no), DaneSpine (Denmark), & FinSpine (Finland)",
+    summary:
+      "Nationwide population registries demonstrating 5x to 7x lower lumbar fusion rates (~11–19 per 100,000 in Sweden, Norway, and Denmark) and 3x to 4x lower cervical and thoracic fusion rates compared with the U.S.",
+  },
+  {
+    title: "Cochrane Back and Neck (cochranelibrary.com) & UK NICE Guidelines (nice.org.uk — NG59)",
+    summary:
+      "Independent evidence reviews confirming non-operative care succeeds in 80%–95% of patients and recommending against spinal fusion for non-specific low back pain outside clinical trials.",
   },
 ];
