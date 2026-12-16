@@ -1,19 +1,30 @@
 // About page.
-// Top bio paragraphs are drafts using only facts Dr. Ferree supplied; full biography is pending.
-// The bottom Educational YouTube Channel & Social Links section is Dr. Ferree's wording
+// Biography, Training & Clinical Philosophy, Our 5-Year National Goal, and the bottom
+// Educational YouTube Channel & Social Links section are Dr. Ferree's wording
 // (December 16, 2026): strictly educational, with no patient scheduling/referral links
 // or office phone numbers.
 
-export const ABOUT_TITLE = "About Dr. Bret Ferree";
+export const ABOUT_TITLE = "About Dr. Bret Ferree, MD";
 
-export const ABOUT_PARAGRAPHS: readonly string[] = [
-  "Bret Ferree, MD, is a board-certified orthopedic spine surgeon with 40 years of experience.",
-  "He founded GlobalSpineEvidence.org.",
-  "The mission of the site is to help patients and their families, especially seniors, make informed, evidence-based decisions before spine surgery, using official public CMS Medicare data.",
-  "The site is free. It is for education and does not recommend or rate any surgeon.",
+export const ABOUT_BIOGRAPHY =
+  "Bret A. Ferree, MD is a board-certified orthopedic spine surgeon in Cincinnati, Ohio with 40 years of clinical experience. Over his four-decade career, Dr. Ferree has personally evaluated and treated more than 25,000 patients with complex neck and lower back disorders and performed over 7,000 successful spinal microsurgeries—including more than 2,000 outpatient midline-preserving single- to multilevel lumbar microdecompressions (with a ~5%–6% long-term reoperation rate, the vast majority without fusion).";
+
+export const ABOUT_PHILOSOPHY_TITLE = "Training & Clinical Philosophy";
+
+export const ABOUT_PHILOSOPHY_ITEMS: ReadonlyArray<{ label: string; body: string }> = [
+  {
+    label: "Fellowship Training",
+    body: "Dr. Ferree completed his advanced clinical spine fellowship working alongside leading neurosurgeons and orthopedic spine surgeons at Harvard University and Tufts University.",
+  },
+  {
+    label: "Patient-First Philosophy",
+    body: "Having worked closely with physical therapists, chiropractors, and primary care physicians for 40 years, Dr. Ferree emphasizes exhausting structured non-surgical care first—and when surgery is genuinely necessary, preserving natural spinal motion and avoiding unnecessary rods and screws whenever clinically appropriate.",
+  },
+  {
+    label: "Our 5-Year National Goal",
+    body: "Through GlobalSpineEvidence.org and his 7-part Spinal Fusion Myths educational series, Dr. Ferree aims to unite patients, families, primary care clinicians, physical therapists, employers, and policymakers to reduce unnecessary spinal fusions in the United States by 50% over the next five years—sparing tens of thousands of Americans from preventable repeat surgeries and saving $10B–$16B annually in direct surgical costs ($22B–$45B+ including lost wages, disability, and chronic care).",
+  },
 ];
-
-export const ABOUT_BIO_PENDING = "Full biography to come from Dr. Ferree.";
 
 export const ABOUT_LINKS_TITLE = "Educational YouTube Channel & Social Links";
 

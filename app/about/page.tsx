@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import {
-  ABOUT_BIO_PENDING,
+  ABOUT_BIOGRAPHY,
   ABOUT_LINKEDIN,
   ABOUT_LINKS_TITLE,
-  ABOUT_PARAGRAPHS,
+  ABOUT_PHILOSOPHY_ITEMS,
+  ABOUT_PHILOSOPHY_TITLE,
   ABOUT_TITLE,
   ABOUT_YOUTUBE,
 } from "@/content/about";
@@ -14,12 +15,16 @@ export default function AboutPage() {
   return (
     <>
       <h1>{ABOUT_TITLE}</h1>
-      {ABOUT_PARAGRAPHS.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      <p className="note" data-testid="bio-pending">
-        {ABOUT_BIO_PENDING}
-      </p>
+      <p>{ABOUT_BIOGRAPHY}</p>
+
+      <section aria-labelledby="about-philosophy" data-testid="about-philosophy">
+        <h2 id="about-philosophy">{ABOUT_PHILOSOPHY_TITLE}</h2>
+        {ABOUT_PHILOSOPHY_ITEMS.map((item) => (
+          <p key={item.label}>
+            <strong>{item.label}:</strong> {item.body}
+          </p>
+        ))}
+      </section>
 
       <section aria-labelledby="about-links" className="card" style={{ marginTop: "2rem" }} data-testid="about-links">
         <h2 id="about-links" style={{ marginTop: 0 }}>
