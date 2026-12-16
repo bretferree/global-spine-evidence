@@ -8,6 +8,10 @@ function pdfPageCount(pdf: Buffer): number {
 test("pocket card prints to exactly one US Letter page, black on white", async ({ page }) => {
   await open(page, "/pocket-card");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("5-Question Doctor Visit Pocket Card");
+  const q2 = page.locator(".pocket-card li").nth(1);
+  await expect(q2).toContainText("standing bending (flexion-extension) X-rays");
+  await expect(q2).toContainText("Why ask:");
+  await expect(q2).toContainText("2021 Norwegian NORDSTEN-DS");
   await expect(page.getByRole("listitem").filter({ hasText: "HIPAA-compliant 2-year hospital recertification case log" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Print 1-Page Pocket Card" })).toBeVisible();
 
