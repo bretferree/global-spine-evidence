@@ -55,6 +55,14 @@ describe("content requirements", () => {
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("above 3.0 : 1");
     expect(howToRead.HOW_TO_READ_ITEMS[0].body).toBe(howToRead.SCANDINAVIAN_BENCHMARK_TEXT);
   });
+  it("has Dr. Ferree's procedure volume and ratio bullet, word for word, after the Scandinavian benchmarks", () => {
+    const item = howToRead.HOW_TO_READ_ITEMS[1];
+    expect(item.fromClient).toBe(true);
+    expect(`${item.heading}. ${item.body}`).toBe(
+      "How procedure volume and ratio work together (skill + judgment). Published surgical research consistently links higher surgeon procedure volume with lower complication rates and better technical execution. Pairing high volume in a specific procedure (such as lumbar microdiscectomy, laminectomy, posterior cervical foraminotomy, or ACDF) with a higher decompression-to-fusion ratio helps patients identify surgeons who combine strong technical skill with conservative, evidence-based surgical judgment.",
+    );
+    expect(howToRead.HOW_TO_READ_ITEMS).toHaveLength(5);
+  });
   it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-2 and release dates for Parts 3-7", () => {
     expect(videos.VIDEOS_TITLE).toBe('The 7-Part "Spinal Fusion Myths" Video Series');
     expect(videos.SERIES_EPISODES).toHaveLength(7);

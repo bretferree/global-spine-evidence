@@ -422,13 +422,15 @@ test("Print Results button exists on tabs with results and print view keeps inpu
   await expect(page.getByRole("button", { name: "Print Results" })).toBeVisible();
 });
 
-test("every tab shows the How to Read These Numbers callout with the Scandinavian benchmarks note", async ({ page }) => {
+test("every tab shows the How to Read These Numbers callout with the Scandinavian benchmarks and volume and ratio notes", async ({ page }) => {
   for (const url of ["/", "/?tab=zip", "/?tab=procedure", "/surgeon/1548601461"]) {
     await open(page, url);
     const callout = page.getByTestId("how-to-read");
     await expect(callout.getByRole("heading", { name: "How to Read These Numbers" })).toBeVisible();
     await expect(callout).toContainText("4x to 5x more spinal fusions per capita overall");
     await expect(callout).toContainText("only 7% of patients (a ~13:1 decompression-to-fusion ratio)");
+    await expect(callout).toContainText("How procedure volume and ratio work together (skill + judgment).");
+    await expect(callout).toContainText("conservative, evidence-based surgical judgment.");
     await expect(callout).toContainText("fewer than 11");
     await expect(callout).toContainText("Original Medicare Part B");
     await expect(callout).toContainText("trauma, tumor, or deformity");
