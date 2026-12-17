@@ -3,7 +3,7 @@
 Prepared by: Thomas Darby
 Date: December 17, 2026
 
-This note covers the launch of the website on GlobalSpineEvidence.org and the handover guide in `README.md`. The checks below were made on the live site on December 17, 2026, after the last update went live.
+This note covers the launch of the website on GlobalSpineEvidence.org and the handover guide in `README.md`. I checked the domains and certificates on December 17, 2026, then checked indexing after switching it on. Once your final bullet went live, I checked the public pages and searches again. I also ran the automated tests on a local copy of the final code.
 
 ## The address and the padlock
 
@@ -22,9 +22,9 @@ The other three names send visitors to https://globalspineevidence.org with a pe
 
 ## Search engines
 
-Search engines may now index https://globalspineevidence.org. Its pages tell search engines they may index and follow them, and its `robots.txt` lets them in, apart from the admin pages and the site's internal search address.
+Search engines may now index https://globalspineevidence.org. Its public pages allow indexing, and `robots.txt` asks search engines to skip only the internal service that supplies surgeon name suggestions.
 
-The Vercel address, global-spine-evidence.vercel.app, tells search engines not to index it, and so do the admin pages. The www and .com names only redirect, so they have no pages of their own in search results. Google lists the site under its own address only. It can take Google a few days or more to start showing the pages.
+The Vercel address, global-spine-evidence.vercel.app, and the admin pages tell search engines not to index them. A search engine only follows that instruction on a page it is allowed to read, which is why, with this submission, `robots.txt` no longer closes the admin pages to them. The www and .com names redirect to GlobalSpineEvidence.org, which tells Google that this is the address to use. It can take Google a few days or more to start showing the pages.
 
 The README's section "The live site and the two domains" says how to pause indexing if you ever need to.
 
@@ -36,7 +36,7 @@ Your December 16 content is on the live pages: the Scandinavian benchmarks bulle
 
 I also opened the main pages on the live address at phone (390 pixels wide), iPad (820) and desktop (1280) sizes. No page scrolls sideways, the smallest text is 18px, every text box and button is at least 56px tall, and the browser reported no errors. The phone menu opens and closes, and the pocket card still prints on one US Letter page.
 
-On the final code, 228 browser tests (76 at each of the three sizes, including the accessibility scans) and 77 unit tests pass.
+On the final code, 228 browser tests (76 at each of the three sizes, including the accessibility scans) and 80 unit tests pass.
 
 ## The handover guide
 
@@ -47,7 +47,7 @@ The "Handover guide" at the top of `README.md` is written for you and for whoeve
 None of these stops the live site from working.
 
 - The admin page needs a sign-in for you. Once you send the email you'd like to use, the account can be created and added to the admin list, as the README's "Admin sign-in" section describes.
-- Emailing each nomination to your inbox needs your Resend key in Vercel ("Settings in Vercel" in the README). Until then, nominations are saved and listed on the admin page.
+- Emailing nominations needs your Resend key and inbox address in Vercel. The README's "Settings in Vercel" explains when you also need to verify a sending domain. Until then, nominations are saved and listed on the admin page.
 - The "Start yearly update" button on the admin page needs a GitHub token in Vercel. Without it, the page shows two plain steps for starting the update from GitHub instead. The yearly update itself already runs on GitHub on June 15.
 - In Namecheap's Domain List, check that Auto-Renew is on for both domains, which are paid up to December 12, 2027.
 

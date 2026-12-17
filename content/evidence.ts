@@ -11,7 +11,7 @@ export interface KeyCitation {
 export const EVIDENCE_TITLE = "Global Evidence Library";
 
 export const EVIDENCE_INTRO =
-  "Studies, guidelines and reviews about spine surgery, with a short plain-English summary of each. Newest first.";
+  "Studies, guidelines and reviews about spine surgery, with a short plain-English summary of each. Additional studies and guidelines are listed newest first.";
 
 export const ANNUAL_UPDATE_COMMITMENT_TITLE = "Annual Update Commitment";
 

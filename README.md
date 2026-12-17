@@ -26,16 +26,16 @@ The padlock comes from a free certificate that Vercel renews by itself. It keeps
 
 Both domains are paid up to December 12, 2027. In Namecheap's Domain List, check that Auto-Renew is switched on for both. A domain that lapses takes the site offline, and after a grace period someone else can buy the name.
 
-Search engines can index https://globalspineevidence.org because `.env.production` sets `NEXT_PUBLIC_SITE_STAGE` to `production` (see "Environment variables" below). The Vercel addresses that end in `.vercel.app` still send `X-Robots-Tag: noindex, nofollow`, and the other three names only redirect visitors to https://globalspineevidence.org, so Google lists the site under its own address only. The admin pages are never indexed. If you ever want to pause search indexing across every address, set `NEXT_PUBLIC_SITE_STAGE` to `staging` in Vercel and redeploy.
+Search engines can index https://globalspineevidence.org because `.env.production` sets `NEXT_PUBLIC_SITE_STAGE` to `production` (see "Environment variables" below). The Vercel addresses that end in `.vercel.app` and the admin pages send `X-Robots-Tag: noindex, nofollow`. The other three names redirect visitors to https://globalspineevidence.org. These settings tell search engines which address to use. If you ever want to pause search indexing across every address, set `NEXT_PUBLIC_SITE_STAGE` to `staging` in Vercel and redeploy.
 
 ### Things you'll do from time to time
 
 All of these are on the admin page, https://globalspineevidence.org/admin, after you sign in with your admin email and password.
 
-- To add a video, go to Videos, paste the YouTube link and press Look up. The title and the picture fill in by themselves. Add a short summary, the episode number and its place in the order, tick Published and press Add video. It shows on the Videos page straight away, and you can edit it later from the same list.
+- To add a video, go to Videos, paste the YouTube link and press Look up. The title and the picture fill in by themselves. Add a short summary, the episode number and its place in the order, tick Published and press Add video. It shows under Additional Videos on the Videos page straight away, and you can edit it later from the same list. The seven parts of the Spinal Fusion Myths series at the top of the page are kept separately, in `content/videos.ts`. When Parts 3 to 7 come out, each part's release notice there is replaced with its YouTube link and video ID, written the way Part 2 is in the same file. You can do that on GitHub as "Changing the wording" below describes, or send the links to whoever looks after the site.
 - To add a study or guideline, go to Evidence Library, choose the type and fill in the title, a short summary, the source, its link and the date. Tick Published and press Add item.
 - Nominations are saved first and listed in the Nominations table, which also says whether each one's email was sent. With Resend set up, each nomination is emailed to the address in `NOMINATION_INBOX`.
-- Every June 15, GitHub collects the newest CMS files and stages them for the yearly Medicare update. It never publishes them by itself. The next time you open the admin page, the Yearly Medicare Data section shows the new counts next to the live ones, and if they look right you press Publish and confirm. You can also start an update yourself with "Start yearly update". Without the `GITHUB_ACTIONS_TOKEN` setting, that button shows two short steps for starting it from GitHub instead. GitHub turns off scheduled runs in a public repository after 60 days with no activity, so look at the Actions tab in early June and switch the workflow back on if it says it is disabled.
+- Every June 15, GitHub collects the newest CMS files and stages them for the yearly Medicare update. It never publishes them by itself. The next time you open the admin page, the Yearly Medicare Data section shows the new counts next to the live ones, and if they look right you press Publish and confirm. You can also start an update yourself with "Start yearly update". Without the `GITHUB_ACTIONS_TOKEN` setting, you'll see two short steps for starting the update from GitHub in place of the button. GitHub turns off scheduled runs in a public repository after 60 days with no activity, so look at the Actions tab in early June and switch the workflow back on if it says it is disabled.
 
 If you forget the admin password, a developer can set a new one for your user in Supabase. The site has no reset link of its own.
 
@@ -49,7 +49,7 @@ To change one, open the file on GitHub, click the pencil icon, edit the text bet
 
 The site's settings are in Vercel, in the project that has the domain, under Settings, then Environment Variables. The full list is under "Environment variables" further down. A changed setting only takes effect in a new build, so afterwards go to Deployments, open the menu next to the newest one and choose Redeploy. The ones you're most likely to touch:
 
-- `NOMINATION_INBOX` is where nominations are emailed. To use a @globalspineevidence.org address, add that domain in Resend first. Resend then gives you a few DNS records to enter at Namecheap.
+- `NOMINATION_INBOX` is where nominations are emailed. Until a domain of yours is verified in Resend, its default sender only delivers to the address your Resend account was opened with, so use that address here. To have nominations emailed to any other address, verify globalspineevidence.org in Resend, enter the DNS records it gives you at Namecheap, and set `NOMINATION_FROM` in Vercel to a sender on that domain, such as `Global Spine Evidence <nominations@globalspineevidence.org>`. Resend only sends email, so an inbox at a @globalspineevidence.org address also needs a mailbox or email forwarding for the domain, which Namecheap offers.
 - `RESEND_API_KEY` is the key Resend gave you.
 - `GITHUB_ACTIONS_TOKEN` turns on the "Start yearly update" button. A GitHub token stops working on the expiry date you chose when you made it, so put a reminder in your calendar to make a new one before then.
 
@@ -63,7 +63,7 @@ The Medicare numbers can always be loaded again from CMS. Your videos, evidence 
 
 ### If something goes wrong
 
-If the site shows an error after a change, open Deployments in Vercel. The newest deployment usually shows what failed, and Instant Rollback puts the previous working version back in one step while the change is fixed.
+If the site shows an error after a change, open Deployments in Vercel. The newest deployment usually shows what failed. If a change went live and caused a problem, Instant Rollback puts the version before it back in one step. On the free plan it can only go back to the deployment just before the current one. After a rollback, new changes on GitHub no longer go live by themselves. Once the fix is ready, open the project's overview in Vercel, press Manage on the production deployment, choose the corrected deployment and confirm. That puts it live and switches automatic publishing back on.
 
 If the padlock shows a warning or one of the names stops loading, Vercel's Settings, then Domains page says which record at Namecheap is missing or wrong.
 
@@ -235,10 +235,10 @@ INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree
 | Variable | Needed | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project URL and the public (anon) key |
-| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` on every address and a `robots.txt` that disallows everything. With `production` (set in `.env.production`), only the site's own address (`SITE_HOST`) may be indexed, and `/admin` stays excluded: every other address, such as the `.vercel.app` ones and previews, still sends `X-Robots-Tag: noindex`. A value set in Vercel takes precedence. |
+| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` on every address. With `production` (set in `.env.production`), only the site's own address (`SITE_HOST`) may be indexed, and `/admin` stays excluded by its own `X-Robots-Tag: noindex` and robots meta tag: every other address, such as the `.vercel.app` ones and previews, still sends `X-Robots-Tag: noindex`. At either stage `robots.txt` blocks only `/api/`, because search engines obey a noindex only on pages they are allowed to fetch. A value set in Vercel takes precedence. |
 | `SITE_HOST` | no | The site's own address for the rule above, default `globalspineevidence.org` |
 | `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, the website saves each nomination and then tries to email it to the office through Resend. A failed email does not remove the nomination from the admin page, and the admin page's Nominations table says for each one whether its email was sent, failed or is not set up. |
-| `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>` |
+| `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>`, Resend's test sender, which only delivers to the address the Resend account was opened with. To email any other inbox, set it to an address on a domain verified in Resend. |
 | `GITHUB_ACTIONS_TOKEN`, `GITHUB_REPOSITORY` | no | A fine-grained token with Actions write on the repository turns on the admin "Start yearly update" button (default repository `bretferree/global-spine-evidence`). Without the token, or when GitHub does not confirm the start, the admin page shows a link to the Actions page and two plain steps. |
 
 ### Admin sign-in

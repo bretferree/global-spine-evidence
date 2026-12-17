@@ -491,12 +491,19 @@ test("indexing: production allows globalspineevidence.org and blocks vercel.app,
   const prodAdmin = await request.get("/admin", { headers: { host: "globalspineevidence.org" } });
   expect(prodAdmin.headers()["x-robots-tag"]).toContain("noindex");
 
+  const prodLogin = await request.get("/admin/login", { headers: { host: "globalspineevidence.org" } });
+  expect(prodLogin.status()).toBe(200);
+  expect(prodLogin.headers()["x-robots-tag"]).toContain("noindex");
+  expect(await prodLogin.text()).toContain('<meta name="robots" content="noindex, nofollow"');
+
+  // robots.txt leaves the admin pages open to crawlers, so they can read the noindex above.
   const robotsRes = await request.get("/robots.txt", { headers: { host: "globalspineevidence.org" } });
   expect(robotsRes.status()).toBe(200);
   expect(robotsRes.headers()["x-robots-tag"]).toBeUndefined();
   const robots = await robotsRes.text();
   expect(robots).toMatch(/Allow: \//);
-  expect(robots).toMatch(/Disallow: \/admin/);
+  expect(robots).not.toMatch(/Disallow: \/admin/);
+  expect(robots).not.toMatch(/Disallow: \/\s*$/m);
   expect(robots).toMatch(/Disallow: \/api\//);
 });
 
