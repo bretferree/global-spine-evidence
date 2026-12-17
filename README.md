@@ -26,7 +26,7 @@ The padlock comes from a free certificate that Vercel renews by itself. It keeps
 
 Both domains are paid up to December 12, 2027. In Namecheap's Domain List, check that Auto-Renew is switched on for both. A domain that lapses takes the site offline, and after a grace period someone else can buy the name.
 
-Search engines can index https://globalspineevidence.org because `.env.production` sets `NEXT_PUBLIC_SITE_STAGE` to `production` (see "Environment variables" below). The Vercel addresses that end in `.vercel.app` and the redirected addresses still send `X-Robots-Tag: noindex, nofollow`, so Google lists the site under its own address only. If you ever want to pause search indexing across every address, set `NEXT_PUBLIC_SITE_STAGE` to `staging` in Vercel and redeploy.
+Search engines can index https://globalspineevidence.org because `.env.production` sets `NEXT_PUBLIC_SITE_STAGE` to `production` (see "Environment variables" below). The Vercel addresses that end in `.vercel.app` still send `X-Robots-Tag: noindex, nofollow`, and the other three names only redirect visitors to https://globalspineevidence.org, so Google lists the site under its own address only. The admin pages are never indexed. If you ever want to pause search indexing across every address, set `NEXT_PUBLIC_SITE_STAGE` to `staging` in Vercel and redeploy.
 
 ### Things you'll do from time to time
 
