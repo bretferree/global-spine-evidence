@@ -26,7 +26,7 @@ The padlock comes from a free certificate that Vercel renews by itself. It keeps
 
 Both domains are paid up to December 12, 2027. In Namecheap's Domain List, check that Auto-Renew is switched on for both. A domain that lapses takes the site offline, and after a grace period someone else can buy the name.
 
-The Vercel addresses that end in `.vercel.app` always ask search engines to leave them out, so Google lists the site under its own address only. That address is open to search engines once `NEXT_PUBLIC_SITE_STAGE` is set to `production` (see "Environment variables" below). Until then, people can visit the site, but Google won't list it.
+Search engines can index https://globalspineevidence.org because `.env.production` sets `NEXT_PUBLIC_SITE_STAGE` to `production` (see "Environment variables" below). The Vercel addresses that end in `.vercel.app` and the redirected addresses still send `X-Robots-Tag: noindex, nofollow`, so Google lists the site under its own address only. If you ever want to pause search indexing across every address, set `NEXT_PUBLIC_SITE_STAGE` to `staging` in Vercel and redeploy.
 
 ### Things you'll do from time to time
 
@@ -235,7 +235,7 @@ INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree
 | Variable | Needed | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project URL and the public (anon) key |
-| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` on every address and a `robots.txt` that disallows everything. With `production`, only the site's own address (`SITE_HOST`) may be indexed: every other address, such as the `.vercel.app` ones and previews, still sends `X-Robots-Tag: noindex`. `.env.production` in the repository sets it; a value set in Vercel takes precedence. |
+| `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` on every address and a `robots.txt` that disallows everything. With `production` (set in `.env.production`), only the site's own address (`SITE_HOST`) may be indexed, and `/admin` stays excluded: every other address, such as the `.vercel.app` ones and previews, still sends `X-Robots-Tag: noindex`. A value set in Vercel takes precedence. |
 | `SITE_HOST` | no | The site's own address for the rule above, default `globalspineevidence.org` |
 | `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, the website saves each nomination and then tries to email it to the office through Resend. A failed email does not remove the nomination from the admin page, and the admin page's Nominations table says for each one whether its email was sent, failed or is not set up. |
 | `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>` |

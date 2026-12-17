@@ -48,7 +48,7 @@ export default defineConfig({
         LOCAL_ADMIN_TEST_USER_ID: ADMIN_ID,
         YOUTUBE_OEMBED_ENDPOINT: `http://127.0.0.1:${OEMBED_PORT}/oembed`,
         NOMINATION_MIN_FILL_SECONDS: "2",
-        NEXT_PUBLIC_SITE_STAGE: "staging",
+        NEXT_PUBLIC_SITE_STAGE: "production",
         // No email service in tests: leaving these empty proves nothing is sent.
         RESEND_API_KEY: "",
         NOMINATION_INBOX: "",

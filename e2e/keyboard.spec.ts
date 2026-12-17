@@ -463,11 +463,39 @@ test("surgeon page: Bret Ferree profile with summary and year table; unknown NPI
   expect(bad?.status()).toBe(404);
 });
 
-test("noindex: staging sends X-Robots-Tag and robots.txt disallows everything", async ({ request }) => {
-  const home = await request.get("/");
-  expect(home.headers()["x-robots-tag"]).toContain("noindex");
-  const robots = await (await request.get("/robots.txt")).text();
-  expect(robots).toMatch(/Disallow: \//);
+test("indexing: production allows globalspineevidence.org and blocks vercel.app, redirects, and admin", async ({ request }) => {
+  const localHome = await request.get("/");
+  expect(localHome.headers()["x-robots-tag"]).toContain("noindex");
+
+  const vercelHome = await request.get("/", { headers: { host: "global-spine-evidence.vercel.app" } });
+  expect(vercelHome.status()).toBe(200);
+  expect(vercelHome.headers()["x-robots-tag"]).toContain("noindex");
+
+  const wwwHome = await request.get("/", { headers: { host: "www.globalspineevidence.org" } });
+  expect(wwwHome.headers()["x-robots-tag"]).toContain("noindex");
+
+  const comHome = await request.get("/", { headers: { host: "globalspineevidence.com" } });
+  expect(comHome.headers()["x-robots-tag"]).toContain("noindex");
+
+  const prodHome = await request.get("/", { headers: { host: "globalspineevidence.org" } });
+  expect(prodHome.status()).toBe(200);
+  expect(prodHome.headers()["x-robots-tag"]).toBeUndefined();
+  expect(await prodHome.text()).toContain('<meta name="robots" content="index, follow"');
+
+  const prodMixed = await request.get("/about", { headers: { host: "GlobalSpineEvidence.org" } });
+  expect(prodMixed.status()).toBe(200);
+  expect(prodMixed.headers()["x-robots-tag"]).toBeUndefined();
+
+  const prodAdmin = await request.get("/admin", { headers: { host: "globalspineevidence.org" } });
+  expect(prodAdmin.headers()["x-robots-tag"]).toContain("noindex");
+
+  const robotsRes = await request.get("/robots.txt", { headers: { host: "globalspineevidence.org" } });
+  expect(robotsRes.status()).toBe(200);
+  expect(robotsRes.headers()["x-robots-tag"]).toBeUndefined();
+  const robots = await robotsRes.text();
+  expect(robots).toMatch(/Allow: \//);
+  expect(robots).toMatch(/Disallow: \/admin/);
+  expect(robots).toMatch(/Disallow: \/api\//);
 });
 
 test("with JavaScript off the three tabs still work as plain forms", async ({ browser }) => {

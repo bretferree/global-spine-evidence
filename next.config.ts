@@ -20,11 +20,22 @@ const nextConfig: NextConfig = {
     if (!isProduction) {
       return [{ source: "/:path*", headers: [...securityHeaders, noindex] }];
     }
+    const siteHostPattern = SITE_HOST.replace(/\./g, "\\.");
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        source: "/admin",
+        has: [{ type: "host", value: siteHostPattern }],
+        headers: [noindex],
+      },
+      {
+        source: "/admin/:path*",
+        has: [{ type: "host", value: siteHostPattern }],
+        headers: [noindex],
+      },
+      {
         source: "/:path*",
-        missing: [{ type: "host", value: SITE_HOST.replace(/\./g, "\\.") }],
+        missing: [{ type: "host", value: siteHostPattern }],
         headers: [noindex],
       },
     ];
