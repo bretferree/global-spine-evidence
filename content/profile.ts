@@ -1,0 +1,88 @@
+// Surgeon profile page: practice pattern badges and the surgical balance summary.
+// The badge names, the ratio thresholds and the sub-labels are Dr. Ferree's wording and rules
+// (Phase 2 specification, December 17, 2026), with the bounds counted at 10 for each hidden
+// year, as he confirmed on December 18, 2026. The sentence templates in lib/bounds.ts follow
+// his three example profile cards.
+
+export const BADGE_TITLES = {
+  low_volume: "Low Medicare Volume",
+  motion_preserving: "Motion-Preserving Focus",
+  balanced: "Balanced / Mixed Practice",
+  fusion_heavy: "Fusion-Heavy Practice",
+  unclassified: "Mixed / Unclassified Volume",
+} as const;
+
+export type BadgeKind = keyof typeof BADGE_TITLES;
+
+/** The colour each badge is named by in the specification, for its screen-reader text. */
+export const BADGE_COLOURS: Record<BadgeKind, string> = {
+  low_volume: "gray",
+  motion_preserving: "green",
+  balanced: "amber",
+  fusion_heavy: "red",
+  unclassified: "gray",
+};
+
+export const BADGE_SUBLABELS = {
+  low_volume: "Too few Original Medicare cases to determine a ratio.",
+  motion_preserving_ratio: "Ratio ≥ 3.0 : 1",
+  motion_preserving_floor: (floor: string) => `At least ${floor} : 1 floor — consistently avoids fusion`,
+  balanced_ratio: "Ratio between 1.5 : 1 and 2.9 : 1",
+  balanced_ratio_bounded: "Lowest possible ratio between 1.5 : 1 and 2.9 : 1",
+  balanced_floor: (floor: string) => `Fusions <11 every year; at least ${floor} : 1 floor`,
+  fusion_heavy: "Ratio < 1.5 : 1 — ask about clinical focus (e.g., trauma, tumor, deformity)",
+  unclassified: "Partial CMS suppression — review year-by-year table.",
+} as const;
+
+export const SURGICAL_BALANCE_TITLE = "Surgical Balance";
+export const PLAIN_SUMMARY_LABEL = "Plain-English Summary:";
+export const BAR_DECOMP_LABEL = "Decompression Without Fusion";
+export const BAR_FUSION_LABEL = "Spinal Fusion";
+export const RATIO_LABEL = "Decompression-to-Fusion Ratio";
+
+/** Under the badges at the top of the page. */
+export const BADGES_NOTE =
+  "The badges and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
+
+/** Under the bars when a count was hidden in at least one year. */
+export const BOUNDS_NOTE =
+  "Covers Original Medicare Part B only. CMS hides a count under 11 each year (and for each CPT code), so each hidden year is counted here as 0 to 10.";
+
+// Top procedures list under the visual summary (Phase 2 specification: "Keep the top specific
+// CPT procedure counts and the annual breakdown table beneath the visual summary").
+// The short procedure names are house-drafted plain English, not the official CPT descriptions.
+export const TOP_PROCEDURES_TITLE = "Top Procedures";
+
+export const TOP_PROCEDURES_NOTE =
+  "Each CPT code's published Original Medicare count, added up over the years CMS published it. CMS leaves out a code in any year with fewer than 11 patients, so these totals can be lower than the counts above.";
+
+export const TOP_PROCEDURES_NONE =
+  "CMS did not publish a count for any single procedure code in this region for this surgeon. A code is published only in a year with 11 or more patients.";
+
+export const CPT_NAMES: Record<string, string> = {
+  "63030": "Lumbar microdiscectomy",
+  "63047": "Lumbar laminectomy for spinal stenosis",
+  "63005": "Lumbar laminectomy, 1 or 2 levels",
+  "63017": "Lumbar laminectomy, more than 2 levels",
+  "22633": "Lumbar fusion, posterior and interbody combined",
+  "22630": "Lumbar interbody fusion, from the back",
+  "22612": "Lumbar posterolateral fusion",
+  "22558": "Lumbar interbody fusion, from the front",
+  "63020": "Posterior cervical foraminotomy",
+  "63045": "Cervical laminectomy for spinal stenosis",
+  "63001": "Cervical laminectomy, 1 or 2 levels",
+  "63015": "Cervical laminectomy, more than 2 levels",
+  "22856": "Cervical disc replacement",
+  "22551": "ACDF (anterior cervical discectomy and fusion)",
+  "22554": "Anterior cervical fusion",
+  "22600": "Posterior cervical fusion",
+};
+
+/** What each code group counts as on this page. */
+export const CPT_GROUP_KINDS: Record<string, string> = {
+  lumbar_decomp: "decompression without fusion",
+  lumbar_fusion: "fusion",
+  cervical_decomp: "decompression without fusion",
+  cervical_fusion: "fusion",
+  cervical_cdr: "disc replacement",
+};

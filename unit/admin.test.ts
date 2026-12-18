@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { isRealDate, validateEvidence, validateVideo } from "@/lib/admin-validate";
 import { buildDispatchRequest, actionsPageUrl, dispatchConfigured, repositoryName, startYearlyUpdate } from "@/lib/github";
-import { nominationEmail, sendOfficeEmail } from "@/lib/email";
 import { formatChange, formatDate, formatDateTime } from "@/lib/format";
 import { publishErrorNotice } from "@/lib/publish-error";
 
@@ -97,35 +96,6 @@ describe("publish errors", () => {
     expect(publishErrorNotice(new Error("fetch failed"))).toBe("publish_unconfirmed");
     expect(publishErrorNotice({ code: "" })).toBe("publish_unconfirmed");
     expect(publishErrorNotice(undefined)).toBe("publish_unconfirmed");
-  });
-});
-
-describe("office email", () => {
-  const msg = nominationEmail({ yourName: "Pat", yourEmail: "pat@example.com", surgeonName: "Jane Doe, Dayton", message: "Kind and clear." });
-  it("is not attempted without RESEND_API_KEY and NOMINATION_INBOX", async () => {
-    const f = vi.fn();
-    expect(await sendOfficeEmail(msg, {}, f)).toEqual({ sent: false, reason: "not_configured" });
-    expect(await sendOfficeEmail(msg, { RESEND_API_KEY: "k" }, f)).toEqual({ sent: false, reason: "not_configured" });
-    expect(await sendOfficeEmail(msg, { NOMINATION_INBOX: "a@b.org" }, f)).toEqual({ sent: false, reason: "not_configured" });
-    expect(f).not.toHaveBeenCalled();
-  });
-  it("posts to Resend when configured and never throws", async () => {
-    const f = vi.fn(async () => ({ ok: true, status: 200 }));
-    expect(await sendOfficeEmail(msg, { RESEND_API_KEY: "k", NOMINATION_INBOX: "office@example.org" }, f)).toEqual({ sent: true });
-    const [url, init] = f.mock.calls[0] as unknown as [string, { body: string; headers: Record<string, string> }];
-    expect(url).toBe("https://api.resend.com/emails");
-    const body = JSON.parse(init.body);
-    expect(body.from).toBe("Global Spine Evidence <onboarding@resend.dev>");
-    expect(body.to).toEqual(["office@example.org"]);
-    expect(body.reply_to).toBe("pat@example.com");
-    expect(init.headers.Authorization).toBe("Bearer k");
-    const custom = vi.fn(async () => ({ ok: false, status: 500 }));
-    expect(await sendOfficeEmail(msg, { RESEND_API_KEY: "k", NOMINATION_INBOX: "o@x.org", NOMINATION_FROM: "Me <me@x.org>" }, custom)).toEqual({ sent: false, reason: "failed" });
-    expect(JSON.parse((custom.mock.calls[0] as unknown as [string, { body: string }])[1].body).from).toBe("Me <me@x.org>");
-    const boom = async () => {
-      throw new Error("offline");
-    };
-    expect(await sendOfficeEmail(msg, { RESEND_API_KEY: "k", NOMINATION_INBOX: "o@x.org" }, boom)).toEqual({ sent: false, reason: "failed" });
   });
 });
 

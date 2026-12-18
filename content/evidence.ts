@@ -1,6 +1,8 @@
 // Global Evidence Library editorial sections.
 // Annual Update Commitment, Core Evidence Pillars (1 to 5), and Landmark Clinical Trials
-// & National Spine Registries are Dr. Ferree's wording (December 16, 2026).
+// & National Spine Registries are Dr. Ferree's wording (December 16, 2026). Phase 2
+// (December 17, 2026): the 5-year NORDSTEN-DS citation's authors and title, and SSSS for the
+// Swedish Spinal Stenosis Study, as he gave them.
 
 export interface KeyCitation {
   title: string;
@@ -39,7 +41,7 @@ export const KEY_CITATIONS: readonly KeyCitation[] = [
       "Multicenter randomized noninferiority trial (N = 267) proving decompression alone was noninferior to decompression with instrumented fusion at 2 years (71.4% vs. 72.9% achieving clinically meaningful improvement). Crucially, this trial included patients with slip motion on standing flexion-extension bending X-rays—a finding commonly used in the U.S. to justify fusion—and demonstrated zero advantage from adding rods and screws.",
   },
   {
-    title: "Swedish Spinal Stenosis Study (SSEP — New England Journal of Medicine, 2016)",
+    title: "Swedish Spinal Stenosis Study (SSSS — New England Journal of Medicine, 2016)",
     citation:
       "Försth P, Ólafsson G, Carlsson T, et al. A Randomized, Controlled Trial of Fusion Surgery for Lumbar Spinal Stenosis. N Engl J Med. 2016;374(15):1413-1423.",
     summary:
@@ -48,7 +50,7 @@ export const KEY_CITATIONS: readonly KeyCitation[] = [
   {
     title: "Norwegian NORDSTEN-DS 5-Year Follow-Up (The BMJ, 2024)",
     citation:
-      "Austevoll IM, Hermansen E, Fagerland MW, et al. Decompression alone versus decompression with instrumental fusion the NORDSTEN degenerative spondylolisthesis trial (NORDSTEN-DS): five year follow-up of a randomised non-inferiority trial. BMJ. 2024;386:e079771.",
+      "Kgomotso EL, Hellum C, Fagerland MW, et al. Decompression alone or with fusion for degenerative lumbar spondylolisthesis (Nordsten-DS): five year follow-up of a randomised, multicentre, non-inferiority trial. BMJ. 2024;386:e079771.",
     summary:
       "Confirmed at 5 years that decompression alone remained equally effective (63% vs. 63% achieving meaningful functional improvement) with zero long-term advantage from adding rods and screws.",
   },

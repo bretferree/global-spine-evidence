@@ -2,7 +2,39 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
-import { CONTACT_CAVEAT, DECOMP_FOCUSED_LABEL, SUPPRESSED_EXPLANATION } from "@/content/site";
+import { CONTACT_CAVEAT, SUPPRESSED_EXPLANATION } from "@/content/site";
+import {
+  BADGE_COLOURS,
+  BADGE_TITLES,
+  BADGES_NOTE,
+  BAR_DECOMP_LABEL,
+  BAR_FUSION_LABEL,
+  BOUNDS_NOTE,
+  CPT_GROUP_KINDS,
+  CPT_NAMES,
+  PLAIN_SUMMARY_LABEL,
+  RATIO_LABEL,
+  SURGICAL_BALANCE_TITLE,
+  TOP_PROCEDURES_NONE,
+  TOP_PROCEDURES_NOTE,
+  TOP_PROCEDURES_TITLE,
+} from "@/content/profile";
+import {
+  barText,
+  barWidths,
+  computeBounds,
+  plainSummary,
+  practiceBadge,
+  ratioDisplay,
+  ratioQualifier,
+  regionYearCounts,
+  surgeonRef,
+  topProcedures,
+  yearRatioText,
+  yearSpan,
+  type Bounds,
+  type Region,
+} from "@/lib/bounds";
 import { getDataCoverage, getSurgeonProfile } from "@/lib/data";
 import {
   coverageNote,
@@ -12,9 +44,7 @@ import {
   SUPPRESSED_SHORT,
   formatPooledCount,
   formatPercent,
-  formatRatio,
   formatYearTotal,
-  ratioFromCounts,
   telHref,
 } from "@/lib/format";
 import type { RegionSummary, SurgeonProfile, YearlyRow } from "@/lib/types";
@@ -62,11 +92,34 @@ export default async function SurgeonPage({ params }: { params: Params }) {
   const tel = telHref(s.phone);
   const address = formatAddress(s);
   const yearly = new Map(profile.yearly.map((y) => [y.data_year, y]));
+  const place = [s.city, s.state_code].filter(Boolean).join(", ");
+  const who = surgeonRef(s.last_name);
+  const bounds: Record<Region, Bounds> = {
+    lumbar: computeBounds(regionYearCounts(profile.yearly, "lumbar")),
+    cervical: computeBounds(regionYearCounts(profile.yearly, "cervical")),
+  };
 
   return (
     <article>
       <h1>{s.full_name}</h1>
-      <p>{s.primary_specialty ?? s.cms_specialty}</p>
+      <p style={{ marginBottom: "0.25rem" }}>{s.primary_specialty ?? s.cms_specialty}</p>
+      <p>
+        {place ? `${place} | ` : null}
+        <abbr title="National Provider Identifier">NPI</abbr>: {s.npi}
+      </p>
+
+      <section aria-labelledby="badges-heading" data-testid="practice-badges">
+        <h2 id="badges-heading" className="sr-only">
+          Practice pattern
+        </h2>
+        <ul className="badge-list">
+          {(["lumbar", "cervical"] as const).map((region) => (
+            <PracticeBadge key={region} region={region} bounds={bounds[region]} />
+          ))}
+        </ul>
+        <p className="hint">{BADGES_NOTE}</p>
+      </section>
+
       <p style={{ marginBottom: "0.25rem" }}>
         <strong>Practice:</strong> {s.facility_name ?? "Not listed"}
       </p>
@@ -75,9 +128,6 @@ export default async function SurgeonPage({ params }: { params: Params }) {
         Phone: {s.phone ? tel ? <a href={tel}>{s.phone}</a> : s.phone : "not listed"}
       </p>
       <p className="hint">{CONTACT_CAVEAT}</p>
-      <p className="hint">
-        National Provider Identifier (NPI): {s.npi}. Numbers below are public Medicare counts, not a rating of this surgeon.
-      </p>
       <PrintButton label="Print This Page" />
 
       <RegionSection
@@ -85,16 +135,109 @@ export default async function SurgeonPage({ params }: { params: Params }) {
         profile={profile}
         years={years}
         yearly={yearly}
+        bounds={bounds.lumbar}
+        who={who}
       />
       <RegionSection
         region="cervical"
         profile={profile}
         years={years}
         yearly={yearly}
+        bounds={bounds.cervical}
+        who={who}
       />
 
       <HowToRead />
     </article>
+  );
+}
+
+const REGION_TITLES: Record<Region, string> = { lumbar: "Lumbar (low back)", cervical: "Cervical (neck)" };
+
+/** One region's practice pattern badge: the colour dot, the badge name and its sub-label. */
+function PracticeBadge({ region, bounds }: { region: Region; bounds: Bounds }) {
+  const badge = practiceBadge(bounds);
+  return (
+    <li className={`badge badge-${badge.kind}`} data-testid={`${region}-badge`} data-badge={badge.kind}>
+      <span className="badge-region">{REGION_TITLES[region]}</span>
+      <span className="badge-title">
+        <span className="badge-dot" aria-hidden="true" />
+        <span className="sr-only">{BADGE_COLOURS[badge.kind]} badge: </span>
+        {BADGE_TITLES[badge.kind]}
+      </span>
+      <span className="badge-sub">{badge.sublabel}</span>
+    </li>
+  );
+}
+
+/** The visual summary for one region: plain-English sentence, side-by-side bars and the ratio. */
+function SurgicalBalance({ region, bounds, who }: { region: Region; bounds: Bounds; who: string }) {
+  const display = ratioDisplay(bounds);
+  const widths = barWidths(bounds);
+  const qualifier = ratioQualifier(display.kind);
+  const span = yearSpan(bounds);
+  const anyHidden = bounds.dHidden.length > 0 || bounds.fHidden.length > 0;
+  const bars = [
+    { key: "decomp", label: BAR_DECOMP_LABEL, width: widths.decomp, text: barText(bounds, "decomp") },
+    { key: "fusion", label: BAR_FUSION_LABEL, width: widths.fusion, text: barText(bounds, "fusion") },
+  ] as const;
+  return (
+    <div className="balance" data-testid={`${region}-balance`}>
+      <h3>
+        {SURGICAL_BALANCE_TITLE}
+        {span ? ` (${span} Medicare Claims)` : ""}
+      </h3>
+      <p data-testid={`${region}-summary`}>
+        <strong>{PLAIN_SUMMARY_LABEL}</strong> {plainSummary(bounds, region, who)}
+      </p>
+      {bounds.years.length > 0 ? (
+        <>
+          <dl className="bars">
+            {bars.map((bar) => (
+              <div key={bar.key} className="bar-row">
+                <dt>{bar.label}</dt>
+                <dd>
+                  <span className="bar-track" aria-hidden="true">
+                    <span className={`bar-fill bar-${bar.key}`} style={{ width: `${bar.width}%` }} />
+                  </span>
+                  <span className="bar-text">{bar.text}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="ratio-line" data-testid={`${region}-ratio`}>
+            <strong>{RATIO_LABEL}:</strong> {display.text}
+            {qualifier ? ` (${qualifier})` : ""}
+          </p>
+          {anyHidden ? <p className="hint">{BOUNDS_NOTE}</p> : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** The region's most-performed CPT codes, from the published per-code counts. */
+function TopProcedures({ region, profile, bounds }: { region: Region; profile: SurgeonProfile; bounds: Bounds }) {
+  const list = topProcedures(profile.cpt_breakdown, region);
+  const headingId = `${region}-top-procedures-heading`;
+  return (
+    <div data-testid={`${region}-top-procedures`}>
+      <h3 id={headingId}>{TOP_PROCEDURES_TITLE}</h3>
+      {list.length > 0 ? (
+        <ol className="top-procedures" aria-labelledby={headingId}>
+          {list.map((p) => (
+            <li key={p.code}>
+              <span className="top-procedure-name">{CPT_NAMES[p.code] ?? `CPT ${p.code}`}</span>{" "}
+              (CPT {p.code}, {CPT_GROUP_KINDS[p.group] ?? "spine procedure"}): <strong>{p.total}</strong>
+              {bounds.years.length > 0 ? `, published in ${p.years.length} of ${bounds.years.length} years` : ""}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>{TOP_PROCEDURES_NONE}</p>
+      )}
+      <p className="hint">{TOP_PROCEDURES_NOTE}</p>
+    </div>
   );
 }
 
@@ -103,26 +246,19 @@ function RegionSection({
   profile,
   years,
   yearly,
+  bounds,
+  who,
 }: {
-  region: "lumbar" | "cervical";
+  region: Region;
   profile: SurgeonProfile;
   years: number[];
   yearly: Map<number, YearlyRow>;
+  bounds: Bounds;
+  who: string;
 }) {
   const sum: RegionSummary = region === "lumbar" ? profile.multiyear_summary.lumbar : profile.multiyear_summary.cervical;
-  const title = region === "lumbar" ? "Lumbar (low back)" : "Cervical (neck)";
+  const title = REGION_TITLES[region];
   const ms = profile.multiyear_summary;
-  // The exact pooled ratio from the two counts, rounded once for display.
-  const ratio = ratioFromCounts(sum.decompression_only, sum.fusion) ?? sum.decomp_to_fusion_ratio;
-  const missing = [sum.decompression_only === null ? "decompression" : null, sum.fusion === null ? "fusion" : null].filter(Boolean);
-  const noRatioReason =
-    ratio !== null
-      ? null
-      : sum.decompression_only !== null && sum.fusion === null
-        ? `No ratio can be shown because CMS published no ${region} fusion count for this surgeon in any year. Each fusion code had fewer than 11 Medicare patients in each year, which could also mean none.${sum.decompression_only >= 15 ? ` In the search, this surgeon is listed as ${DECOMP_FOCUSED_LABEL}.` : ""}`
-        : missing.length > 0
-          ? `No ratio can be shown because CMS published no ${region} ${missing.join(" or ")} count for this surgeon in any year.`
-          : "No ratio can be shown for this region.";
   // The years CMS published each count in, from the yearly rows.
   const decompYears = profile.yearly
     .filter((y) => (region === "lumbar" ? y.lumbar_decomp : y.cervical_decomp) !== null)
@@ -137,6 +273,8 @@ function RegionSection({
   return (
     <section aria-labelledby={headingId} data-testid={`${region}-section`}>
       <h2 id={headingId}>{title}</h2>
+      <SurgicalBalance region={region} bounds={bounds} who={who} />
+      <TopProcedures region={region} profile={profile} bounds={bounds} />
       <h3>Multi-Year Combined Summary</h3>
       <dl className="facts facts-tiles">
         <div>
@@ -150,10 +288,6 @@ function RegionSection({
         <div>
           <dt>Surgeries Including a Fusion</dt>
           <dd>{formatPooledCount(sum.fusion)}</dd>
-        </div>
-        <div>
-          <dt>Decompression-to-fusion ratio</dt>
-          <dd>{formatRatio(ratio)}</dd>
         </div>
         <div>
           <dt>% Decompression-Only</dt>
@@ -172,7 +306,6 @@ function RegionSection({
           </>
         ) : null}
       </dl>
-      {noRatioReason ? <p>{noRatioReason}</p> : null}
       <p className="hint" data-testid={`${region}-coverage-note`}>
         {region === "cervical"
           ? "This total adds the decompression and fusion services CMS reported. It leaves out counts CMS did not publish and cervical disc replacements, which are shown on their own. The actual number of operations may differ."
@@ -218,15 +351,15 @@ function RegionSection({
               }
               const r =
                 region === "lumbar"
-                  ? { d: y.lumbar_decomp, f: y.lumbar_fusion, t: y.lumbar_total, ratio: y.lumbar_ratio, pct: y.lumbar_decomp_pct }
-                  : { d: y.cervical_decomp, f: y.cervical_fusion, t: y.cervical_total, ratio: y.cervical_ratio, pct: y.cervical_decomp_pct };
+                  ? { d: y.lumbar_decomp, f: y.lumbar_fusion, t: y.lumbar_total, pct: y.lumbar_decomp_pct }
+                  : { d: y.cervical_decomp, f: y.cervical_fusion, t: y.cervical_total, pct: y.cervical_decomp_pct };
               return (
                 <tr key={year}>
                   <th scope="row">{year}</th>
                   <td className="num"><CountText value={r.d} /></td>
                   <td className="num"><CountText value={r.f} /></td>
                   <td className="num">{formatYearTotal(r.t)}</td>
-                  <td className="num">{formatRatio(ratioFromCounts(r.d, r.f) ?? r.ratio)}</td>
+                  <td className="num">{yearRatioText({ year, decomp: r.d ?? null, fusion: r.f ?? null })}</td>
                   <td className="num">{formatPercent(r.pct)}</td>
                   {region === "cervical" ? <td className="num"><CountText value={y.cervical_cdr} /></td> : null}
                 </tr>
@@ -236,7 +369,7 @@ function RegionSection({
         </table>
       </div>
       <p className="hint">
-        {SUPPRESSED_EXPLANATION} The ratio for a single year is N/A when either count is left out. &quot;Not published&quot; in the total column means CMS published neither count that year.
+        {SUPPRESSED_EXPLANATION} When one count is left out, the year&apos;s ratio is shown as a floor or ceiling, counting the hidden count as 0 to 10. &quot;Not published&quot; in the total column means CMS published neither count that year.
       </p>
     </section>
   );

@@ -146,6 +146,16 @@ export interface SurgeonProfile {
     cervical: RegionSummary;
   };
   yearly: YearlyRow[];
+  /** One row per published CPT code per year (CMS leaves out a code in a year with fewer than 11 patients). */
+  cpt_breakdown?: CptYearRow[];
+}
+
+export interface CptYearRow {
+  data_year: number;
+  hcpcs_cd: string;
+  cpt_group: string;
+  tot_srvcs: number | string | null;
+  tot_benes: number | null;
 }
 
 export interface DataCoverage {

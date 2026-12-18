@@ -1,61 +1,77 @@
-// 5-Question Doctor Visit Pocket Card.
-// Intro and Questions #1, #2, #4, and #5 (with their "Why ask" explanations) are Dr. Ferree's
-// wording (December 16, 2026). Question #3 keeps the highlighted HIPAA-compliant 2-year hospital
-// recertification case log request in the heavy frame.
+// Shared Decision-Making Pocket Card.
+// Every text here is Dr. Ferree's wording, word for word, from his Phase 2 specification
+// (December 17, 2026), which replaces the earlier 5-question card. The four checklist rows are
+// from his message of December 18, 2026 (the table did not come through the first time); only
+// the missing space after "Caution Sign:" in the first row was put back.
+// Step 5 keeps the heavy frame the original specification asked for on the case-log request.
 
-export interface PocketCardItem {
-  question: string;
-  whyAsk?: string;
+export interface PocketCardStep {
+  title: string;
   highlighted?: boolean;
-  fromClient?: boolean;
+  items: ReadonlyArray<{ label: string; body: string }>;
 }
 
-export const POCKET_CARD_TITLE = "5-Question Doctor Visit Pocket Card";
+export const POCKET_CARD_TITLE = "Shared Decision-Making Pocket Card";
+
+export const POCKET_CARD_SUBTITLE = "How to Verify Your Spine Surgery Options Before You Decide";
 
 export const POCKET_CARD_INTRO =
-  "Print this 1-page checklist (or take a photo with your phone) and bring it to your spine consultation before agreeing to any back or neck surgery.";
+  "Bring this checklist to your surgical consultation. Rather than relying solely on verbal reassurances, use these five evidence-based verification steps to confirm whether non-surgical care or a motion-preserving procedure is right for you.";
 
-export const POCKET_CARD_ITEMS: readonly PocketCardItem[] = [
+export const POCKET_CARD_STEPS: readonly PocketCardStep[] = [
   {
-    question:
-      "Have we truly exhausted structured non-surgical care—including flexion-based physical therapy, walking or cycling, and targeted injections—first?",
-    whyAsk:
-      "Across clinical studies, 80% to 95% of patients with back pain, sciatica, disc herniations, or lumbar spinal stenosis improve without needing spine surgery at all.",
-    fromClient: true,
+    title: "Step 1: Verify Your Surgeon's Medicare Practice Pattern Before Your Visit",
+    items: [
+      { label: "Action", body: "Look up your surgeon on GlobalSpineEvidence.org prior to your appointment to check their Decompression-to-Fusion Ratio and specific procedure volume." },
+      { label: "Why It Matters", body: "U.S. surgeons perform 4x to 7x more spinal fusions per capita than Scandinavian surgeons, even though randomized trials show that adding fusion for common conditions provides no better long-term pain relief or function than decompression alone—while carrying higher risks of complications and 5- to 10-year reoperations. High volume in your specific procedure (such as microdiscectomy, laminectomy, posterior cervical foraminotomy, or ACDF) combined with a 3.0 : 1 or higher decompression-to-fusion ratio indicates strong technical skill paired with conservative surgical judgment." },
+      { label: "What to Ask if Their Ratio Is Low", body: "\"Your public Medicare data shows a high rate of spinal fusions relative to decompressions alone. Does your practice focus on trauma, tumors, or severe spinal deformity—or do you routinely fuse patients with standard spinal stenosis or disc herniations?\"" },
+    ],
   },
   {
-    question:
-      "Do my standing bending (flexion-extension) X-rays show true mechanical instability—and if I have degenerative spondylolisthesis, why wouldn't a midline-preserving microdecompression without fusion work for me?",
-    whyAsk:
-      "Landmark New England Journal of Medicine randomized trials (2016 Swedish SSEP and 2021 Norwegian NORDSTEN-DS) proved that decompression without fusion gives the same pain and walking relief as fusion—without rods, screws, or fusion complications. Importantly, the NORDSTEN-DS trial specifically included patients who had slip motion between flexion and extension X-rays—a common reason U.S. surgeons recommend fusion—and still found no benefit from adding fusion.",
-    fromClient: true,
+    title: "Step 2: Confirm Whether Non-Surgical Care Has Been Fully Explored",
+    items: [
+      { label: "Question to Ask", body: "\"In the absence of progressive nerve weakness or bowel/bladder symptoms, what is my likelihood of recovering without surgery using a structured non-operative program?\"" },
+      { label: "Evidence Benchmark", body: "Clinical studies show that 80% to 95% of patients with acute lumbar disc herniations and 70% to 80% of motivated patients with lumbar spinal stenosis improve without surgery through targeted physical therapy, manual therapy/traction, anti-inflammatory care, or epidural steroid injections." },
+      { label: "Watch Out For", body: "Being rushed into elective surgery without completing a structured conservative trial when no urgent neurological emergency exists." },
+    ],
   },
   {
-    question:
-      "Can you share your HIPAA-compliant 2-year hospital recertification case log for this operation?",
+    title: "Step 3: Ask for Objective Imaging Proof of \"Instability\" Before Agreeing to a Fusion",
+    items: [
+      { label: "Question to Ask", body: "\"If you are recommending a spinal fusion instead of a decompression alone, can you show me the exact abnormal motion on standing flexion-extension X-rays that makes a fusion necessary?\"" },
+      { label: "Evidence Benchmark", body: "Landmark randomized controlled trials—including the Norwegian Degenerative Spondylolisthesis and Spinal Stenosis Trial (NORDSTEN-DS) and the Swedish Spinal Stenosis Study (SSSS)—proved that adding fusion to decompression for lumbar spinal stenosis (even with stable Grade I spondylolisthesis) provides no better pain relief or function at 2 and 5 years, while increasing complications, recovery time, and hospital costs." },
+      { label: "Watch Out For", body: "Vague verbal explanations such as \"your spine is unstable\" or \"we need to fuse it so the pain doesn't come back\" when flexion-extension X-rays show no abnormal movement." },
+    ],
+  },
+  {
+    title: "Step 4: Ask About 5- to 10-Year Reoperation Rates—Not Just 1-Year Results",
+    items: [
+      { label: "Question to Ask", body: "\"What are the 5- to 10-year reoperation and adjacent segment disease rates for the exact procedure you are recommending?\"" },
+      { label: "Evidence Benchmark", body: "Fusing one or two spinal segments transfers extra mechanical stress onto the discs above and below the fusion. National registry data (such as Swespine) shows that roughly 1 in 4 to 1 in 3 fusion patients require additional spine surgery within 5 to 10 years, whereas midline-preserving decompression alone carries a much lower long-term reoperation rate (~5% to 6%)." },
+      { label: "Watch Out For", body: "Surgeons who cite only 1- or 2-year trial results without discussing long-term adjacent segment wear." },
+    ],
+  },
+  {
+    title: "Step 5: Request De-Identified Outcome & Case Log Transparency",
     highlighted: true,
-  },
-  {
-    question:
-      "If a fusion is truly necessary, can we fuse only the single unstable level and decompress any other tight levels without fusing them?",
-    whyAsk:
-      "Multilevel fusions act as a rigid lever arm that accelerates breakdown and fractures at neighboring discs.",
-    fromClient: true,
-  },
-  {
-    question:
-      "What are the 5- and 10-year repeat surgery rates for this exact operation—not just the 1-year results?",
-    whyAsk:
-      "Adjacent segment breakdown and hardware complications typically appear 3 to 10+ years after fusion, long after the initial 3-month surgical checkup.",
-    fromClient: true,
+    items: [
+      { label: "Question to Ask", body: "\"Can you share a de-identified summary of the procedures you have performed over the past two years (such as the standard hospital case log maintained for board certification) and your personal complication/reoperation rates for this operation?\"" },
+      { label: "Evidence Benchmark", body: "Board-certified spine surgeons already maintain de-identified surgical case logs for hospital credentialing and board recertification. Reviewing a surgeon's actual case mix—alongside their public Medicare data—confirms whether they regularly perform motion-preserving alternatives or default to fusion." },
+      { label: "Watch Out For", body: "Defensiveness or refusal to discuss personal surgical volumes, alternatives, or a second opinion." },
+    ],
   },
 ];
 
-export const POCKET_CARD_QUESTIONS: readonly string[] = POCKET_CARD_ITEMS.map((item) => item.question);
+export const CHECKLIST_TITLE = "Quick Red-Flag vs. Green-Flag Checklist";
 
-/** The question the card highlights: the specification asks for the case-log request to stand out. */
-export const POCKET_CARD_HIGHLIGHTED_QUESTION =
-  POCKET_CARD_ITEMS.find((item) => item.highlighted)?.question ?? POCKET_CARD_QUESTIONS[2];
+export const CHECKLIST_COLUMNS = { evidenceAligned: "Evidence-Aligned Sign", caution: "Caution Sign" } as const;
 
-export const POCKET_CARD_NOTE =
-  "Global Spine Evidence is a free educational site. This card is not medical advice.";
+export const CHECKLIST_ROWS: ReadonlyArray<{ evidenceAligned: string; caution: string }> = [
+  { evidenceAligned: "Encourages structured non-surgical care first when safe", caution: "Recommends immediate elective fusion without a conservative trial" },
+  { evidenceAligned: "Shows standing flexion-extension X-rays before suggesting fusion", caution: "Claims \"instability\" verbally without dynamic X-ray proof" },
+  { evidenceAligned: "Explains decompression-alone vs. fusion using 5-year trial data", caution: "Dismisses decompression alone without explaining why" },
+  { evidenceAligned: "Welcomes questions and encourages an independent second opinion", caution: "Pressures you to schedule quickly or discourages second opinions" },
+];
+
+export const POCKET_CARD_FOOTER =
+  "Educational resource provided by Global Spine Evidence. For informational and shared decision-making purposes only; not medical advice.";

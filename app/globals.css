@@ -337,6 +337,37 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .data-table tbody th { font-weight: 700; }
 .data-table .num { text-align: right; white-space: nowrap; }
 
+/* Surgeon page: practice pattern badges (one per spine region) and the surgical balance bars.
+   Badge text is ink or muted on a light tint (at least 9:1); the coloured dot and border are graphics
+   (at least 3:1 on the tint). The badge's words carry its meaning, never the colour alone. */
+.badge-list { list-style: none; margin: 1rem 0 0.5rem; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
+@media (min-width: 48rem) { .badge-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.badge { border: 3px solid var(--color-line); border-left-width: 10px; border-radius: 8px; padding: 0.6rem 0.9rem; background: #f3f4f6; }
+.badge-region { display: block; font-size: 0.9rem; font-weight: 600; color: var(--color-muted); }
+.badge-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.15rem; font-weight: 800; color: var(--color-ink); }
+.badge-dot { flex: none; width: 1rem; height: 1rem; border-radius: 50%; background: #4b5563; }
+.badge-sub { display: block; font-size: 0.9rem; color: var(--color-muted); margin-top: 0.15rem; }
+.badge-motion_preserving { background: #e7f5ec; border-color: #0f4d24; }
+.badge-motion_preserving .badge-dot { background: #1a7f37; }
+.badge-balanced { background: #fff6dc; border-color: #7a4f00; }
+.badge-balanced .badge-dot { background: #a86b00; }
+.badge-fusion_heavy { background: #fdeeee; border-color: #8a1616; }
+.badge-fusion_heavy .badge-dot { background: #b42318; }
+.badge-low_volume, .badge-unclassified { background: #f3f4f6; border-color: #4b5563; }
+.badge-low_volume .badge-dot, .badge-unclassified .badge-dot { background: #6b7280; }
+
+.balance { margin: 0 0 1rem; }
+.bars { margin: 0.75rem 0; display: grid; gap: 0.6rem; }
+.bar-row dt { font-weight: 700; }
+.bar-row dd { margin: 0.2rem 0 0; }
+.bar-track { display: block; height: 1.25rem; background: #e5e7eb; border: 2px solid var(--color-line); border-radius: 4px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--color-brand); }
+.bar-text { display: block; font-weight: 600; margin-top: 0.15rem; overflow-wrap: anywhere; }
+.ratio-line { font-size: 1.15rem; }
+.top-procedures { margin: 0.5rem 0 0.75rem; padding-left: 1.75rem; list-style: decimal; }
+.top-procedures li { margin: 0.35rem 0; overflow-wrap: anywhere; }
+.top-procedure-name { font-weight: 600; }
+
 .video-grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; list-style: none; padding: 0; margin: 0; }
 @media (min-width: 48rem) { .video-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 64rem) { .video-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -355,15 +386,22 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .numbered { list-style: decimal; padding-left: 1.75rem; }
 .print-only { display: none; }
 
-/* Pocket card on screen */
+/* Pocket card on screen: the site's large text (Dr. Ferree, December 18: large on screen, compact in print). */
+.pocket-subtitle { font-size: 1.3rem; font-weight: 700; margin: -0.5rem 0 1rem; }
 .pocket-card { border: 3px solid var(--color-ink); border-radius: 8px; padding: 1.25rem; }
-.pocket-card ol { list-style: decimal; padding-left: 1.75rem; }
-.pocket-card li { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 600; }
-.pocket-card .pocket-why { margin: 0.4rem 0 0; font-size: 1rem; font-weight: 400; line-height: 1.55; color: var(--color-ink); }
-/* The case-log question stands out: a heavy frame and a tint (the frame alone carries it in print). */
-.pocket-card li.pocket-highlight { border: 4px solid var(--color-ink); border-radius: 6px; background: var(--color-note); padding: 0.6rem 0.75rem; }
-.pocket-card li.pocket-highlight strong { font-weight: 800; }
-.write-line { border-bottom: 2px solid #000; height: 2.5rem; margin-bottom: 0.25rem; }
+.pocket-card .pocket-lead { font-size: 1.15rem; }
+.pocket-step { margin: 0 0 1.25rem; }
+.pocket-step h2,
+.pocket-checklist h2 { font-size: 1.3rem; margin: 1.25rem 0 0.5rem; }
+.pocket-step p { margin: 0 0 0.6rem; }
+/* Step 5, the case-log request, keeps the heavy frame the original specification asked for. */
+.pocket-step.pocket-highlight { border: 4px solid var(--color-ink); border-radius: 6px; background: var(--color-note); padding: 0.25rem 0.9rem 0.4rem; }
+.pocket-step.pocket-highlight h2 { margin-top: 0.6rem; }
+.checklist-table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; }
+.checklist-table th,
+.checklist-table td { border: 2px solid var(--color-line); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+.checklist-table thead th { background: var(--color-paper); }
+.pocket-footnote { color: var(--color-muted); font-size: 0.9rem; margin: 0; }
 
 /* Print: search inputs and results only; the pocket card as one Letter page. */
 @page { size: letter; margin: 0.45in; }
@@ -381,26 +419,26 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
   .card, .callout { break-inside: avoid; border-color: #000; }
   .table-scroll { overflow: visible; border-color: #000; }
   .data-table { min-width: 0; }
+  .badge, .badge-dot, .bar-track, .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .badge { break-inside: avoid; }
   a { color: #000; text-decoration: none; }
   .wrap { max-width: none; padding: 0; }
 
-  .pocket-page .pocket-intro,
-  .pocket-page .pocket-extra { display: none !important; }
-  .pocket-page .pocket-card {
-    border: 3px solid #000;
-    border-radius: 0;
-    padding: 0.16in 0.2in;
-    margin: 0;
-    break-inside: avoid;
-  }
-  .pocket-page h1 { font-size: 18pt; margin: 0 0 0.1in; }
-  .pocket-page .pocket-card ol { margin: 0 0 0.08in; padding-left: 0.32in; }
-  .pocket-page .pocket-card li { font-size: 15.2pt; line-height: 1.2; margin: 0 0 0.1in; font-weight: 700; }
-  .pocket-page .pocket-card .pocket-why { font-size: 10pt; line-height: 1.25; margin: 0.04in 0 0; font-weight: 400; color: #000; }
-  .pocket-page .pocket-card li.pocket-highlight { border: 3pt solid #000; border-radius: 0; background: #fff; padding: 0.07in 0.1in; }
-  .pocket-page .pocket-card .write-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 0.35in; margin-top: 0.1in; }
-  .pocket-page .pocket-card .write-line { height: 0.28in; margin-bottom: 0; }
-  .pocket-page .pocket-card .write-label { font-size: 11pt; font-weight: 700; margin: 0 !important; }
-  .pocket-page .pocket-card .pocket-footnote { font-size: 9.5pt; color: #000; margin-top: 0.1in !important; }
+  /* The Pocket Card's own compact print layout: the whole card on one US Letter page. */
+  .pocket-page h1 { font-size: 15pt; margin: 0; }
+  .pocket-page .pocket-subtitle { font-size: 10.5pt; margin: 0.02in 0 0.06in; }
+  .pocket-page .pocket-card { border: 2pt solid #000; border-radius: 0; padding: 0.08in 0.13in; margin: 0; font-size: 8.6pt; line-height: 1.22; }
+  .pocket-page .pocket-card .pocket-lead { font-size: 8.6pt; margin: 0 0 0.04in; }
+  .pocket-page .pocket-step { margin: 0 0 0.03in; break-inside: avoid; }
+  .pocket-page .pocket-step h2,
+  .pocket-page .pocket-checklist h2 { font-size: 9.6pt; margin: 0.05in 0 0.015in; }
+  .pocket-page .pocket-step p { margin: 0 0 0.015in; }
+  .pocket-page .pocket-step.pocket-highlight { border: 1.5pt solid #000; border-radius: 0; background: #fff; padding: 0 0.07in 0.02in; }
+  .pocket-page .pocket-step.pocket-highlight h2 { margin-top: 0.03in; }
+  .pocket-page .checklist-table { margin: 0 0 0.04in; break-inside: avoid; }
+  .pocket-page .checklist-table th,
+  .pocket-page .checklist-table td { border: 0.75pt solid #000; padding: 0.012in 0.05in; font-size: 8.4pt; line-height: 1.18; }
+  .pocket-page .checklist-table thead th { background: #fff; }
+  .pocket-page .pocket-footnote { font-size: 7.8pt; color: #000; }
   .pocket-page main { padding: 0; }
 }

@@ -16,6 +16,11 @@ const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Phase 2 (December 2026): the nomination page is gone; every surgeon on the site comes from
+  // public CMS Medicare data. Old links to it open the homepage.
+  async redirects() {
+    return [{ source: "/nominate", destination: "/", permanent: true }];
+  },
   async headers() {
     if (!isProduction) {
       return [{ source: "/:path*", headers: [...securityHeaders, noindex] }];

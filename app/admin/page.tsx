@@ -414,7 +414,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <section id="nominations" aria-labelledby="nominations-heading">
         <h2 id="nominations-heading">Nominations</h2>
         {nominationsRes.failed ? <p className="error-box">The nominations could not be loaded.</p> : null}
-        <p>Every nomination is saved here first. The last column says whether its email reached the office.</p>
+        <p>The public nomination form was taken off the site in December 2026, and old links to it now open the homepage. The nominations received before then are listed here. The last column says whether each one&apos;s email reached the office.</p>
         {nominations.length === 0 && !nominationsRes.failed ? (
           <p>No nominations yet.</p>
         ) : (

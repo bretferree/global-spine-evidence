@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // End-to-end tests run against `next build` + `next start` with the local PostgreSQL backend.
-// Nothing here talks to Supabase, Vercel, YouTube, Resend or any other web service.
+// Nothing here talks to Supabase, Vercel, YouTube or any other web service.
 const PORT = 3100;
 const OEMBED_PORT = 4011;
 const DATABASE_URL = process.env.LOCAL_DATABASE_URL ?? "postgresql://postgres@127.0.0.1:55432/postgres";
@@ -47,11 +47,7 @@ export default defineConfig({
         LOCAL_DATABASE_URL: DATABASE_URL,
         LOCAL_ADMIN_TEST_USER_ID: ADMIN_ID,
         YOUTUBE_OEMBED_ENDPOINT: `http://127.0.0.1:${OEMBED_PORT}/oembed`,
-        NOMINATION_MIN_FILL_SECONDS: "2",
         NEXT_PUBLIC_SITE_STAGE: "production",
-        // No email service in tests: leaving these empty proves nothing is sent.
-        RESEND_API_KEY: "",
-        NOMINATION_INBOX: "",
         GITHUB_ACTIONS_TOKEN: "",
       },
     },

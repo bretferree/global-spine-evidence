@@ -1,5 +1,6 @@
-// Site-wide wording. DRAFT: the mission text and the decompression-focused label
-// are drafts awaiting Dr. Ferree's wording (see content/README.md).
+// Site-wide wording. The homepage subheadline (MISSION) and the navigation labels are
+// Dr. Ferree's (Phase 2 specification, December 17, 2026). The decompression-focused label
+// is still a draft awaiting his wording (see content/README.md).
 //
 // House style for every visible text: plain English, short sentences, no em dashes
 // or en dashes, no hype words.
@@ -7,7 +8,7 @@
 export const SITE_NAME = "Global Spine Evidence";
 
 export const MISSION =
-  "Global Spine Evidence is a free public-interest site by Bret Ferree, MD, a board-certified orthopedic spine surgeon with 40 years of experience. It helps patients and their families, especially seniors, make informed, evidence-based decisions before spine surgery. The numbers come from official public CMS Medicare data.";
+  "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions using peer-reviewed randomized trials, international spine registries, and public CMS Medicare data.";
 
 // The one label for the group of surgeons whose fusion counts CMS hides.
 // Change it here and it changes everywhere (search results, print view, tests read it too).
@@ -43,8 +44,7 @@ export const NAV_ITEMS: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/videos", label: "Videos" },
   { href: "/pocket-card", label: "Pocket Card" },
   { href: "/evidence", label: "Evidence Library" },
-  { href: "/nominate", label: "Nominate a Surgeon" },
-  { href: "/about", label: "About Dr. Ferree" },
+  { href: "/about", label: "About Global Spine Evidence" },
 ];
 
 export const DATA_SOURCE_NAME = "CMS Medicare Physician & Other Practitioners";

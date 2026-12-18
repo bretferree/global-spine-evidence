@@ -12,9 +12,8 @@ This part is for you, Bret, and for whoever looks after the site later. The tech
 |---|---|---|
 | GitHub | Holds the code (this repository, `bretferree/global-spine-evidence`) and runs the yearly Medicare update | Your GitHub account |
 | Vercel | Builds the website from GitHub and serves it to visitors | Your Vercel account, free Hobby plan |
-| Supabase | The database: the Medicare numbers, your videos and evidence items, the nominations, and the admin sign-in | Your Supabase organization, free plan |
+| Supabase | The database: the Medicare numbers, your videos and evidence items, the nominations received before the form was taken off, and the admin sign-in | Your Supabase organization, free plan |
 | Namecheap | The two domain names, GlobalSpineEvidence.org and GlobalSpineEvidence.com | Your Namecheap account |
-| Resend | Emails each nomination to your inbox | Your Resend account |
 
 Nothing runs on my side. Every part of the site sits in these accounts of yours.
 
@@ -34,28 +33,26 @@ All of these are on the admin page, https://globalspineevidence.org/admin, after
 
 - To add a video, go to Videos, paste the YouTube link and press Look up. The title and the picture fill in by themselves. Add a short summary, the episode number and its place in the order, tick Published and press Add video. It shows under Additional Videos on the Videos page straight away, and you can edit it later from the same list. The seven parts of the Spinal Fusion Myths series at the top of the page are kept separately, in `content/videos.ts`. When Parts 3 to 7 come out, each part's release notice there is replaced with its YouTube link and video ID, written the way Part 2 is in the same file. You can do that on GitHub as "Changing the wording" below describes, or send the links to whoever looks after the site.
 - To add a study or guideline, go to Evidence Library, choose the type and fill in the title, a short summary, the source, its link and the date. Tick Published and press Add item.
-- Nominations are saved first and listed in the Nominations table, which also says whether each one's email was sent. With Resend set up, each nomination is emailed to the address in `NOMINATION_INBOX`.
+- The nomination form was taken off the site in December 2026, and old links to it now open the homepage. The nominations received before then are still listed in the Nominations table. If `RESEND_API_KEY`, `NOMINATION_INBOX` or `NOMINATION_FROM` were added in Vercel, the site no longer reads them and they can be deleted.
 - Every June 15, GitHub collects the newest CMS files and stages them for the yearly Medicare update. It never publishes them by itself. The next time you open the admin page, the Yearly Medicare Data section shows the new counts next to the live ones, and if they look right you press Publish and confirm. You can also start an update yourself with "Start yearly update". Without the `GITHUB_ACTIONS_TOKEN` setting, you'll see two short steps for starting the update from GitHub in place of the button. GitHub turns off scheduled runs in a public repository after 60 days with no activity, so look at the Actions tab in early June and switch the workflow back on if it says it is disabled.
 
 If you forget the admin password, a developer can set a new one for your user in Supabase. The site has no reset link of its own.
 
 ### Changing the wording
 
-The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the 7-part video series, the pocket card questions, the Evidence Library sections, the Nominate a Surgeon intro, the About page, the disclaimer and the search labels. `content/README.md` lists which files use Dr. Ferree's wording and which still hold draft wording.
+The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the 7-part video series, the Pocket Card, the Evidence Library sections, the About page, the practice pattern badges on the surgeon pages, the disclaimer and the search labels. `content/README.md` lists which files use Dr. Ferree's wording and which still hold draft wording.
 
 To change one, open the file on GitHub, click the pencil icon, edit the text between the quotation marks, and click Commit changes. Vercel builds the new version and puts it live in a minute or two. If you'd rather not edit code files, send the new wording to whoever looks after the site and they can make the change.
 
 ### Settings in Vercel
 
-The site's settings are in Vercel, in the project that has the domain, under Settings, then Environment Variables. The full list is under "Environment variables" further down. A changed setting only takes effect in a new build, so afterwards go to Deployments, open the menu next to the newest one and choose Redeploy. The ones you're most likely to touch:
+The site's settings are in Vercel, in the project that has the domain, under Settings, then Environment Variables. The full list is under "Environment variables" further down. A changed setting only takes effect in a new build, so afterwards go to Deployments, open the menu next to the newest one and choose Redeploy. The one you're most likely to touch:
 
-- `NOMINATION_INBOX` is where nominations are emailed. Until a domain of yours is verified in Resend, its default sender only delivers to the address your Resend account was opened with, so use that address here. To have nominations emailed to any other address, verify globalspineevidence.org in Resend, enter the DNS records it gives you at Namecheap, and set `NOMINATION_FROM` in Vercel to a sender on that domain, such as `Global Spine Evidence <nominations@globalspineevidence.org>`. Resend only sends email, so an inbox at a @globalspineevidence.org address also needs a mailbox or email forwarding for the domain, which Namecheap offers.
-- `RESEND_API_KEY` is the key Resend gave you.
 - `GITHUB_ACTIONS_TOKEN` turns on the "Start yearly update" button. A GitHub token stops working on the expiry date you chose when you made it, so put a reminder in your calendar to make a new one before then.
 
 ### What it costs
 
-Vercel, Supabase, Resend (up to 100 emails a day) and GitHub's yearly update all run on free plans. The only regular bill is the two domain renewals at Namecheap. Vercel's free plan is meant for non-commercial sites, so if the site ever takes payments or carries advertising, Vercel will ask for its paid plan.
+Vercel, Supabase and GitHub's yearly update all run on free plans. The only regular bill is the two domain renewals at Namecheap. Vercel's free plan is meant for non-commercial sites, so if the site ever takes payments or carries advertising, Vercel will ask for its paid plan.
 
 Supabase pauses a free project that has had no activity for a week. A live site with visitors stays active. If Supabase ever emails you that the project is paused, open it in the Supabase dashboard and restore it.
 
@@ -109,7 +106,7 @@ For Tab 3 ("Highest-Volume Surgeons by Specific Procedure"), ACDF Neck Fusion (`
 CMS omits any provider-procedure cell with fewer than 11 Medicare beneficiaries (`Tot_Benes < 11`), which makes 0 patients indistinguishable from 1 to 10 patients in a given year. To keep the data honest:
 
 - Missing or suppressed CPT groups are stored as `NULL` (never `0`) alongside boolean suppression flags (`*_suppressed = TRUE`).
-- Single-year decompression-to-fusion ratios and percentages are stored as `NULL` whenever either the numerator or denominator is `NULL`, so the frontend displays `N/A (suppressed count)` rather than dividing by zero or inventing a ratio.
+- Single-year decompression-to-fusion ratios and percentages are stored as `NULL` whenever either the numerator or denominator is `NULL`, so the database never divides by a hidden count. The surgeon page works out its own floors, ceilings and ranges from the yearly rows instead, counting each hidden year as 0 to 10 (`lib/bounds.ts`).
 - The pooled ratio divides all reported decompressions by all reported fusions for each surgeon. CMS may publish the two counts for different years, sometimes with no year in common. The result describes the published services and can overstate or understate the surgeon's actual ratio. If either pooled count is missing, the ratio is N/A.
 - To show how far each pooled ratio can be trusted, every surgeon's multi-year row keeps the number of years each count was published (`*_decomp_years_reported`, `*_fusion_years_reported`) and the number of years in which both were published (`*_years_both_reported`). `*_has_suppressed_years` is true when at least one year of the surgeon's span (the first to the last year with any reported spine procedure) lacks either count, including years with no published row at all. The Tab 2 and Tab 3 searches return these coverage columns with every result.
 
@@ -212,15 +209,15 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 | Address | What it is |
 |---|---|
 | `/` | Mission paragraph and three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. |
-| `/surgeon/[npi]` | Profile: Lumbar and Cervical Multi-Year Combined Summary, Year-by-Year tables, coverage note |
+| `/surgeon/[npi]` | Profile: practice pattern badges for Lumbar and Cervical at the top, then for each region a plain-English summary, side-by-side bars with the 2019 to 2024 bounds and the ratio (`lib/bounds.ts`), the Multi-Year Combined Summary counts and the Year-by-Year table |
 | `/videos` | "Spinal Fusion Myths" video library |
-| `/pocket-card` | 5-Question Doctor Visit Pocket Card (prints on one US Letter page) |
+| `/pocket-card` | Shared Decision-Making Pocket Card: five steps and the Red-Flag vs. Green-Flag checklist, in large text on screen, printing on one US Letter page |
 | `/evidence` | Global Evidence Library, filter by type |
-| `/nominate` | Surgeon nomination form (4 fields) |
-| `/about`, `/disclaimer` | About Dr. Ferree and Medical Disclaimer (both using Dr. Ferree's wording), see `content/README.md` |
-| `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, Nominations (not indexed) |
+| `/nominate` | Old address of the nomination form, now a permanent redirect to the homepage (`next.config.ts`) |
+| `/about`, `/disclaimer` | About Global Spine Evidence and Medical Disclaimer (both using Dr. Ferree's wording), see `content/README.md` |
+| `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, and the Nominations received before the form was taken off (not indexed) |
 
-The main public information, pocket-card questions and search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.
+The main public information, the Pocket Card, the profile badges and the search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.
 
 ### Setting up the database for the website
 
@@ -237,8 +234,6 @@ INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project URL and the public (anon) key |
 | `NEXT_PUBLIC_SITE_STAGE` | no | Anything except `production` sends `X-Robots-Tag: noindex` on every address. With `production` (set in `.env.production`), only the site's own address (`SITE_HOST`) may be indexed, and `/admin` stays excluded by its own `X-Robots-Tag: noindex` and robots meta tag: every other address, such as the `.vercel.app` ones and previews, still sends `X-Robots-Tag: noindex`. At either stage `robots.txt` blocks only `/api/`, because search engines obey a noindex only on pages they are allowed to fetch. A value set in Vercel takes precedence. |
 | `SITE_HOST` | no | The site's own address for the rule above, default `globalspineevidence.org` |
-| `RESEND_API_KEY`, `NOMINATION_INBOX` | no | When both are set, the website saves each nomination and then tries to email it to the office through Resend. A failed email does not remove the nomination from the admin page, and the admin page's Nominations table says for each one whether its email was sent, failed or is not set up. |
-| `NOMINATION_FROM` | no | Sender, default `Global Spine Evidence <onboarding@resend.dev>`, Resend's test sender, which only delivers to the address the Resend account was opened with. To email any other inbox, set it to an address on a domain verified in Resend. |
 | `GITHUB_ACTIONS_TOKEN`, `GITHUB_REPOSITORY` | no | A fine-grained token with Actions write on the repository turns on the admin "Start yearly update" button (default repository `bretferree/global-spine-evidence`). Without the token, or when GitHub does not confirm the start, the admin page shows a link to the Actions page and two plain steps. |
 
 ### Admin sign-in
@@ -267,10 +262,10 @@ export LOCAL_ADMIN_TEST_USER_ID=00000000-0000-4000-8000-00000000a001
 
 ```bash
 npm run lint && npx tsc --noEmit   # lint and types
-npm test                           # unit tests (vitest): formatting, ZIP, YouTube links, nominations, SQL building
+npm test                           # unit tests (vitest): formatting, ZIP, YouTube links, ratio bounds and badges, SQL building
 npm run test:e2e                   # builds, starts the site on port 3100, runs Playwright
 ```
 
-The Playwright tests run in Chromium at three sizes (phone 390x844, iPad 820x1180, desktop 1280x900) against `next start` with the local PostgreSQL backend. They run axe-core with the tags wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa and best-practice on the public pages, the search states listed in `e2e/a11y.spec.ts`, the sign-in form and the signed-in admin screens; they also cover keyboard-only paths, printing the pocket card to one Letter page, the nomination form and the admin forms. A small local server stands in for YouTube's oEmbed answer and browser requests to any other host are refused, so tests never reach the network. Rows the tests add (their titles and names start with "E2E") are removed when the run ends. A made-up staged run for the admin comparison table is read from `e2e/fixtures/refresh-status-staged.json` when the page address has `?status_fixture=staged`, and only in the local test setup.
+The Playwright tests run in Chromium at three sizes (phone 390x844, iPad 820x1180, desktop 1280x900) against `next start` with the local PostgreSQL backend. They run axe-core with the tags wcag2a, wcag2aa, wcag2aaa, wcag21a, wcag21aa, wcag22aa and best-practice on the public pages, the search states listed in `e2e/a11y.spec.ts`, the sign-in form and the signed-in admin screens; they also cover keyboard-only paths, printing the Pocket Card to one Letter page, the `/nominate` redirect and the admin forms. A small local server stands in for YouTube's oEmbed answer and browser requests to any other host are refused, so tests never reach the network. Rows the tests add (their titles and names start with "E2E") are removed when the run ends. A made-up staged run for the admin comparison table is read from `e2e/fixtures/refresh-status-staged.json` when the page address has `?status_fixture=staged`, and only in the local test setup.
 
 Screen reader checks with NVDA are done by hand on Windows, since they cannot run in a script.

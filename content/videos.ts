@@ -1,6 +1,7 @@
 // Videos page: The 7-Part "Spinal Fusion Myths" Video Series.
 // Header, intro, episode descriptions, YouTube links (Parts 1-2), and release dates (Parts 3-7)
-// are Dr. Ferree's wording (December 16, 2026).
+// are Dr. Ferree's wording (December 16, 2026). Part 7's goal says "unnecessary" spinal fusions,
+// as on the About page (Phase 2, December 17, 2026).
 
 export interface SeriesEpisode {
   partLabel: string;
@@ -75,7 +76,7 @@ export const SERIES_EPISODES: readonly SeriesEpisode[] = [
     episodeNumber: 7,
     title: "How to End Unnecessary Spinal Fusions in America: Recap & Action Plan",
     summary:
-      "Series recap, the national toll of ~398,000 excess U.S. fusions per year (80,000–160,000+ preventable repeat surgeries, $10.2B–$16.3B in direct surgical costs, and $22B–$45B+ total economic burden), the Starfish Story, and our bold 5-year goal to cut U.S. spinal fusions by 50%.",
+      "Series recap, the national toll of ~398,000 excess U.S. fusions per year (80,000–160,000+ preventable repeat surgeries, $10.2B–$16.3B in direct surgical costs, and $22B–$45B+ total economic burden), the Starfish Story, and our bold 5-year goal to cut unnecessary U.S. spinal fusions by 50%.",
     releaseStatus: "Releasing January 16, 2027",
   },
 ];

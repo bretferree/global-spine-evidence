@@ -40,11 +40,11 @@ const PAGES: Array<[string, string]> = [
   ["tab 3 zip code not in the zip table", "/?tab=procedure&zip=00001&radius=50&procedure=acdf"],
   ["tab 3 invalid zip", "/?tab=procedure&zip=&radius=50&procedure=acdf"],
   ["surgeon page", "/surgeon/1548601461"],
+  ["surgeon page, hidden counts in both regions", "/surgeon/1144482746"],
   ["videos", "/videos"],
   ["pocket card", "/pocket-card"],
   ["evidence library", "/evidence"],
   ["evidence library, filtered", "/evidence?type=trial"],
-  ["nominate", "/nominate"],
   ["about", "/about"],
   ["disclaimer", "/disclaimer"],
   ["admin sign-in form", "/admin/login?preview=form"],
@@ -71,16 +71,9 @@ test("axe: phone menu open", async ({ page }, info) => {
     }
     await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(6);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(5);
     await expectNoAxeViolations(page, `phone menu open (${url})`);
   }
-});
-
-test("axe: nomination form showing errors", async ({ page }) => {
-  await open(page, "/nominate");
-  await page.getByRole("button", { name: "Send nomination" }).click();
-  await expect(page.getByTestId("nomination-errors")).toBeVisible();
-  await expectNoAxeViolations(page, "nomination errors");
 });
 
 test("axe: admin with a video being edited and confirm steps", async ({ page }) => {

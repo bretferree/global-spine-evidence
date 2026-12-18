@@ -4,9 +4,9 @@ import * as howToRead from "@/content/how-to-read";
 import * as videos from "@/content/videos";
 import * as pocket from "@/content/pocket-card";
 import * as evidence from "@/content/evidence";
-import * as nominate from "@/content/nominate";
 import * as about from "@/content/about";
 import * as disclaimer from "@/content/disclaimer";
+import * as profile from "@/content/profile";
 import { parseYouTubeId } from "@/lib/youtube";
 
 function strings(value: unknown, out: string[] = []): string[] {
@@ -23,16 +23,21 @@ const houseDrafted = [
   howToRead.HOW_TO_READ_TITLE,
   howToRead.HOW_TO_READ_FOOTNOTE,
   howToRead.HOW_TO_READ_ITEMS.filter((item) => !item.fromClient).map((item) => [item.heading, item.body]),
-  pocket.POCKET_CARD_TITLE,
-  pocket.POCKET_CARD_NOTE,
-  pocket.POCKET_CARD_ITEMS.filter((item) => !item.fromClient).map((item) => item.question),
+  pocket.CHECKLIST_COLUMNS,
   evidence.EVIDENCE_TITLE,
   evidence.EVIDENCE_INTRO,
   evidence.ANNUAL_UPDATE_COMMITMENT_TITLE,
   evidence.CORE_PILLARS_TITLE,
   evidence.KEY_CITATIONS_TITLE,
-  nominate.NOMINATE_REQUIRED_NOTE,
-  about.ABOUT_LINKS_TITLE,
+  profile.BADGES_NOTE,
+  profile.BOUNDS_NOTE,
+  profile.SURGICAL_BALANCE_TITLE,
+  profile.PLAIN_SUMMARY_LABEL,
+  profile.TOP_PROCEDURES_TITLE,
+  profile.TOP_PROCEDURES_NOTE,
+  profile.TOP_PROCEDURES_NONE,
+  ...Object.values(profile.CPT_NAMES),
+  ...Object.values(profile.CPT_GROUP_KINDS),
 ].flatMap((m) => strings(m));
 
 const DASHES = /[–—]/;
@@ -79,21 +84,30 @@ describe("content requirements", () => {
     ]);
     expect(videos.SERIES_EPISODES[6].partLabel).toBe("Part 7 (Series Finale)");
   });
-  it("has five pocket card questions, four Why ask explanations, and the highlighted case log request", () => {
-    expect(pocket.POCKET_CARD_INTRO).toContain("Print this 1-page checklist");
-    expect(pocket.POCKET_CARD_ITEMS).toHaveLength(5);
-    expect(pocket.POCKET_CARD_QUESTIONS).toHaveLength(5);
-    expect(pocket.POCKET_CARD_ITEMS[0].question).toContain("structured non-surgical care");
-    expect(pocket.POCKET_CARD_ITEMS[0].whyAsk).toContain("80% to 95% of patients");
-    expect(pocket.POCKET_CARD_ITEMS[1].question).toContain("standing bending (flexion-extension) X-rays");
-    expect(pocket.POCKET_CARD_ITEMS[1].whyAsk).toContain("2016 Swedish SSEP");
-    expect(pocket.POCKET_CARD_ITEMS[1].whyAsk).toContain("2021 Norwegian NORDSTEN-DS");
-    expect(pocket.POCKET_CARD_ITEMS[2].highlighted).toBe(true);
-    expect(pocket.POCKET_CARD_HIGHLIGHTED_QUESTION).toContain("HIPAA-compliant 2-year hospital recertification case log");
-    expect(pocket.POCKET_CARD_ITEMS[3].question).toContain("fuse only the single unstable level");
-    expect(pocket.POCKET_CARD_ITEMS[3].whyAsk).toContain("rigid lever arm");
-    expect(pocket.POCKET_CARD_ITEMS[4].question).toContain("5- and 10-year repeat surgery rates");
-    expect(pocket.POCKET_CARD_ITEMS[4].whyAsk).toContain("3 to 10+ years after fusion");
+  it("has Dr. Ferree's Shared Decision-Making Pocket Card: five steps, the four-row checklist and the footer line", () => {
+    expect(pocket.POCKET_CARD_TITLE).toBe("Shared Decision-Making Pocket Card");
+    expect(pocket.POCKET_CARD_SUBTITLE).toBe("How to Verify Your Spine Surgery Options Before You Decide");
+    expect(pocket.POCKET_CARD_INTRO).toContain("use these five evidence-based verification steps");
+    expect(pocket.POCKET_CARD_STEPS.map((s) => s.title.slice(0, 7))).toEqual(["Step 1:", "Step 2:", "Step 3:", "Step 4:", "Step 5:"]);
+    expect(pocket.POCKET_CARD_STEPS[0].items.map((i) => i.label)).toEqual(["Action", "Why It Matters", "What to Ask if Their Ratio Is Low"]);
+    for (const step of pocket.POCKET_CARD_STEPS.slice(1)) {
+      expect(step.items.map((i) => i.label)).toEqual(["Question to Ask", "Evidence Benchmark", "Watch Out For"]);
+    }
+    expect(pocket.POCKET_CARD_STEPS[2].items[1].body).toContain("the Swedish Spinal Stenosis Study (SSSS)");
+    expect(pocket.POCKET_CARD_STEPS.filter((s) => s.highlighted).map((s) => s.title)).toEqual([
+      "Step 5: Request De-Identified Outcome & Case Log Transparency",
+    ]);
+    expect(pocket.CHECKLIST_TITLE).toBe("Quick Red-Flag vs. Green-Flag Checklist");
+    expect(pocket.CHECKLIST_ROWS).toHaveLength(4);
+    expect(pocket.CHECKLIST_ROWS[0]).toEqual({
+      evidenceAligned: "Encourages structured non-surgical care first when safe",
+      caution: "Recommends immediate elective fusion without a conservative trial",
+    });
+    expect(pocket.CHECKLIST_ROWS[3].caution).toBe("Pressures you to schedule quickly or discourages second opinions");
+    expect(pocket.POCKET_CARD_FOOTER).toBe(
+      "Educational resource provided by Global Spine Evidence. For informational and shared decision-making purposes only; not medical advice.",
+    );
+    expect(strings(pocket).join(" ")).not.toContain("SSEP");
   });
   it("evidence library has the annual update commitment, 5 core pillars, and all 6 landmark citations and registries", () => {
     expect(evidence.ANNUAL_UPDATE_COMMITMENT_BODY).toContain("updating this Evidence Library annually");
@@ -105,47 +119,64 @@ describe("content requirements", () => {
     expect(evidence.CORE_EVIDENCE_PILLARS[4]).toContain("prevent adjacent segment disease");
     expect(evidence.KEY_CITATIONS).toHaveLength(6);
     expect(evidence.KEY_CITATIONS[0].title).toContain("NORDSTEN-DS — New England Journal of Medicine, 2021");
-    expect(evidence.KEY_CITATIONS[1].title).toContain("SSEP — New England Journal of Medicine, 2016");
+    expect(evidence.KEY_CITATIONS[1].title).toContain("SSSS — New England Journal of Medicine, 2016");
     expect(evidence.KEY_CITATIONS[2].title).toContain("NORDSTEN-DS 5-Year Follow-Up (The BMJ, 2024)");
+    expect(evidence.KEY_CITATIONS[2].citation).toBe(
+      "Kgomotso EL, Hellum C, Fagerland MW, et al. Decompression alone or with fusion for degenerative lumbar spondylolisthesis (Nordsten-DS): five year follow-up of a randomised, multicentre, non-inferiority trial. BMJ. 2024;386:e079771.",
+    );
+    expect(strings(evidence).join(" ")).not.toContain("SSEP");
     expect(evidence.KEY_CITATIONS[3].title).toContain("Swespine");
     expect(evidence.KEY_CITATIONS[4].title).toContain("NORspine");
     expect(evidence.KEY_CITATIONS[5].title).toContain("UK NICE Guidelines");
   });
-  it("nominate page has Dr. Ferree's heading and intro paragraphs", () => {
-    expect(nominate.NOMINATE_TITLE).toBe("Nominate a Motion-Preserving Spine Surgeon");
-    expect(nominate.NOMINATE_INTRO_PARAGRAPHS).toHaveLength(2);
-    expect(nominate.NOMINATE_INTRO_PARAGRAPHS[1]).toContain("Surgeons never pay to be listed on GlobalSpineEvidence.org.");
-  });
-  it("about page has Dr. Ferree's biography, training/philosophy, 5-year goal, and educational links with no phone or referral links", () => {
-    expect(about.ABOUT_TITLE).toBe("About Dr. Bret Ferree, MD");
-    expect(about.ABOUT_BIOGRAPHY).toContain("Cincinnati, Ohio with 40 years of clinical experience");
-    expect(about.ABOUT_BIOGRAPHY).toContain("more than 25,000 patients");
-    expect(about.ABOUT_PHILOSOPHY_TITLE).toBe("Training & Clinical Philosophy");
-    expect(about.ABOUT_PHILOSOPHY_ITEMS.map((i) => i.label)).toEqual([
-      "Fellowship Training",
-      "Patient-First Philosophy",
-      "Our 5-Year National Goal",
+  it("about page is Dr. Ferree's About Global Spine Evidence text, with educational links and no phone or referral links", () => {
+    expect(about.ABOUT_TITLE).toBe("About Global Spine Evidence");
+    expect(about.ABOUT_INTRO).toContain("independent, public-interest educational initiative");
+    expect([about.ABOUT_MISSION_TITLE, about.ABOUT_METHODOLOGY_TITLE, about.ABOUT_ADVISORY_TITLE, about.ABOUT_INDEPENDENCE_TITLE]).toEqual([
+      "Our Mission & 5-Year Goal",
+      "Data & Methodology",
+      "Clinical Advisory & Educational Video Production",
+      "Independence & Editorial Standards",
     ]);
-    expect(about.ABOUT_PHILOSOPHY_ITEMS[2].body).toContain("reduce unnecessary spinal fusions in the United States by 50%");
-    expect(about.ABOUT_LINKS_TITLE).toBe("Educational YouTube Channel & Social Links");
+    expect(about.ABOUT_MISSION_ITEMS[1].body).toContain("Reduce unnecessary U.S. spinal fusions by 50% over the next five years");
+    expect(about.ABOUT_METHODOLOGY_ITEMS.map((i) => i.label)).toEqual([
+      "Public CMS Medicare Claims Data",
+      "Patient Privacy (<11 Suppression)",
+      "Scope & Clinical Context",
+      "International Registry & Trial Benchmarks",
+      "Annual Data Updates",
+    ]);
+    expect(about.ABOUT_INDEPENDENCE_ITEMS.map((i) => i.label)).toEqual([
+      "Zero Commercial Influence",
+      "No Paid Placements or Rankings",
+      "Educational Purpose Only",
+    ]);
     expect(about.ABOUT_YOUTUBE.href).toBe("https://www.YouTube.com/@DrBretFerree");
     expect(about.ABOUT_LINKEDIN.href).toBe("https://www.linkedin.com/in/bret-ferree-8509b5126/");
     const aboutText = strings(about).join(" ");
     expect(aboutText).not.toMatch(/\b\d{3}[-.\s)]?\d{3}[-.\s]\d{4}\b/);
     expect(aboutText).not.toMatch(/tel:|schedule an appointment|clinic referral|book an appointment/i);
   });
+  it("Part 7 states the 5-year goal as cutting unnecessary spinal fusions, as on the About page", () => {
+    expect(videos.SERIES_EPISODES[6].summary).toContain("our bold 5-year goal to cut unnecessary U.S. spinal fusions by 50%");
+  });
+  it("homepage subheadline is Dr. Ferree's Phase 2 wording", () => {
+    expect(site.MISSION).toBe(
+      "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions using peer-reviewed randomized trials, international spine registries, and public CMS Medicare data.",
+    );
+  });
   it("one decompression-focused label, kept in one place", () => {
     expect(site.DECOMP_FOCUSED_LABEL).toBe("Decompression-Focused (Fusions under 11 per code per year, CMS suppressed)");
   });
-  it("lists the six navigation items and five procedures", () => {
+  it("lists the five navigation items (no Nominate a Surgeon) and five procedures", () => {
     expect(site.NAV_ITEMS.map((n) => n.label)).toEqual([
       "Find a Surgeon",
       "Videos",
       "Pocket Card",
       "Evidence Library",
-      "Nominate a Surgeon",
-      "About Dr. Ferree",
+      "About Global Spine Evidence",
     ]);
+    expect(site.NAV_ITEMS.map((n) => n.href)).not.toContain("/nominate");
     expect(site.PROCEDURE_OPTIONS).toHaveLength(5);
     expect(site.RADIUS_OPTIONS).toEqual([10, 25, 50, 100, 300]);
   });

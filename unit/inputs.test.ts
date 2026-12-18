@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { isValidZip5, nextRadius, parsePage, parseProcedure, parseRadius, parseRegion, parseZip5 } from "@/lib/zip";
 import { lookupYouTube, oembedEndpoint, parseYouTubeId } from "@/lib/youtube";
-import { isTooFast, validateNomination } from "@/lib/nomination";
 
 describe("ZIP validation", () => {
   it("accepts exactly five digits", () => {
@@ -99,24 +98,3 @@ describe("YouTube oEmbed lookup with an injected fetcher", () => {
   });
 });
 
-describe("nomination validation", () => {
-  const ok = { yourName: "Pat Smith", yourEmail: "pat@example.com", surgeonName: "Jane Doe, Dayton", message: "She explained every option." };
-  it("accepts a complete form", () => {
-    expect(validateNomination(ok)).toEqual({});
-  });
-  it("flags each missing field", () => {
-    const errors = validateNomination({ yourName: " ", yourEmail: "", surgeonName: "", message: "  " });
-    expect(Object.keys(errors).sort()).toEqual(["message", "surgeonName", "yourEmail", "yourName"]);
-  });
-  it("flags a bad email and long text", () => {
-    expect(validateNomination({ ...ok, yourEmail: "pat@" }).yourEmail).toBeTruthy();
-    expect(validateNomination({ ...ok, yourEmail: "pat example.com" }).yourEmail).toBeTruthy();
-    expect(validateNomination({ ...ok, message: "x".repeat(2001) }).message).toBeTruthy();
-  });
-  it("detects a form submitted too fast", () => {
-    expect(isTooFast(1000, 2000)).toBe(true);
-    expect(isTooFast(1000, 1000 + 5000)).toBe(false);
-    expect(isTooFast(0, 10_000)).toBe(true);
-    expect(isTooFast(Number.NaN, 10_000)).toBe(true);
-  });
-});

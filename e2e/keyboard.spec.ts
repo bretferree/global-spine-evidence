@@ -16,7 +16,7 @@ test("skip link: first Tab stop, Enter jumps to the main content", async ({ page
 });
 
 test("landmarks and one h1 on every page", async ({ page }) => {
-  for (const url of ["/", "/?tab=zip", "/videos", "/pocket-card", "/evidence", "/nominate", "/about", "/disclaimer", "/surgeon/1548601461"]) {
+  for (const url of ["/", "/?tab=zip", "/videos", "/pocket-card", "/evidence", "/about", "/disclaimer", "/surgeon/1548601461"]) {
     await open(page, url);
     await expect(page.locator("header")).toHaveCount(1);
     await expect(page.locator("nav[aria-label='Main']")).toHaveCount(1);
@@ -81,7 +81,7 @@ test("a menu link moves focus to the new page's heading; a first page load does 
     await tabTo(page, menu);
     await page.keyboard.press("Enter");
   }
-  const link = nav.getByRole("link", { name: "About Dr. Ferree" });
+  const link = nav.getByRole("link", { name: "About Global Spine Evidence" });
   await tabTo(page, link);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/about$/);
@@ -95,7 +95,7 @@ test("menu: on a phone the links open and close behind the Menu button; wider sc
   const links = nav.getByRole("link");
   if (info.project.name !== "phone-390") {
     await expect(menu).toBeHidden();
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(5);
     for (const l of await links.all()) await expect(l).toBeVisible();
     return;
   }
@@ -105,7 +105,7 @@ test("menu: on a phone the links open and close behind the Menu button; wider sc
   await tabTo(page, menu);
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
-  await expect(links).toHaveCount(6);
+  await expect(links).toHaveCount(5);
   for (const l of await links.all()) await expect(l).toBeVisible();
   // Escape closes the menu and keeps focus on the button.
   await page.keyboard.press("Tab");
@@ -129,7 +129,7 @@ test("menu: on a phone, choosing the link of the page already showing closes the
   if (info.project.name !== "phone-390") {
     // Wider screens have no Menu button: the links are always shown.
     await expect(menu).toBeHidden();
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(5);
     return;
   }
   await tabTo(page, menu);
@@ -151,7 +151,7 @@ test("menu: with scripts off a phone shows every link and no Menu button", async
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("button", { name: "Menu" })).toBeHidden();
-  await expect(nav.getByRole("link")).toHaveCount(6);
+  await expect(nav.getByRole("link")).toHaveCount(5);
   for (const l of await nav.getByRole("link").all()) await expect(l).toBeVisible();
   await context.close();
 });
@@ -465,6 +465,46 @@ test("surgeon page: Bret Ferree profile with summary and year table; unknown NPI
   expect(bad?.status()).toBe(404);
 });
 
+test("surgeon page: practice pattern badges, plain-English summary, bars and ratio bounds (counts hidden by CMS as 0 to 10 per year)", async ({ page }) => {
+  await open(page, "/surgeon/1548601461");
+  const badges = page.getByTestId("practice-badges");
+  await expect(badges.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "motion_preserving");
+  await expect(badges.getByTestId("lumbar-badge")).toContainText("Motion-Preserving Focus");
+  await expect(badges.getByTestId("lumbar-badge")).toContainText("Ratio ≥ 3.0 : 1");
+  await expect(badges.getByTestId("cervical-badge")).toHaveAttribute("data-badge", "low_volume");
+  await expect(badges).toContainText("They are not a rating of this surgeon.");
+  const lumbar = page.getByTestId("lumbar-section");
+  await expect(lumbar.getByRole("heading", { level: 3, name: "Surgical Balance (2019 to 2024 Medicare Claims)" })).toBeVisible();
+  await expect(page.getByTestId("lumbar-summary")).toContainText("Dr. Ferree performed 194 lumbar decompressions without fusion");
+  await expect(page.getByTestId("lumbar-summary")).toContainText("the decompression-to-fusion ratio is at least 3.2 : 1");
+  await expect(lumbar).toContainText("194 (55, 42, 24, 32, 24, 17)");
+  await expect(lumbar).toContainText("<11 every year (0 to 10 per year)");
+  await expect(page.getByTestId("lumbar-ratio")).toContainText("At least 3.2 : 1");
+  // The bars are drawn for sighted readers; the same numbers are written out as text beside them.
+  expect(await lumbar.locator(".bar-track").evaluateAll((els) => els.every((el) => el.getAttribute("aria-hidden") === "true"))).toBe(true);
+  // Top procedures: each CPT code's published count, under the visual summary.
+  const top = page.getByTestId("lumbar-top-procedures");
+  await expect(top.getByRole("heading", { level: 3, name: "Top Procedures" })).toBeVisible();
+  await expect(top.getByRole("listitem")).toHaveCount(2);
+  await expect(top.getByRole("listitem").nth(0)).toHaveText(
+    "Lumbar laminectomy for spinal stenosis (CPT 63047, decompression without fusion): 160, published in 6 of 6 years",
+  );
+  await expect(top.getByRole("listitem").nth(1)).toContainText("Lumbar microdiscectomy (CPT 63030, decompression without fusion): 34");
+
+  await open(page, "/surgeon/1144482746");
+  await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "fusion_heavy");
+  await expect(page.getByTestId("lumbar-badge")).toContainText("Fusion-Heavy Practice");
+  await expect(page.getByTestId("lumbar-summary")).toContainText("63 to 73 lumbar decompressions without fusion and 130 to 140 lumbar fusions");
+  await expect(page.getByTestId("lumbar-ratio")).toContainText("0.45 : 1 to 0.56 : 1");
+  const years = page.getByTestId("lumbar-section").getByRole("table");
+  await expect(years.getByRole("row", { name: /^2020/ })).toContainText("At most 0.40 : 1");
+  await expect(years.getByRole("row", { name: /^2022/ })).toContainText("At least 1.3 : 1");
+  await expect(page.getByTestId("cervical-top-procedures").getByRole("listitem")).toHaveText([
+    "ACDF (anterior cervical discectomy and fusion) (CPT 22551, fusion): 12, published in 1 of 5 years",
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
 test("indexing: production allows globalspineevidence.org and blocks vercel.app, redirects, and admin", async ({ request }) => {
   const localHome = await request.get("/");
   expect(localHome.headers()["x-robots-tag"]).toContain("noindex");
@@ -561,31 +601,48 @@ test("evidence library shows annual commitment under intro, 5 core pillars with 
   await expect(citations).toHaveCount(6);
   await expect(citations.nth(0)).toContainText("NORDSTEN-DS — New England Journal of Medicine, 2021");
   await expect(citations.nth(0)).toContainText("slip motion on standing flexion-extension bending X-rays");
-  await expect(citations.nth(1)).toContainText("SSEP — New England Journal of Medicine, 2016");
+  await expect(citations.nth(1)).toContainText("SSSS — New England Journal of Medicine, 2016");
   await expect(citations.nth(2)).toContainText("NORDSTEN-DS 5-Year Follow-Up (The BMJ, 2024)");
+  await expect(citations.nth(2)).toContainText("Kgomotso EL, Hellum C, Fagerland MW, et al. Decompression alone or with fusion for degenerative lumbar spondylolisthesis (Nordsten-DS)");
+  await expect(page.locator("main")).not.toContainText("SSEP");
   await expect(citations.nth(3)).toContainText("Swespine");
   await expect(citations.nth(4)).toContainText("NORspine");
   await expect(citations.nth(5)).toContainText("UK NICE Guidelines");
 });
 
-test("about page shows biography, training/philosophy, 5-year goal, and educational YouTube/LinkedIn links with no phone or clinic referral links", async ({ page }) => {
+test("about page is About Global Spine Evidence, with educational YouTube/LinkedIn links and no phone or clinic referral links", async ({ page }) => {
   await open(page, "/about");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("About Dr. Bret Ferree, MD");
-  await expect(page.locator("main")).toContainText("Cincinnati, Ohio with 40 years of clinical experience");
-  const philosophy = page.getByTestId("about-philosophy");
-  await expect(philosophy.getByRole("heading", { name: "Training & Clinical Philosophy" })).toBeVisible();
-  await expect(philosophy).toContainText("Harvard University and Tufts University");
-  await expect(philosophy).toContainText("Our 5-Year National Goal:");
-  await expect(philosophy).toContainText("reduce unnecessary spinal fusions in the United States by 50%");
-
-  const linksSection = page.getByTestId("about-links");
-  await expect(linksSection.getByRole("heading", { name: "Educational YouTube Channel & Social Links" })).toBeVisible();
-  const yt = linksSection.getByRole("link", { name: /www\.YouTube\.com\/@DrBretFerree/ });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("About Global Spine Evidence");
+  await expect(page.locator("main")).toContainText("independent, public-interest educational initiative");
+  for (const name of ["Our Mission & 5-Year Goal", "Data & Methodology", "Clinical Advisory & Educational Video Production", "Independence & Editorial Standards"]) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  }
+  await expect(page.getByTestId("about-mission")).toContainText("Reduce unnecessary U.S. spinal fusions by 50% over the next five years");
+  await expect(page.getByTestId("about-methodology")).toContainText("Patient Privacy (<11 Suppression):");
+  await expect(page.getByTestId("about-advisory")).toContainText("Senior Clinical Advisor and Lead Video Educator");
+  const yt = page.getByTestId("about-youtube").getByRole("link", { name: /@DrBretFerree/ });
   await expect(yt).toHaveAttribute("href", "https://www.YouTube.com/@DrBretFerree");
   await expect(yt).toHaveAttribute("target", "_blank");
-  const li = linksSection.getByRole("link", { name: /linkedin\.com\/in\/bret-ferree-8509b5126/ });
+  const li = page.getByTestId("about-linkedin").getByRole("link", { name: /linkedin\.com\/in\/bret-ferree-8509b5126/ });
   await expect(li).toHaveAttribute("href", "https://www.linkedin.com/in/bret-ferree-8509b5126/");
   await expect(li).toHaveAttribute("target", "_blank");
+  await expect(page.getByTestId("about-independence")).toContainText("endorsements of any individual surgeon or institution.");
   await expect(page.locator("main a[href^='tel:']")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("navigation has no Nominate a Surgeon link, and /nominate opens the homepage", async ({ page, request }) => {
+  await open(page, "/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Nominate a Surgeon", includeHidden: true })).toHaveCount(0);
+  await expect(nav.locator("a[href='/nominate']")).toHaveCount(0);
+  const res = await request.get("/nominate", { maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers()["location"]).toBe("/");
+  await page.goto("/nominate");
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make an informed choice before spine surgery");
+  await expect(page.locator("main")).toContainText(
+    "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions",
+  );
 });
