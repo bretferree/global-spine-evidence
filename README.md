@@ -209,7 +209,7 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 | Address | What it is |
 |---|---|
 | `/` | Mission paragraph and three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. |
-| `/surgeon/[npi]` | Profile: practice pattern badges for Lumbar and Cervical at the top, then for each region a plain-English summary, side-by-side bars with the 2019 to 2024 bounds and the ratio (`lib/bounds.ts`), the Multi-Year Combined Summary counts and the Year-by-Year table |
+| `/surgeon/[npi]` | Profile: practice pattern badges for Lumbar and Cervical at the top, then for each region a plain-English summary, side-by-side bars with the 2019 to 2024 bounds and the ratio (`lib/bounds.ts`), the Top Procedures list (up to five CPT codes with their published counts), the Multi-Year Combined Summary counts and the Year-by-Year table |
 | `/videos` | "Spinal Fusion Myths" video library |
 | `/pocket-card` | Shared Decision-Making Pocket Card: five steps and the Red-Flag vs. Green-Flag checklist, in large text on screen, printing on one US Letter page |
 | `/evidence` | Global Evidence Library, filter by type |

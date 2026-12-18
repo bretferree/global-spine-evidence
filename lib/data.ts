@@ -110,25 +110,3 @@ export async function listEvidence(): Promise<EvidenceRow[]> {
   return (await rpc<EvidenceRow[] | null>("list_evidence_items")) ?? [];
 }
 
-/** Records whether the office email for a nomination went out. Never throws. */
-export async function recordNominationEmail(id: string, status: "sent" | "failed" | "not_set_up"): Promise<void> {
-  try {
-    await rpc("record_nomination_email", { p_id: id, p_status: status });
-  } catch {
-    /* the nomination is saved either way; the admin page then shows its email as not confirmed */
-  }
-}
-
-export async function submitNomination(args: {
-  yourName: string;
-  yourEmail: string;
-  surgeonName: string;
-  message: string;
-}): Promise<string> {
-  return await rpc<string>("submit_nomination", {
-    p_your_name: args.yourName,
-    p_your_email: args.yourEmail,
-    p_surgeon_name: args.surgeonName,
-    p_message: args.message,
-  });
-}

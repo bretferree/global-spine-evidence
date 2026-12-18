@@ -228,8 +228,10 @@ function TopProcedures({ region, profile, bounds }: { region: Region; profile: S
           {list.map((p) => (
             <li key={p.code}>
               <span className="top-procedure-name">{CPT_NAMES[p.code] ?? `CPT ${p.code}`}</span>{" "}
-              (CPT {p.code}, {CPT_GROUP_KINDS[p.group] ?? "spine procedure"}): <strong>{p.total}</strong>
-              {bounds.years.length > 0 ? `, published in ${p.years.length} of ${bounds.years.length} years` : ""}
+              (CPT {p.code}, {CPT_GROUP_KINDS[p.group] ?? "spine procedure"}): <strong>{p.total.toLocaleString("en-US")}</strong>
+              {bounds.years.length > 0
+                ? `, published in ${p.years.length} of ${bounds.years.length} ${bounds.years.length === 1 ? "year" : "years"}`
+                : ""}
             </li>
           ))}
         </ol>

@@ -87,21 +87,46 @@ export interface RatioDisplay {
 const THRESHOLDS = [3, 2, 1.5];
 
 /**
- * A ratio value with the given number of decimals (one for an exact ratio or a floor, two for a
- * ceiling or a range, as the specification writes them). More decimals are used when rounding
- * would make the value look as if it crossed a badge threshold (2.97 is "2.97", not "3.0") or
- * would show a ratio above zero as zero.
+ * How a shown value is rounded: to the nearest for an exact ratio, down for a lower end (a floor
+ * never shows higher than it is) and up for an upper end (a ceiling never shows lower than it is).
  */
-export function formatRatioValue(value: number, minDigits: 1 | 2): string {
+export type Rounding = "nearest" | "down" | "up";
+
+function roundTo(value: number, digits: number, rounding: Rounding): number {
+  if (rounding === "nearest") return Number(value.toFixed(digits));
+  const scale = 10 ** digits;
+  // The small allowance keeps a value such as 0.29 (stored as 0.28999...) from being cut to 0.28.
+  return rounding === "down"
+    ? Math.floor(value * scale + 1e-9) / scale
+    : Math.ceil(value * scale - 1e-9) / scale;
+}
+
+/**
+ * A ratio value with the given number of decimals (one for an exact ratio or a fully published
+ * floor, two for a ceiling, a range or a floor with hidden decompression years, as the
+ * specification writes them). More decimals are used when rounding would make the value look as
+ * if it crossed a badge threshold (2.97 is "2.97", not "3.0") or would show a ratio above zero as zero.
+ */
+export function formatRatioValue(value: number, minDigits: 1 | 2, rounding: Rounding = "nearest"): string {
   let digits: number = minDigits;
+  let shown = roundTo(value, digits, rounding);
   while (digits < 4) {
-    const shown = Number(value.toFixed(digits));
     const crosses = THRESHOLDS.some((t) => (value < t && shown >= t) || (value > t && shown <= t));
     const hidesValue = value > 0 && shown === 0;
     if (!crosses && !hidesValue) break;
     digits += 1;
+    shown = roundTo(value, digits, rounding);
   }
-  return value.toFixed(digits);
+  return shown.toFixed(digits);
+}
+
+/**
+ * The floor D_min / F_max as shown when fusions were <11 every year: one decimal when every
+ * decompression count was published, two when some decompression years were hidden too
+ * ("At least X.XX : 1 if F_min == 0" under mixed years). Rounded down.
+ */
+export function floorText(b: Bounds): string {
+  return formatRatioValue(b.dMin / b.fMax, b.dMin === b.dMax ? 1 : 2, "down");
 }
 
 /** The specification's ratio display rules, applied to one set of bounds (several years or one). */
@@ -117,11 +142,11 @@ export function ratioDisplay(b: Bounds): RatioDisplay {
   }
   if (fMin === 0) {
     const r = dMin / fMax;
-    return { kind: "at_least", low: r, high: null, text: `At least ${formatRatioValue(r, 1)} : 1` };
+    return { kind: "at_least", low: r, high: null, text: `At least ${floorText(b)} : 1` };
   }
   if (dMin === 0) {
     const r = dMax / fMin;
-    return { kind: "at_most", low: null, high: r, text: `At most ${formatRatioValue(r, 2)} : 1` };
+    return { kind: "at_most", low: null, high: r, text: `At most ${formatRatioValue(r, 2, "up")} : 1` };
   }
   const low = dMin / fMax;
   const high = dMax / fMin;
@@ -129,14 +154,13 @@ export function ratioDisplay(b: Bounds): RatioDisplay {
     kind: "range",
     low,
     high,
-    text: `${formatRatioValue(low, 2)} : 1 to ${formatRatioValue(high, 2)} : 1`,
+    text: `${formatRatioValue(low, 2, "down")} : 1 to ${formatRatioValue(high, 2, "up")} : 1`,
   };
 }
 
-/** One year's ratio for the year-by-year table, by the same rules. */
+/** One year's ratio for the year-by-year table, by the same rules and in the same words. */
 export function yearRatioText(row: YearCounts): string {
-  const d = ratioDisplay(computeBounds([row]));
-  return d.kind === "not_calculated" ? "Not calculated" : d.text;
+  return ratioDisplay(computeBounds([row])).text;
 }
 
 // ---------------------------------------------------------------- badges
@@ -156,13 +180,15 @@ export function practiceBadge(b: Bounds): Badge {
     return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_ratio };
   }
   if (floor !== null && dMin >= 60 && fMin === 0 && floor >= 2.0) {
-    return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_floor(formatRatioValue(floor, 1)) };
+    return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_floor(floorText(b)) };
   }
   if (floor !== null && floor >= 1.5) {
     return { kind: "balanced", sublabel: exact ? BADGE_SUBLABELS.balanced_ratio : BADGE_SUBLABELS.balanced_ratio_bounded };
   }
+  // The specification's second Balanced rule is applied as its formula reads (D_min >= 30 and
+  // F_min == 0); its note "floor 1.0 : 1 to 1.9 : 1" is not an extra condition.
   if (floor !== null && dMin >= 30 && fMin === 0) {
-    return { kind: "balanced", sublabel: BADGE_SUBLABELS.balanced_floor(formatRatioValue(floor, 1)) };
+    return { kind: "balanced", sublabel: BADGE_SUBLABELS.balanced_floor(floorText(b)) };
   }
   if (fMin > 0 && dMax / fMin < 1.5) return { kind: "fusion_heavy", sublabel: BADGE_SUBLABELS.fusion_heavy };
   return { kind: "unclassified", sublabel: BADGE_SUBLABELS.unclassified };
@@ -181,15 +207,15 @@ export const SLIVER = 5;
 
 /**
  * Side-by-side bars: the larger count is 100% wide, the smaller one in proportion, and a count
- * hidden in every year is a 5% sliver. A count hidden in only some years is drawn at the middle
- * of its range.
+ * hidden in every year is a 5% sliver. The lengths are the published counts (the minimums), so a
+ * hidden year never makes one bar look longer than the published numbers show.
  */
 export function barWidths(b: Bounds): BarWidths {
-  const d = b.dMin === 0 ? null : (b.dMin + b.dMax) / 2;
-  const f = b.fMin === 0 ? null : (b.fMin + b.fMax) / 2;
-  if (d === null && f === null) return { decomp: SLIVER, fusion: SLIVER };
-  if (d === null) return { decomp: SLIVER, fusion: 100 };
-  if (f === null) return { decomp: 100, fusion: SLIVER };
+  const d = b.dMin;
+  const f = b.fMin;
+  if (d === 0 && f === 0) return { decomp: SLIVER, fusion: SLIVER };
+  if (d === 0) return { decomp: SLIVER, fusion: 100 };
+  if (f === 0) return { decomp: 100, fusion: SLIVER };
   const max = Math.max(d, f);
   const pct = (v: number) => Math.max(SLIVER, Math.round((v / max) * 100));
   return { decomp: pct(d), fusion: pct(f) };
@@ -202,28 +228,42 @@ export function totalText(min: number, max: number): string {
   return min === max ? count(min) : `${count(min)} to ${count(max)}`;
 }
 
-/** The text beside a bar: "194 (55, 42, 24, 32, 24, 17)" or "<11 every year (0 to 10 per year)". */
+/** True when the active years follow each other with no gap (2019 to 2024, not 2019 to 2021 and 2024). */
+export function yearsContiguous(b: Bounds): boolean {
+  if (b.years.length === 0) return true;
+  return b.years[b.years.length - 1] - b.years[0] + 1 === b.years.length;
+}
+
+/**
+ * The text beside a bar: "194 (55, 42, 24, 32, 24, 17)" or "<11 every year (0 to 10 per year)".
+ * When the active years have a gap, each yearly count is given with its year.
+ */
 export function barText(b: Bounds, which: "decomp" | "fusion"): string {
   const min = which === "decomp" ? b.dMin : b.fMin;
   const max = which === "decomp" ? b.dMax : b.fMax;
   if (b.years.length === 0) return "No Medicare years";
+  const contiguous = yearsContiguous(b);
   if (min === 0) {
-    return b.years.length === 1 ? "<11 (0 to 10)" : "<11 every year (0 to 10 per year)";
+    if (b.years.length === 1) return "<11 (0 to 10)";
+    return contiguous ? "<11 every year (0 to 10 per year)" : `<11 in each of the ${b.years.length} years (0 to 10 per year)`;
   }
   const perYear = b.rows.map((r) => {
     const v = which === "decomp" ? r.decomp : r.fusion;
-    return known(v) ? count(v) : "<11";
+    const shown = known(v) ? count(v) : "<11";
+    return contiguous ? shown : `${r.year}: ${shown}`;
   });
   return `${totalText(min, max)} (${perYear.join(", ")})`;
 }
 
 // ---------------------------------------------------------------- plain-English summary
 
+/** The active years: "2019 to 2024", or "2019 to 2021 and 2024" when there is a gap. */
 export function yearSpan(b: Bounds): string {
   if (b.years.length === 0) return "";
   const first = b.years[0];
   const last = b.years[b.years.length - 1];
-  return first === last ? String(first) : `${first} to ${last}`;
+  if (first === last) return String(first);
+  return yearsContiguous(b) ? `${first} to ${last}` : formatYears(b.years);
 }
 
 /** "Dr. Ferree" from the surgeon's last name, or "this surgeon" when there is none (it is used mid-sentence). */
@@ -242,14 +282,31 @@ function hiddenClause(b: Bounds): string {
   return ` (${parts.join(", and ")}, ${hiddenYears === 1 ? "counted as 0 to 10 that year" : "each counted as 0 to 10 for that year"})`;
 }
 
-/** ", meaning about 2 fusions for every decompression without fusion" when fusions clearly outnumber. */
+/**
+ * ", meaning about 2 fusions for every decompression without fusion" when fusions clearly
+ * outnumber. A range gives both ends ("about 2 to 5") unless they round to the same number; when
+ * decompressions were hidden every year (they could be 0), only the lowest number is given
+ * ("at least 2").
+ */
 function fusionsPerDecompClause(display: RatioDisplay): string {
-  const high = display.high;
-  if (high === null || high >= 0.67) return "";
-  const mid = display.low !== null ? (display.low + high) / 2 : high;
-  if (mid <= 0) return "";
-  const n = Math.round(1 / mid);
-  return n >= 2 ? `, meaning about ${n} fusions for every decompression without fusion` : "";
+  const { kind, low, high } = display;
+  if (high === null || high <= 0 || high >= 0.67) return "";
+  const tail = "fusions for every decompression without fusion";
+  if (kind === "at_most") {
+    const n = Math.floor(1 / high + 1e-9);
+    return n >= 2 ? `, meaning at least ${n} ${tail}` : "";
+  }
+  if (kind === "exact") {
+    const n = Math.round(1 / high);
+    return n >= 2 ? `, meaning about ${n} ${tail}` : "";
+  }
+  if (kind === "range" && low !== null && low > 0) {
+    const fewest = Math.round(1 / high);
+    const most = Math.round(1 / low);
+    if (fewest < 2) return "";
+    return fewest === most ? `, meaning about ${fewest} ${tail}` : `, meaning about ${fewest} to ${most} ${tail}`;
+  }
+  return "";
 }
 
 /**
@@ -260,7 +317,8 @@ export function plainSummary(b: Bounds, region: Region, who: string): string {
   if (b.years.length === 0) return `CMS published no Original Medicare spine counts for ${who}.`;
   const span = yearSpan(b);
   const area = region === "lumbar" ? "lumbar" : "cervical";
-  const every = b.years.length === 1 ? "that year" : "every year";
+  const every =
+    b.years.length === 1 ? "that year" : yearsContiguous(b) ? "every year" : `each of those ${b.years.length} years`;
   const display = ratioDisplay(b);
   const ratio = display.text.replace(/^At (least|most) /, "");
   const benchmark =

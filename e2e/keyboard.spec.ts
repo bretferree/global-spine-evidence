@@ -487,15 +487,15 @@ test("surgeon page: practice pattern badges, plain-English summary, bars and rat
   await expect(top.getByRole("heading", { level: 3, name: "Top Procedures" })).toBeVisible();
   await expect(top.getByRole("listitem")).toHaveCount(2);
   await expect(top.getByRole("listitem").nth(0)).toHaveText(
-    "Lumbar laminectomy for spinal stenosis (CPT 63047, decompression without fusion): 160, published in 6 of 6 years",
+    "Lumbar laminectomy with facetectomy and foraminotomy (CPT 63047, decompression without fusion): 160, published in 6 of 6 years",
   );
-  await expect(top.getByRole("listitem").nth(1)).toContainText("Lumbar microdiscectomy (CPT 63030, decompression without fusion): 34");
+  await expect(top.getByRole("listitem").nth(1)).toContainText("Lumbar laminotomy or microdiscectomy (CPT 63030, decompression without fusion): 34");
 
   await open(page, "/surgeon/1144482746");
   await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "fusion_heavy");
   await expect(page.getByTestId("lumbar-badge")).toContainText("Fusion-Heavy Practice");
   await expect(page.getByTestId("lumbar-summary")).toContainText("63 to 73 lumbar decompressions without fusion and 130 to 140 lumbar fusions");
-  await expect(page.getByTestId("lumbar-ratio")).toContainText("0.45 : 1 to 0.56 : 1");
+  await expect(page.getByTestId("lumbar-ratio")).toContainText("0.45 : 1 to 0.57 : 1");
   const years = page.getByTestId("lumbar-section").getByRole("table");
   await expect(years.getByRole("row", { name: /^2020/ })).toContainText("At most 0.40 : 1");
   await expect(years.getByRole("row", { name: /^2022/ })).toContainText("At least 1.3 : 1");

@@ -35,6 +35,14 @@ test("pocket card shows the five steps and the checklist in large text on screen
   expect(sizes.body).toBeGreaterThanOrEqual(18);
   expect(sizes.cell).toBeGreaterThanOrEqual(18);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  // The checklist stays inside the card's frame at every size, not only inside the screen.
+  const edges = await page.evaluate(() => {
+    const card = document.querySelector(".pocket-card")!.getBoundingClientRect();
+    const border = parseFloat(getComputedStyle(document.querySelector(".pocket-card")!).borderRightWidth);
+    const table = document.querySelector(".checklist-table")!.getBoundingClientRect();
+    return { cardInnerRight: card.right - border, tableRight: table.right };
+  });
+  expect(edges.tableRight).toBeLessThanOrEqual(edges.cardInnerRight + 0.5);
 });
 
 test("pocket card prints to exactly one US Letter page, black on white", async ({ page }) => {

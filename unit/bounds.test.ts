@@ -65,8 +65,12 @@ describe("ratio display rules", () => {
     expect(ratioDisplay(b).text).toBe("At most 0.32 : 1");
   });
   it("mixed years: X.XX : 1 to Y.YY : 1 (D_min / F_max to D_max / F_min)", () => {
-    expect(ratioDisplay(computeBounds(dinapoliAsWritten)).text).toBe("0.33 : 1 to 0.38 : 1");
-    expect(ratioDisplay(computeBounds(dinapoliLive)).text).toBe("0.45 : 1 to 0.56 : 1");
+    // His card shows 0.33 : 1 to 0.38 : 1; the lower end 63 / 193 = 0.326 is rounded down, so it shows as 0.32.
+    expect(ratioDisplay(computeBounds(dinapoliAsWritten)).text).toBe("0.32 : 1 to 0.38 : 1");
+    expect(ratioDisplay(computeBounds(dinapoliLive)).text).toBe("0.45 : 1 to 0.57 : 1");
+  });
+  it("mixed years with fusions <11 every year: At least X.XX : 1 (two decimals when decompressions were hidden too)", () => {
+    expect(ratioDisplay(computeBounds(rows(2019, [13, H, H], [H, H, H]))).text).toBe("At least 0.43 : 1");
   });
   it("both <11 every year: Not calculated", () => {
     expect(ratioDisplay(computeBounds(rows(2019, [H, H], [H, H]))).text).toBe("Not calculated (<11 in both categories)");
@@ -78,11 +82,22 @@ describe("ratio display rules", () => {
     expect(formatRatioValue(0.004, 2)).toBe("0.004");
     expect(formatRatioValue(3.2333, 1)).toBe("3.2");
   });
+  it("rounds a lower end down and an upper end up, so a bound never shows past its value", () => {
+    expect(formatRatioValue(112 / 60, 1, "down")).toBe("1.8");
+    expect(formatRatioValue(73 / 130, 2, "up")).toBe("0.57");
+    expect(formatRatioValue(63 / 140, 2, "down")).toBe("0.45");
+    expect(formatRatioValue(178 / 60, 1, "down")).toBe("2.9");
+    expect(formatRatioValue(1.4999, 2, "up")).toBe("1.4999");
+    expect(formatRatioValue(0.29, 2, "down")).toBe("0.29");
+    expect(ratioDisplay(computeBounds(rows(2019, [56, 56], [H, H]))).text).toBe("At least 5.6 : 1");
+    // 112 decompressions over six years, fusions <11 every year: 112 / 60 = 1.87 shows as "At least 1.8", not 1.9.
+    expect(ratioDisplay(computeBounds(rows(2019, [20, 20, 20, 20, 20, 12], [H, H, H, H, H, H]))).text).toBe("At least 1.8 : 1");
+  });
   it("gives one year's ratio for the yearly table by the same rules", () => {
     expect(yearRatioText({ year: 2019, decomp: 55, fusion: null })).toBe("At least 5.5 : 1");
     expect(yearRatioText({ year: 2020, decomp: null, fusion: 25 })).toBe("At most 0.40 : 1");
     expect(yearRatioText({ year: 2021, decomp: 15, fusion: 29 })).toBe("0.5 : 1");
-    expect(yearRatioText({ year: 2022, decomp: null, fusion: null })).toBe("Not calculated");
+    expect(yearRatioText({ year: 2022, decomp: null, fusion: null })).toBe("Not calculated (<11 in both categories)");
   });
 });
 
@@ -106,7 +121,7 @@ describe("practice pattern badges, top to bottom", () => {
     });
     expect(practiceBadge(computeBounds(rows(2019, [35, H, H, H, H, H], [H, H, H, H, H, H])))).toEqual({
       kind: "balanced",
-      sublabel: "Fusions <11 every year; at least 0.6 : 1 floor",
+      sublabel: "Fusions <11 every year; at least 0.58 : 1 floor",
     });
   });
   it("fusion-heavy when even the highest possible ratio is under 1.5, including <11 decompressions with 15 or more fusions", () => {
@@ -125,10 +140,20 @@ describe("bars and their text", () => {
     expect(barWidths(computeBounds(rows(2023, [20, 10], [40, 40])))).toEqual({ decomp: 38, fusion: 100 });
     expect(barWidths(computeBounds(rows(2019, [H], [H])))).toEqual({ decomp: 5, fusion: 5 });
   });
+  it("draws the bars from the published counts, never from the middle of a range", () => {
+    // 75 published decompressions and 72 published fusions: the decompression bar stays the longer one.
+    expect(barWidths(computeBounds(rows(2019, [40, 35, H], [H, 36, 36])))).toEqual({ decomp: 100, fusion: 96 });
+  });
   it("lists the yearly counts, oldest first", () => {
     expect(barText(computeBounds(ferree), "decomp")).toBe("194 (55, 42, 24, 32, 24, 17)");
     expect(barText(computeBounds(ferree), "fusion")).toBe("<11 every year (0 to 10 per year)");
     expect(barText(computeBounds(dinapoliLive), "decomp")).toBe("63 to 73 (<11, 15, 13, 20, 15)");
+  });
+  it("names the year of each count when the active years have a gap", () => {
+    const gap: YearCounts[] = [2019, 2020, 2021, 2024].map((year) => ({ year, decomp: 25, fusion: null }));
+    const b = computeBounds(gap);
+    expect(barText(b, "decomp")).toBe("100 (2019: 25, 2020: 25, 2021: 25, 2024: 25)");
+    expect(barText(b, "fusion")).toBe("<11 in each of the 4 years (0 to 10 per year)");
   });
 });
 
@@ -140,7 +165,23 @@ describe("plain-English summary", () => {
   });
   it("gives the range and the hidden years for a mixed record", () => {
     expect(plainSummary(computeBounds(dinapoliLive), "lumbar", surgeonRef("Dinapoli"))).toBe(
-      "In Original Medicare (2020 to 2024), Dr. Dinapoli performed 63 to 73 lumbar decompressions without fusion and 130 to 140 lumbar fusions (decompressions were fewer than 11 in 2020, and fusions were fewer than 11 in 2022, each counted as 0 to 10 for that year). That puts the decompression-to-fusion ratio between 0.45 : 1 and 0.56 : 1, meaning about 2 fusions for every decompression without fusion.",
+      "In Original Medicare (2020 to 2024), Dr. Dinapoli performed 63 to 73 lumbar decompressions without fusion and 130 to 140 lumbar fusions (decompressions were fewer than 11 in 2020, and fusions were fewer than 11 in 2022, each counted as 0 to 10 for that year). That puts the decompression-to-fusion ratio between 0.45 : 1 and 0.57 : 1, meaning about 2 fusions for every decompression without fusion.",
+    );
+  });
+  it("gives the active years and their number when they have a gap", () => {
+    const gap: YearCounts[] = [2019, 2020, 2021, 2024].map((year) => ({ year, decomp: 25, fusion: null }));
+    expect(plainSummary(computeBounds(gap), "lumbar", "Dr. Test")).toBe(
+      "In Original Medicare (2019 to 2021 and 2024), Dr. Test performed 100 lumbar decompressions without fusion and fewer than 11 lumbar fusions in each of those 4 years (hidden by CMS to protect patient privacy). Even assuming 10 fusions in each of those 4 years (40 in total), the decompression-to-fusion ratio is at least 2.5 : 1, and likely higher.",
+    );
+  });
+  it("gives only the lowest number of fusions per decompression when decompressions could be 0", () => {
+    expect(plainSummary(computeBounds(rows(2022, [H, H, H], [25, 30, 40])), "lumbar", "Dr. Test")).toBe(
+      "In Original Medicare (2022 to 2024), Dr. Test performed 95 lumbar fusions and fewer than 11 lumbar decompressions without fusion in every year (hidden by CMS to protect patient privacy). Even assuming 10 decompressions in every year (30 in total), the decompression-to-fusion ratio is at most 0.32 : 1, meaning at least 3 fusions for every decompression without fusion.",
+    );
+  });
+  it("gives both ends of a wide range of fusions per decompression", () => {
+    expect(plainSummary(computeBounds(rows(2023, [20, H], [50, H])), "lumbar", "Dr. Test")).toContain(
+      "meaning about 2 to 3 fusions for every decompression without fusion.",
     );
   });
   it("says when no ratio can be calculated, and never names a gender", () => {
