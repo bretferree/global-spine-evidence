@@ -319,6 +319,7 @@ function RegionSection({
           fusion_years_reported: sum.fusion_years_reported,
           decomp_years: decompYears,
           fusion_years: fusionYears,
+          compared: "the percentage above",
         })}
       </p>
 

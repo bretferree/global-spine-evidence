@@ -110,6 +110,12 @@ export interface CoverageInput {
   /** The years CMS published each count in. When given, the note lists them. */
   decomp_years?: readonly number[] | null;
   fusion_years?: readonly number[] | null;
+  /**
+   * What the sentence for counts with no shared year names. Beside a ratio (the
+   * search cards) it is "this ratio", the default; the profile summary shows no
+   * ratio, so it passes "the percentage above".
+   */
+  compared?: string | null;
 }
 
 export const PRIVACY_SENTENCE = "CMS leaves out a procedure code for a year when fewer than 11 patients had it, to protect their privacy.";
@@ -150,7 +156,8 @@ export function coverageNote(input: CoverageInput): string {
     const d = dy.length > 0 ? formatYears(dy) : "none published";
     const f = fy.length > 0 ? formatYears(fy) : "none published";
     const shared = dy.some((y) => fy.includes(y));
-    const apart = dy.length > 0 && fy.length > 0 && !shared ? " No year has both counts, so this ratio compares different years." : "";
+    const compared = input.compared ?? "this ratio";
+    const apart = dy.length > 0 && fy.length > 0 && !shared ? ` No year has both counts, so ${compared} compares different years.` : "";
     return `Years included: decompressions ${d}; fusions ${f}.${apart} ${PRIVACY_SENTENCE}`;
   }
   const { years_min: min, years_max: max, decomp_years_reported: d, fusion_years_reported: f } = input;

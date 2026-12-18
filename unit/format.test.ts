@@ -145,6 +145,10 @@ describe("coverageNote", () => {
     expect(coverageNote({ decomp_years: [2019, 2020, 2023], fusion_years: [2024] })).toBe(
       "Years included: decompressions 2019, 2020 and 2023; fusions 2024. No year has both counts, so this ratio compares different years. CMS leaves out a procedure code for a year when fewer than 11 patients had it, to protect their privacy.",
     );
+    // The profile summary shows no ratio, so it names the percentage instead.
+    expect(
+      coverageNote({ decomp_years: [2019, 2020, 2023], fusion_years: [2024], compared: "the percentage above" }),
+    ).toContain("No year has both counts, so the percentage above compares different years.");
   });
   it("says when a count was never published", () => {
     expect(coverageNote({ decomp_years: [2019, 2020, 2021, 2022, 2023, 2024], fusion_years: [] })).toContain(
