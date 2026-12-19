@@ -1,6 +1,14 @@
 import "server-only";
 import { Pool, types } from "pg";
-import { buildRpcCall, buildSessionStatements, shapeResult, type Args, type SessionContext } from "./localpg-sql";
+import type { SurgeonYearlyMetricsRow } from "@/lib/types";
+import {
+  buildRpcCall,
+  buildSessionStatements,
+  buildYearlyMetricsQuery,
+  shapeResult,
+  type Args,
+  type SessionContext,
+} from "./localpg-sql";
 
 let pool: Pool | null = null;
 
@@ -40,6 +48,29 @@ export async function localRpc(name: string, args: Args, ctx: SessionContext): P
       result.fields.map((f) => f.name),
       result.rows,
     );
+  } catch (e) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* connection already broken */
+    }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+export async function localYearlyMetrics(npis: readonly string[]): Promise<SurgeonYearlyMetricsRow[]> {
+  if (npis.length === 0) return [];
+  const query = buildYearlyMetricsQuery(npis);
+  const session = buildSessionStatements({});
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    for (const s of session) await client.query(s.text, s.values);
+    const result = await client.query<SurgeonYearlyMetricsRow>(query.text, query.values);
+    await client.query("COMMIT");
+    return result.rows;
   } catch (e) {
     try {
       await client.query("ROLLBACK");

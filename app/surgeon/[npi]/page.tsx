@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HowToRead } from "@/components/HowToRead";
+import { PracticeBadge } from "@/components/PracticeBadge";
 import { PrintButton } from "@/components/PrintButton";
 import { CONTACT_CAVEAT, SUPPRESSED_EXPLANATION } from "@/content/site";
 import {
-  BADGE_COLOURS,
-  BADGE_TITLES,
   BADGES_NOTE,
   BAR_DECOMP_LABEL,
   BAR_FUSION_LABEL,
@@ -14,6 +13,7 @@ import {
   CPT_NAMES,
   PLAIN_SUMMARY_LABEL,
   RATIO_LABEL,
+  REGION_TITLES,
   SURGICAL_BALANCE_TITLE,
   TOP_PROCEDURES_NONE,
   TOP_PROCEDURES_NOTE,
@@ -24,7 +24,6 @@ import {
   barWidths,
   computeBounds,
   plainSummary,
-  practiceBadge,
   ratioDisplay,
   ratioQualifier,
   regionYearCounts,
@@ -114,7 +113,7 @@ export default async function SurgeonPage({ params }: { params: Params }) {
         </h2>
         <ul className="badge-list">
           {(["lumbar", "cervical"] as const).map((region) => (
-            <PracticeBadge key={region} region={region} bounds={bounds[region]} />
+            <PracticeBadge key={region} region={region} bounds={bounds[region]} as="li" />
           ))}
         </ul>
         <p className="hint">{BADGES_NOTE}</p>
@@ -149,24 +148,6 @@ export default async function SurgeonPage({ params }: { params: Params }) {
 
       <HowToRead />
     </article>
-  );
-}
-
-const REGION_TITLES: Record<Region, string> = { lumbar: "Lumbar (low back)", cervical: "Cervical (neck)" };
-
-/** One region's practice pattern badge: the colour dot, the badge name and its sub-label. */
-function PracticeBadge({ region, bounds }: { region: Region; bounds: Bounds }) {
-  const badge = practiceBadge(bounds);
-  return (
-    <li className={`badge badge-${badge.kind}`} data-testid={`${region}-badge`} data-badge={badge.kind}>
-      <span className="badge-region">{REGION_TITLES[region]}</span>
-      <span className="badge-title">
-        <span className="badge-dot" aria-hidden="true" />
-        <span className="sr-only">{BADGE_COLOURS[badge.kind]} badge: </span>
-        {BADGE_TITLES[badge.kind]}
-      </span>
-      <span className="badge-sub">{badge.sublabel}</span>
-    </li>
   );
 }
 

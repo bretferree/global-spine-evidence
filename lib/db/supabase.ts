@@ -2,6 +2,9 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { SurgeonYearlyMetricsRow } from "@/lib/types";
+import { collectAllYearlyMetricPages } from "@/lib/search-fetch";
+import { normalizeNpis } from "./localpg-sql";
 
 export class RpcError extends Error {
   code?: string;
@@ -49,4 +52,41 @@ export async function supabaseRpc(name: string, args: Record<string, unknown> | 
   const { data, error } = await client.rpc(name, args ?? {});
   if (error) throw new RpcError(error.message, error.code);
   return data;
+}
+
+const YEARLY_NPI_CHUNK = 50;
+const YEARLY_PAGE_SIZE = 1000;
+
+/**
+ * Read-only fetch of public.surgeon_yearly_metrics for a set of NPIs using the public anon key.
+ * Chunks NPIs to keep URL length small and paginates each chunk against the exact row count so
+ * PostgREST row limits cannot silently truncate results.
+ */
+export async function supabaseYearlyMetrics(npis: readonly string[]): Promise<SurgeonYearlyMetricsRow[]> {
+  const valid = normalizeNpis(npis);
+  if (valid.length === 0) return [];
+  const { url, key } = supabaseEnv();
+  const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < valid.length; i += YEARLY_NPI_CHUNK) {
+    chunks.push(valid.slice(i, i + YEARLY_NPI_CHUNK));
+  }
+
+  const parts = await Promise.all(
+    chunks.map((chunk) =>
+      collectAllYearlyMetricPages<SurgeonYearlyMetricsRow>(async (offset, pageSize) => {
+        const { data, error, count } = await client
+          .from("surgeon_yearly_metrics")
+          .select("npi,data_year,lumbar_decomp,lumbar_fusion,cervical_decomp,cervical_fusion", { count: "exact" })
+          .in("npi", chunk)
+          .order("npi", { ascending: true })
+          .order("data_year", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw new RpcError(error.message, error.code);
+        return { rows: (data ?? []) as SurgeonYearlyMetricsRow[], count };
+      }, YEARLY_PAGE_SIZE),
+    ),
+  );
+  return parts.flat();
 }

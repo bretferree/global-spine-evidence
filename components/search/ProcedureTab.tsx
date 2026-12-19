@@ -3,11 +3,20 @@ import { redirect } from "next/navigation";
 import { Announcer } from "@/components/Announcer";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
-import { CONTACT_CAVEAT, NOT_PUBLISHED_EXPLANATION, PAGE_SIZE, PROCEDURE_OPTIONS, type ProcedureKey } from "@/content/site";
-import { getRegionYears, searchTab3, zipIsKnown } from "@/lib/data";
+import { SEARCH_BADGES_NOTE, SEARCH_BOUNDS_NOTE } from "@/content/profile";
+import { CONTACT_CAVEAT, PAGE_SIZE, PROCEDURE_OPTIONS, type ProcedureKey } from "@/content/site";
+import {
+  computeBounds,
+  hasHiddenYears,
+  practiceBadge,
+  regionYearCounts,
+  type Badge,
+  type Bounds,
+} from "@/lib/bounds";
+import { getYearlyMetricsByNpi, searchTab3, zipIsKnown } from "@/lib/data";
 import { resultCountText } from "@/lib/format";
 import { homeHref } from "@/lib/search-params";
-import type { RegionYears, Tab3Row } from "@/lib/types";
+import type { Tab3Row } from "@/lib/types";
 import { nextRadius, parseZip5 } from "@/lib/zip";
 import { RadiusField, ZipField } from "./Fields";
 import { Pager } from "./Pager";
@@ -21,6 +30,12 @@ export interface ProcedureTabProps {
   page: number;
 }
 
+interface Tab3Entry {
+  row: Tab3Row;
+  bounds: Bounds;
+  badge: Badge;
+}
+
 export async function ProcedureTab({ submitted, zip, radius, procedure, page }: ProcedureTabProps) {
   const zip5 = parseZip5(zip);
   const zipError = submitted && !zip5 ? "Enter a 5 digit ZIP code, for example 45202." : undefined;
@@ -28,33 +43,44 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
 
   const params = { zip: zip5 ?? zip, radius, procedure };
   const region: "lumbar" | "cervical" = procedure === "lumbar_decomp" || procedure === "lumbar_fusion" ? "lumbar" : "cervical";
-  let rows: Tab3Row[] = [];
+  let entries: Tab3Entry[] = [];
   let failed = false;
   let lastPage: number | null = null;
   let unknownZip = false;
-  let years: Map<string, RegionYears> | null = null;
+
   if (submitted && zip5) {
     try {
-      rows = await searchTab3({ zip5, radius, procedure, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+      const rows = await searchTab3({ zip5, radius, procedure, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
       if (rows.length === 0 && page > 1) {
         // A page past the end: find out how many results there are.
         const firstRow = await searchTab3({ zip5, radius, procedure, limit: 1, offset: 0 });
         const count = firstRow[0]?.total_matching_count ?? 0;
         if (count > 0) lastPage = Math.ceil(count / PAGE_SIZE);
+      } else if (rows.length > 0) {
+        const yearlyByNpi = await getYearlyMetricsByNpi(rows.map((r) => r.npi));
+        entries = rows.map((row) => {
+          const yearly = yearlyByNpi.get(row.npi);
+          if (!yearly || yearly.length === 0) {
+            throw new Error(`Missing yearly metrics for surgeon ${row.npi}.`);
+          }
+          const bounds = computeBounds(regionYearCounts(yearly, region));
+          const badge = practiceBadge(bounds);
+          return { row, bounds, badge };
+        });
       }
     } catch {
       failed = true;
     }
-    if (!failed && rows.length === 0 && lastPage === null) unknownZip = (await zipIsKnown(zip5)) === false;
-    if (!failed && rows.length > 0) years = await getRegionYears(rows.map((r) => r.npi), region);
+    if (!failed && entries.length === 0 && lastPage === null) unknownZip = (await zipIsKnown(zip5)) === false;
   }
   if (lastPage !== null) redirect(homeHref("procedure", { ...params, page: lastPage > 1 ? lastPage : undefined }));
 
-  const total = rows[0]?.total_matching_count ?? 0;
+  const total = entries[0]?.row.total_matching_count ?? 0;
   const next = nextRadius(radius);
   const showResults = submitted && zip5 && !failed;
+  const anyHidden = entries.some((e) => hasHiddenYears(e.bounds));
   const firstShown = (page - 1) * PAGE_SIZE + 1;
-  const lastShown = firstShown + rows.length - 1;
+  const lastShown = firstShown + entries.length - 1;
   const message = zipError
     ? zipError
     : failed
@@ -108,7 +134,7 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
                 : `${resultCountText(total)} within ${radius} miles of ${zip5}`}
           </h2>
           <p>
-            Procedure: <strong>{procedureLabel}</strong>. Surgeons with the highest counts come first.
+            Procedure: <strong>{procedureLabel}</strong>. Surgeons with the highest published counts come first.
           </p>
           {unknownZip ? (
             <div className="card" style={{ marginBottom: "1rem" }} data-testid="unknown-zip">
@@ -131,20 +157,23 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
             <>
               <p className="print-only">
                 Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, {procedureLabel}.
-                {total > rows.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
+                {total > entries.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
               </p>
               <PrintButton />
-              {rows.some((r) => r.overall_ratio === null || r.procedure_volume === null) ? (
+              {anyHidden ? (
                 <p className="note" style={{ marginTop: "1rem" }}>
-                  {NOT_PUBLISHED_EXPLANATION}
+                  {SEARCH_BOUNDS_NOTE}
                 </p>
               ) : null}
-              <p className="hint" style={{ marginTop: "1rem" }}>
+              <p className="hint" style={{ marginTop: "0.75rem" }}>
+                {SEARCH_BADGES_NOTE}
+              </p>
+              <p className="hint" style={{ marginTop: "0.5rem" }}>
                 {CONTACT_CAVEAT}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
-                {rows.map((r) => (
-                  <Tab3Card key={r.npi} row={r} years={years?.get(r.npi)} />
+                {entries.map((e) => (
+                  <Tab3Card key={e.row.npi} row={e.row} bounds={e.bounds} badge={e.badge} />
                 ))}
               </ul>
               <Pager tab="procedure" params={params} page={page} total={total} />

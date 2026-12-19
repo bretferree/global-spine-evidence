@@ -4,17 +4,27 @@ import { Announcer } from "@/components/Announcer";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
 import {
-  CONTACT_CAVEAT,
-  DECOMP_FOCUSED_EXPLANATION,
-  DECOMP_FOCUSED_LABEL,
-  NOT_PUBLISHED_EXPLANATION,
-  PAGE_SIZE,
-  numericGroupHeading,
-} from "@/content/site";
-import { getRegionYears, searchTab2, zipIsKnown } from "@/lib/data";
+  BADGE_GROUP_INTROS,
+  BADGE_TITLES,
+  SEARCH_BADGES_NOTE,
+  SEARCH_BOUNDS_NOTE,
+  type BadgeKind,
+} from "@/content/profile";
+import { CONTACT_CAVEAT, PAGE_SIZE } from "@/content/site";
+import {
+  BADGE_SORT_ORDER,
+  compareTab2Entries,
+  computeBounds,
+  hasHiddenYears,
+  practiceBadge,
+  regionYearCounts,
+  type Badge,
+  type Bounds,
+} from "@/lib/bounds";
+import { getYearlyMetricsByNpi, searchTab2All, zipIsKnown } from "@/lib/data";
 import { resultCountText } from "@/lib/format";
 import { homeHref } from "@/lib/search-params";
-import type { RegionYears, Tab2Row } from "@/lib/types";
+import type { Tab2Row } from "@/lib/types";
 import { nextRadius, parseZip5 } from "@/lib/zip";
 import { RadiusField, ZipField } from "./Fields";
 import { Pager } from "./Pager";
@@ -29,42 +39,84 @@ export interface ZipTabProps {
   page: number;
 }
 
+interface Tab2Entry {
+  row: Tab2Row;
+  bounds: Bounds;
+  badge: Badge;
+}
+
 export async function ZipTab({ submitted, zip, radius, region, numericOnly, page }: ZipTabProps) {
   const zip5 = parseZip5(zip);
   const zipError = submitted && !zip5 ? "Enter a 5 digit ZIP code, for example 45202." : undefined;
 
   const params = { zip: zip5 ?? zip, radius, region, numeric: numericOnly, page: undefined };
-  let rows: Tab2Row[] = [];
+  let sortedEntries: Tab2Entry[] = [];
   let failed = false;
   let lastPage: number | null = null;
   let unknownZip = false;
-  let years: Map<string, RegionYears> | null = null;
+
   if (submitted && zip5) {
     try {
-      rows = await searchTab2({ zip5, radius, region, numericOnly, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
-      if (rows.length === 0 && page > 1) {
-        // A page past the end: find out how many results there are.
-        const firstRow = await searchTab2({ zip5, radius, region, numericOnly, limit: 1, offset: 0 });
-        const count = firstRow[0]?.total_matching_count ?? 0;
-        if (count > 0) lastPage = Math.ceil(count / PAGE_SIZE);
+      const allRows = await searchTab2All({ zip5, radius, region, numericOnly });
+      if (allRows.length > 0) {
+        const yearlyByNpi = await getYearlyMetricsByNpi(allRows.map((r) => r.npi));
+        sortedEntries = allRows
+          .map((row) => {
+            const yearly = yearlyByNpi.get(row.npi);
+            if (!yearly || yearly.length === 0) {
+              throw new Error(`Missing yearly metrics for surgeon ${row.npi}.`);
+            }
+            const bounds = computeBounds(regionYearCounts(yearly, region));
+            const badge = practiceBadge(bounds);
+            return { row, bounds, badge };
+          })
+          .sort((a, b) =>
+            compareTab2Entries(
+              { badge: a.badge, bounds: a.bounds, distance_miles: a.row.distance_miles, npi: a.row.npi },
+              { badge: b.badge, bounds: b.bounds, distance_miles: b.row.distance_miles, npi: b.row.npi },
+            ),
+          );
+        const maxPage = Math.ceil(sortedEntries.length / PAGE_SIZE);
+        if (page > maxPage) lastPage = maxPage;
       }
     } catch {
       failed = true;
     }
-    if (!failed && rows.length === 0 && lastPage === null) unknownZip = (await zipIsKnown(zip5)) === false;
-    if (!failed && rows.length > 0) years = await getRegionYears(rows.map((r) => r.npi), region);
+    if (!failed && sortedEntries.length === 0 && lastPage === null) unknownZip = (await zipIsKnown(zip5)) === false;
   }
   if (lastPage !== null) redirect(homeHref("zip", { ...params, page: lastPage > 1 ? lastPage : undefined }));
 
-  const total = rows[0]?.total_matching_count ?? 0;
-  const focused = rows.filter((r) => r.result_group === "decompression_focused");
-  const numeric = rows.filter((r) => r.result_group === "numeric_ratio");
+  const total = sortedEntries.length;
+  const pageStart = (page - 1) * PAGE_SIZE;
+  const pageEntries = sortedEntries.slice(pageStart, pageStart + PAGE_SIZE);
   const regionWord = region === "lumbar" ? "lumbar" : "cervical";
   const next = nextRadius(radius);
   const showResults = submitted && zip5 && !failed;
-  const hasSuppressed = rows.some((r) => r.fusion_volume === null || r.decomp_volume === null);
-  const firstShown = (page - 1) * PAGE_SIZE + 1;
-  const lastShown = firstShown + rows.length - 1;
+  const anyHidden = pageEntries.some((e) => hasHiddenYears(e.bounds));
+  const firstShown = pageStart + 1;
+  const lastShown = pageStart + pageEntries.length;
+
+  const badgeTotals: Record<BadgeKind, number> = {
+    motion_preserving: 0,
+    balanced: 0,
+    unclassified: 0,
+    fusion_heavy: 0,
+    low_volume: 0,
+  };
+  for (const e of sortedEntries) badgeTotals[e.badge.kind] += 1;
+
+  const groupedOnPage = BADGE_SORT_ORDER.map((kind) => ({
+    kind,
+    totalInSearch: badgeTotals[kind],
+    items: pageEntries.filter((e) => e.badge.kind === kind),
+  })).filter((g) => g.items.length > 0);
+
+  const summaryKinds: BadgeKind[] = BADGE_SORT_ORDER.filter(
+    (k) => k === "motion_preserving" || k === "balanced" || k === "unclassified" || badgeTotals[k] > 0,
+  );
+  const badgeSummaryText = summaryKinds
+    .map((k) => `${badgeTotals[k].toLocaleString("en-US")} ${BADGE_TITLES[k]}`)
+    .join(", ");
 
   const message = zipError
     ? zipError
@@ -91,7 +143,7 @@ export async function ZipTab({ submitted, zip, radius, region, numericOnly, page
         </div>
         <div className="field check">
           <input id="numeric" name="numeric" type="checkbox" value="1" defaultChecked={numericOnly} />
-          <label htmlFor="numeric">Show only surgeons with a numeric ratio</label>
+          <label htmlFor="numeric">Show only surgeons with published fusion counts</label>
         </div>
         <button type="submit" className="btn">
           Find surgeons
@@ -142,45 +194,49 @@ export async function ZipTab({ submitted, zip, radius, region, numericOnly, page
           ) : (
             <>
               <p className="print-only">
-                Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, {regionWord} region{numericOnly ? ", numeric ratios only" : ""}.
-                {total > rows.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
+                Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, {regionWord} region{numericOnly ? ", published fusion counts only" : ""}.
+                {total > pageEntries.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
               </p>
               <PrintButton />
-              {hasSuppressed ? (
+              <p className="badge-summary" data-testid="badge-summary">
+                Sorted with Motion-Preserving Focus surgeons first, followed by balanced and mixed practices. In this search: {badgeSummaryText}.
+              </p>
+              {anyHidden ? (
                 <p className="note" style={{ marginTop: "1rem" }}>
-                  {NOT_PUBLISHED_EXPLANATION}
+                  {SEARCH_BOUNDS_NOTE}
                 </p>
               ) : null}
-              <p className="hint" style={{ marginTop: "1rem" }}>
+              <p className="hint" style={{ marginTop: "0.75rem" }}>
+                {SEARCH_BADGES_NOTE}
+              </p>
+              <p className="hint" style={{ marginTop: "0.5rem" }}>
                 {CONTACT_CAVEAT}
               </p>
 
-              {focused.length > 0 ? (
-                <section aria-labelledby="group-focused" style={{ marginTop: "1.5rem" }}>
-                  <h3 id="group-focused" style={{ marginTop: 0 }}>
-                    {DECOMP_FOCUSED_LABEL}
-                  </h3>
-                  <p>{DECOMP_FOCUSED_EXPLANATION}</p>
-                  <ul className="result-list">
-                    {focused.map((r) => (
-                      <Tab2Card key={r.npi} row={r} headingLevel={4} years={years?.get(r.npi)} />
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              {numeric.length > 0 ? (
-                <section aria-labelledby="group-numeric" style={{ marginTop: "2rem" }}>
-                  <h3 id="group-numeric" style={{ marginTop: 0 }}>
-                    {numericGroupHeading(region)}
-                  </h3>
-                  <ul className="result-list">
-                    {numeric.map((r) => (
-                      <Tab2Card key={r.npi} row={r} headingLevel={4} years={years?.get(r.npi)} />
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
+              {groupedOnPage.map((group) => {
+                const heading =
+                  group.items.length === group.totalInSearch
+                    ? `${BADGE_TITLES[group.kind]} (${group.totalInSearch.toLocaleString("en-US")})`
+                    : `${BADGE_TITLES[group.kind]} (showing ${group.items.length.toLocaleString("en-US")} of ${group.totalInSearch.toLocaleString("en-US")} on this page)`;
+                return (
+                  <section
+                    key={group.kind}
+                    aria-labelledby={`group-${group.kind}`}
+                    style={{ marginTop: "1.75rem" }}
+                    data-testid={`badge-group-${group.kind}`}
+                  >
+                    <h3 id={`group-${group.kind}`} style={{ marginTop: 0 }}>
+                      {heading}
+                    </h3>
+                    <p>{BADGE_GROUP_INTROS[group.kind]}</p>
+                    <ul className="result-list">
+                      {group.items.map((e) => (
+                        <Tab2Card key={e.row.npi} row={e.row} bounds={e.bounds} badge={e.badge} headingLevel={4} />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
 
               <Pager tab="zip" params={params} page={page} total={total} />
             </>

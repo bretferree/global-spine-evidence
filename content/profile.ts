@@ -40,13 +40,41 @@ export const BAR_DECOMP_LABEL = "Decompression Without Fusion";
 export const BAR_FUSION_LABEL = "Spinal Fusion";
 export const RATIO_LABEL = "Decompression-to-Fusion Ratio";
 
-/** Under the badges at the top of the page. */
+/** Under the badges at the top of the surgeon page. */
 export const BADGES_NOTE =
   "The badges and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
 
-/** Under the bars when a count was hidden in at least one year. */
+/** Above search results that show practice pattern badges. */
+export const SEARCH_BADGES_NOTE =
+  "The badges and numbers on this page describe public Medicare counts. They are not a rating of any surgeon.";
+
+/** Under the bars on the surgeon page when a count was hidden in at least one year. */
 export const BOUNDS_NOTE =
   "Covers Original Medicare Part B only. CMS hides any count under 11, separately for each year and each CPT code. Here a year with no published count is counted as 0 to 10, so where CMS hid several codes, the actual total can be higher. The bars show the published counts.";
+
+/** Above search results when a shown surgeon has at least one hidden year. */
+export const SEARCH_BOUNDS_NOTE =
+  "Covers Original Medicare Part B only. CMS hides any count under 11, separately for each year and each CPT code. Here a year with no published count is counted as 0 to 10, so where CMS hid several codes, the actual total can be higher.";
+
+/** Region labels shown on practice pattern badges (profile page and search cards). */
+export const REGION_TITLES = {
+  lumbar: "Lumbar (low back)",
+  cervical: "Cervical (neck)",
+} as const;
+
+/** Plain-English descriptions for badge-grouped sections on Tab 2. */
+export const BADGE_GROUP_INTROS: Record<BadgeKind, string> = {
+  motion_preserving:
+    "The calculated minimum ratio is at least 3.0 : 1. Surgeons also qualify with at least 60 published decompressions, no published fusion count in any active year and a calculated minimum ratio of at least 2.0 : 1.",
+  balanced:
+    "These surgeons fall outside the Motion-Preserving Focus group. They have a calculated minimum ratio of at least 1.5 : 1, or at least 30 published decompressions with no published fusion count in any active year.",
+  unclassified:
+    "Met the search criteria on published counts, with hidden years placing the calculated minimum ratio below 1.5 : 1. Open a surgeon's page to read the year-by-year table.",
+  fusion_heavy:
+    "Maximum possible ratio below 1.5 : 1. Ask about clinical focus such as trauma, tumor, or deformity.",
+  low_volume:
+    "No published decompression or fusion counts in any active year.",
+};
 
 // Top procedures list under the visual summary (Phase 2 specification: "Keep the top specific
 // CPT procedure counts and the annual breakdown table beneath the visual summary").

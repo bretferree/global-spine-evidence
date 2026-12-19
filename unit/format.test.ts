@@ -6,15 +6,12 @@ import {
   formatPooledCount,
   formatDistance,
   formatPercent,
-  formatRatio,
   formatTotal,
   formatYearTotal,
   formatYears,
-  ratioFromCounts,
   resultCountText,
   telHref,
 } from "@/lib/format";
-import { DECOMP_FOCUSED_LABEL, numericGroupHeading } from "@/content/site";
 
 describe("formatCount", () => {
   it("shows a known count with thousands separators", () => {
@@ -44,41 +41,6 @@ describe("formatTotal", () => {
   it("formats and handles missing", () => {
     expect(formatTotal(194)).toBe("194");
     expect(formatTotal(null)).toBe("N/A");
-  });
-});
-
-describe("formatRatio", () => {
-  it("formats as x.x : 1", () => {
-    expect(formatRatio(4.2)).toBe("4.2 : 1");
-    expect(formatRatio(15.17)).toBe("15.2 : 1");
-    expect(formatRatio(3)).toBe("3.0 : 1");
-  });
-  it("shows N/A for a suppressed ratio", () => {
-    expect(formatRatio(null)).toBe("N/A");
-    expect(formatRatio(undefined)).toBe("N/A");
-  });
-  it("does not show a ratio above a threshold as the threshold itself", () => {
-    expect(formatRatio(3.01)).toBe("3.01 : 1");
-    expect(formatRatio(3.04)).toBe("3.04 : 1");
-    expect(formatRatio(1.52)).toBe("1.52 : 1");
-    expect(formatRatio(3.06)).toBe("3.1 : 1");
-  });
-  it("rounds once, from the exact ratio of the two counts", () => {
-    // Donald Hilton's cervical counts: 226 / 11 = 20.545..., which is 20.5 (not 20.55 rounded again to 20.6).
-    expect(formatRatio(ratioFromCounts(226, 11))).toBe("20.5 : 1");
-    // The Milestone 1 boundary case: 604 / 201 = 3.00497... qualifies above 3.0 and must not read as 3.0 or 3.00.
-    expect(formatRatio(ratioFromCounts(604, 201))).toBe("3.005 : 1");
-    expect(ratioFromCounts(603, 201)).toBe(3);
-    expect(formatRatio(ratioFromCounts(603, 201))).toBe("3.0 : 1");
-  });
-  it("never shows a small positive ratio as zero", () => {
-    expect(formatRatio(ratioFromCounts(11, 400))).toBe("0.03 : 1");
-    expect(formatRatio(0)).toBe("0.0 : 1");
-  });
-  it("has no ratio when a count is missing or the fusion count is zero", () => {
-    expect(ratioFromCounts(null, 11)).toBeNull();
-    expect(ratioFromCounts(194, null)).toBeNull();
-    expect(ratioFromCounts(20, 0)).toBeNull();
   });
 });
 
@@ -178,12 +140,7 @@ describe("coverageNote", () => {
   });
 });
 
-describe("house style", () => {
-  it("label and headings have no em or en dash", () => {
-    expect(DECOMP_FOCUSED_LABEL).not.toMatch(/[–—]/);
-    expect(numericGroupHeading("lumbar")).toBe("Surgeons with a decompression-to-fusion ratio above 3.0 : 1");
-    expect(numericGroupHeading("cervical")).toBe("Surgeons with a decompression-to-fusion ratio above 1.5 : 1");
-  });
+describe("result counts", () => {
   it("counts results", () => {
     expect(resultCountText(1)).toBe("1 result");
     expect(resultCountText(1234)).toBe("1,234 results");

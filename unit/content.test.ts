@@ -30,12 +30,16 @@ const houseDrafted = [
   evidence.CORE_PILLARS_TITLE,
   evidence.KEY_CITATIONS_TITLE,
   profile.BADGES_NOTE,
+  profile.SEARCH_BADGES_NOTE,
   profile.BOUNDS_NOTE,
+  profile.SEARCH_BOUNDS_NOTE,
   profile.SURGICAL_BALANCE_TITLE,
   profile.PLAIN_SUMMARY_LABEL,
   profile.TOP_PROCEDURES_TITLE,
   profile.TOP_PROCEDURES_NOTE,
   profile.TOP_PROCEDURES_NONE,
+  ...Object.values(profile.REGION_TITLES),
+  ...Object.values(profile.BADGE_GROUP_INTROS),
   ...Object.values(profile.CPT_NAMES),
   ...Object.values(profile.CPT_GROUP_KINDS),
 ].flatMap((m) => strings(m));
@@ -146,6 +150,15 @@ describe("content requirements", () => {
       "International Registry & Trial Benchmarks",
       "Annual Data Updates",
     ]);
+    // Milestone 5 edits (Dec 18, 2026): CPT list matches the Phase 1 database groups (no 63081)
+    // and Scope says "most patients under age 65" to match the disclaimer.
+    const cptBody = about.ABOUT_METHODOLOGY_ITEMS[0].body;
+    expect(cptBody).toContain("decompression without fusion (63030, 63047, 63005, 63017, 63020, 63045, 63001, 63015)");
+    expect(cptBody).toContain("primary fusion procedures (22633, 22612, 22558, 22630, 22551, 22554, 22600)");
+    expect(cptBody).not.toContain("63081");
+    const scopeBody = about.ABOUT_METHODOLOGY_ITEMS[2].body;
+    expect(scopeBody).toContain("most patients under age 65");
+    expect(scopeBody).not.toContain("or patients under age 65");
     expect(about.ABOUT_INDEPENDENCE_ITEMS.map((i) => i.label)).toEqual([
       "Zero Commercial Influence",
       "No Paid Placements or Rankings",
@@ -164,9 +177,6 @@ describe("content requirements", () => {
     expect(site.MISSION).toBe(
       "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions using peer-reviewed randomized trials, international spine registries, and public CMS Medicare data.",
     );
-  });
-  it("one decompression-focused label, kept in one place", () => {
-    expect(site.DECOMP_FOCUSED_LABEL).toBe("Decompression-Focused (Fusions under 11 per code per year, CMS suppressed)");
   });
   it("lists the five navigation items (no Nominate a Surgeon) and five procedures", () => {
     expect(site.NAV_ITEMS.map((n) => n.label)).toEqual([

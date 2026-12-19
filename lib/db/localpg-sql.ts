@@ -62,6 +62,36 @@ export function buildSessionStatements(ctx: SessionContext): RpcCall[] {
   ];
 }
 
+const NPI_RE = /^\d{10}$/;
+
+/** Validated, deduplicated 10-digit NPIs for querying public.surgeon_yearly_metrics. */
+export function normalizeNpis(npis: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of npis) {
+    const trimmed = raw.trim();
+    if (!NPI_RE.test(trimmed)) throw new Error(`Invalid NPI: ${JSON.stringify(raw)}`);
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+/** Parameterized read-only query for public.surgeon_yearly_metrics across a batch of NPIs. */
+export function buildYearlyMetricsQuery(npis: readonly string[]): RpcCall {
+  const valid = normalizeNpis(npis);
+  return {
+    text:
+      "SELECT npi, data_year, lumbar_decomp, lumbar_fusion, cervical_decomp, cervical_fusion " +
+      "FROM public.surgeon_yearly_metrics " +
+      "WHERE npi = ANY($1::varchar(10)[]) " +
+      "ORDER BY npi ASC, data_year ASC",
+    values: [valid],
+  };
+}
+
 /**
  * supabase-js returns the value itself for scalar and jsonb functions and an array of
  * rows for set returning functions. A scalar function gives one row with one column

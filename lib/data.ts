@@ -1,13 +1,14 @@
 import "server-only";
 import { cache } from "react";
-import { rpc } from "@/lib/db";
+import { fetchYearlyMetrics, rpc } from "@/lib/db";
+import { collectAllTab2Pages, groupAndVerifyYearlyMetrics } from "@/lib/search-fetch";
 import { FALLBACK_YEARS_TEXT } from "@/content/site";
 import type {
   AutocompleteRow,
   DataCoverage,
   EvidenceRow,
-  RegionYears,
   SurgeonProfile,
+  SurgeonYearlyMetricsRow,
   Tab2Row,
   Tab3Row,
   VideoRow,
@@ -41,6 +42,26 @@ export async function searchTab2(args: {
   return rows ?? [];
 }
 
+const TAB2_RPC_PAGE_LIMIT = 500;
+
+/**
+ * Fetch every surgeon matching Tab 2's radius and qualification list so the page can compute
+ * profile-identical bounds/badges and sort Motion-Preserving Focus first across all pages.
+ * Most searches fit in one 500-row RPC call; larger results page automatically and fail if
+ * the full reported count cannot be loaded.
+ */
+export async function searchTab2All(args: {
+  zip5: string;
+  radius: number;
+  region: "lumbar" | "cervical";
+  numericOnly: boolean;
+}): Promise<Tab2Row[]> {
+  return await collectAllTab2Pages(
+    (limit, offset) => searchTab2({ ...args, limit, offset }),
+    TAB2_RPC_PAGE_LIMIT,
+  );
+}
+
 export async function searchTab3(args: {
   zip5: string;
   radius: number;
@@ -71,17 +92,16 @@ export async function zipIsKnown(zip5: string): Promise<boolean | null> {
 }
 
 /**
- * The years CMS published each pooled count in, for the surgeons on one page of results.
- * null when the database could not answer (cards then show the shorter coverage note).
+ * Yearly lumbar and cervical counts from public.surgeon_yearly_metrics for a set of NPIs,
+ * grouped by NPI and ordered oldest year first, matching get_surgeon_profile().yearly.
+ * Verifies every requested NPI has yearly rows so a truncated fetch fails cleanly.
  */
-export async function getRegionYears(npis: string[], region: "lumbar" | "cervical"): Promise<Map<string, RegionYears> | null> {
-  if (npis.length === 0) return new Map();
-  try {
-    const rows = (await rpc<RegionYears[] | null>("get_region_years", { p_npis: npis, p_region: region })) ?? [];
-    return new Map(rows.map((r) => [r.npi, { ...r, decomp_years: (r.decomp_years ?? []).map(Number), fusion_years: (r.fusion_years ?? []).map(Number) }]));
-  } catch {
-    return null;
-  }
+export async function getYearlyMetricsByNpi(
+  npis: readonly string[],
+): Promise<Map<string, SurgeonYearlyMetricsRow[]>> {
+  if (npis.length === 0) return new Map<string, SurgeonYearlyMetricsRow[]>();
+  const rows = await fetchYearlyMetrics(npis);
+  return groupAndVerifyYearlyMetrics(npis, rows);
 }
 
 /** Never throws: the footer must still render if the database is slow or unreachable. */

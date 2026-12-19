@@ -1,6 +1,7 @@
 import "server-only";
-import { localRpc } from "./localpg";
-import { RpcError, supabaseRpc } from "./supabase";
+import type { SurgeonYearlyMetricsRow } from "@/lib/types";
+import { localRpc, localYearlyMetrics } from "./localpg";
+import { RpcError, supabaseRpc, supabaseYearlyMetrics } from "./supabase";
 import type { Args } from "./localpg-sql";
 
 export { RpcError };
@@ -47,4 +48,15 @@ export async function rpc<T = unknown>(name: string, args?: Args, opts: RpcOptio
     return (await localRpc(name, args, { userId })) as T;
   }
   return (await supabaseRpc(name, args, Boolean(opts.admin))) as T;
+}
+
+/** Public read-only fetch of surgeon_yearly_metrics for a list of NPIs (same anon RLS on both backends). */
+export async function fetchYearlyMetrics(npis: readonly string[]): Promise<SurgeonYearlyMetricsRow[]> {
+  if (localBackendActive()) {
+    if (onVercel()) {
+      throw new Error("The local database backend is not allowed on a Vercel deployment.");
+    }
+    return await localYearlyMetrics(npis);
+  }
+  return await supabaseYearlyMetrics(npis);
 }

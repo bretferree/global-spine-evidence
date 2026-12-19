@@ -1,9 +1,11 @@
 // About Global Spine Evidence page.
-// Every text here is Dr. Ferree's wording, word for word, from his Phase 2 specification
-// (December 17, 2026), which replaces the earlier About Dr. Ferree page. Only the full stop at
-// the end of "Educational Purpose Only" was added. The page stays strictly educational, with no
-// patient scheduling or referral links and no office phone numbers (his instruction of
-// December 16, 2026).
+// Every text here is Dr. Ferree's wording from his Phase 2 specification (December 17, 2026),
+// with the two Milestone 5 edits he confirmed on December 18, 2026: the Data & Methodology CPT
+// list updated to match what the database counts (adding 63005, 63017, 63001, 63015 and 22554,
+// removing 63081) and "patients under age 65" changed to "most patients under age 65". Only the
+// full stop at the end of "Educational Purpose Only" was added. The page stays strictly
+// educational, with no patient scheduling or referral links and no office phone numbers (his
+// instruction of December 16, 2026).
 
 export interface LabelledParagraph {
   label: string;
@@ -28,9 +30,9 @@ export const ABOUT_MISSION_CONTEXT =
 export const ABOUT_METHODOLOGY_TITLE = "Data & Methodology";
 
 export const ABOUT_METHODOLOGY_ITEMS: readonly LabelledParagraph[] = [
-  { label: "Public CMS Medicare Claims Data", body: "All surgeon procedure counts and decompression-to-fusion ratios on GlobalSpineEvidence.org are derived directly from official, publicly available Centers for Medicare & Medicaid Services (CMS) Medicare Physician & Other Practitioners datasets (2019–2024), mapped to primary base CPT codes for decompression without fusion (63030, 63047, 63020, 63045, 63081) versus primary fusion procedures (22633, 22612, 22558, 22630, 22551, 22600). Add-on codes are excluded to prevent double-counting." },
+  { label: "Public CMS Medicare Claims Data", body: "All surgeon procedure counts and decompression-to-fusion ratios on GlobalSpineEvidence.org are derived directly from official, publicly available Centers for Medicare & Medicaid Services (CMS) Medicare Physician & Other Practitioners datasets (2019–2024), mapped to primary base CPT codes for decompression without fusion (63030, 63047, 63005, 63017, 63020, 63045, 63001, 63015) versus primary fusion procedures (22633, 22612, 22558, 22630, 22551, 22554, 22600). Add-on codes are excluded to prevent double-counting." },
   { label: "Patient Privacy (<11 Suppression)", body: "In accordance with federal CMS privacy standards, any procedure code performed on fewer than 11 Original Medicare beneficiaries in a calendar year is suppressed (<11). Where suppression occurs, Global Spine Evidence calculates exact mathematical bounds (minimum floors or ranges) rather than estimating missing values." },
-  { label: "Scope & Clinical Context", body: "Dataset figures reflect Original Medicare Part B fee-for-service claims and do not include Medicare Advantage, commercial insurance, or patients under age 65. Because surgeons at tertiary trauma, oncology, or complex spinal deformity centers appropriately perform higher rates of fusion, practice ratios should always be interpreted alongside a surgeon's clinical focus." },
+  { label: "Scope & Clinical Context", body: "Dataset figures reflect Original Medicare Part B fee-for-service claims and do not include Medicare Advantage, commercial insurance, or most patients under age 65. Because surgeons at tertiary trauma, oncology, or complex spinal deformity centers appropriately perform higher rates of fusion, practice ratios should always be interpreted alongside a surgeon's clinical focus." },
   { label: "International Registry & Trial Benchmarks", body: "Reference benchmarks are anchored to Nordic national spine registries (Swespine, NORspine, DaneSpine, FinSpine) and multicenter randomized trials including NORDSTEN-DS and SSSS, where decompression-to-fusion ratios of 3.0 : 1 or higher reflect conservative, evidence-aligned surgical selection." },
   { label: "Annual Data Updates", body: "Global Spine Evidence updates its database annually following each June release of updated CMS Medicare claims files." },
 ];

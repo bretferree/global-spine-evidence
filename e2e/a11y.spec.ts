@@ -36,6 +36,7 @@ const PAGES: Array<[string, string]> = [
   ["home, procedure tab, empty form", "/?tab=procedure"],
   ["tab 3 results (ACDF)", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"],
   ["tab 3 results (lumbar decompression)", "/?tab=procedure&zip=45202&radius=50&procedure=lumbar_decomp"],
+  ["tab 3 results (lumbar fusion)", "/?tab=procedure&zip=45202&radius=50&procedure=lumbar_fusion"],
   ["tab 3 no results with expand button", "/?tab=procedure&zip=99950&radius=10&procedure=acdf"],
   ["tab 3 zip code not in the zip table", "/?tab=procedure&zip=00001&radius=50&procedure=acdf"],
   ["tab 3 invalid zip", "/?tab=procedure&zip=&radius=50&procedure=acdf"],

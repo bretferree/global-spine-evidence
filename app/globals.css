@@ -317,12 +317,23 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 
 /* Results */
 .result-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem 1rem; margin: 0.75rem 0; }
+.card-heading { margin: 0 0 0.15rem; }
+.card-name-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.2rem 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 0.6rem 1rem; margin: 0.75rem 0; }
 .facts dt { font-size: 0.9rem; color: var(--color-muted); font-weight: 600; }
-.facts dd { margin: 0; font-weight: 700; font-size: 1.15rem; }
+.facts dd { margin: 0; font-weight: 700; font-size: 1.15rem; overflow-wrap: break-word; }
+.fact-sub { display: block; font-size: 0.9rem; font-weight: 500; color: var(--color-muted); margin-top: 0.1rem; }
+.badge-summary { margin: 1rem 0 0.75rem; }
 /* The surgeon page's summary figures: one tile each, so the row reads as one set. On screen only; print is unchanged. */
 @media screen {
-  .facts-tiles { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; }
+  .facts-tiles { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 0.75rem; }
   .facts-tiles > div { border: 3px solid var(--color-line); border-radius: 8px; background: var(--color-paper); padding: 0.75rem 1rem; }
 }
 
@@ -343,6 +354,7 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .badge-list { list-style: none; margin: 1rem 0 0.5rem; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
 @media (min-width: 48rem) { .badge-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .badge { border: 3px solid var(--color-line); border-left-width: 10px; border-radius: 8px; padding: 0.6rem 0.9rem; background: #f3f4f6; }
+.badge-card { margin: 0.5rem 0 0.75rem; }
 .badge-region { display: block; font-size: 0.9rem; font-weight: 600; color: var(--color-muted); }
 .badge-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.15rem; font-weight: 800; color: var(--color-ink); }
 .badge-dot { flex: none; width: 1rem; height: 1rem; border-radius: 50%; background: #4b5563; }

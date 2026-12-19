@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRpcCall, buildSessionStatements, shapeResult } from "@/lib/db/localpg-sql";
+import { buildRpcCall, buildSessionStatements, buildYearlyMetricsQuery, normalizeNpis, shapeResult } from "@/lib/db/localpg-sql";
 
 describe("buildRpcCall", () => {
   it("uses named notation and numbered parameters", () => {
@@ -59,5 +59,19 @@ describe("shapeResult", () => {
     const rows = [{ npi: "1", full_name: "A" }];
     expect(shapeResult("search_surgeons_autocomplete", ["npi", "full_name"], rows)).toEqual(rows);
     expect(shapeResult("list_site_videos", ["id"], [])).toEqual([]);
+  });
+});
+
+describe("buildYearlyMetricsQuery", () => {
+  it("validates, deduplicates, and parameterizes 10-digit NPIs", () => {
+    expect(normalizeNpis([" 1548601461 ", "1144482746", "1548601461"])).toEqual(["1548601461", "1144482746"]);
+    const q = buildYearlyMetricsQuery(["1548601461", "1144482746"]);
+    expect(q.text).toContain("FROM public.surgeon_yearly_metrics");
+    expect(q.text).toContain("WHERE npi = ANY($1::varchar(10)[])");
+    expect(q.values).toEqual([["1548601461", "1144482746"]]);
+  });
+  it("rejects non-NPI values", () => {
+    expect(() => normalizeNpis(["12345"])).toThrow();
+    expect(() => normalizeNpis(["1548601461; DROP TABLE surgeons"])).toThrow();
   });
 });

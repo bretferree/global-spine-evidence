@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   barText,
   barWidths,
+  boundsCountText,
+  cardBoundsNote,
+  compareTab2Entries,
   computeBounds,
   formatRatioValue,
+  hasHiddenYears,
   plainSummary,
   practiceBadge,
   ratioDisplay,
@@ -13,7 +17,7 @@ import {
   yearRatioText,
   type YearCounts,
 } from "@/lib/bounds";
-import type { CptYearRow, YearlyRow } from "@/lib/types";
+import type { CptYearRow, SurgeonYearlyMetricsRow, YearlyRow } from "@/lib/types";
 
 const rows = (start: number, decomp: (number | null)[], fusion: (number | null)[]): YearCounts[] =>
   decomp.map((d, i) => ({ year: start + i, decomp: d, fusion: fusion[i] }));
@@ -225,5 +229,89 @@ describe("top procedures (published counts for each CPT code)", () => {
     expect(topProcedures(cpt, "cervical")).toEqual([{ code: "22551", group: "cervical_fusion", total: 12, years: [2022] }]);
     expect(topProcedures(cpt, "lumbar", 2).map((p) => p.code)).toEqual(["63047", "22612"]);
     expect(topProcedures(undefined, "lumbar")).toEqual([]);
+  });
+});
+
+describe("search card bounds, notes and Tab 2 badge sorting (Milestone 5)", () => {
+  it("computes identical bounds and badges from SurgeonYearlyMetricsRow and YearlyRow", () => {
+    const searchRows: SurgeonYearlyMetricsRow[] = [
+      { npi: "1144482746", data_year: 2020, lumbar_decomp: null, lumbar_fusion: 25, cervical_decomp: null, cervical_fusion: null },
+      { npi: "1144482746", data_year: 2021, lumbar_decomp: 15, lumbar_fusion: 29, cervical_decomp: null, cervical_fusion: null },
+      { npi: "1144482746", data_year: 2022, lumbar_decomp: 13, lumbar_fusion: null, cervical_decomp: null, cervical_fusion: 12 },
+      { npi: "1144482746", data_year: 2023, lumbar_decomp: 20, lumbar_fusion: 39, cervical_decomp: null, cervical_fusion: null },
+      { npi: "1144482746", data_year: 2024, lumbar_decomp: 15, lumbar_fusion: 37, cervical_decomp: null, cervical_fusion: null },
+    ];
+    const b = computeBounds(regionYearCounts(searchRows, "lumbar"));
+    expect(b).toEqual(computeBounds(dinapoliLive));
+    expect(ratioDisplay(b).text).toBe("0.45 : 1 to 0.57 : 1");
+    expect(practiceBadge(b).kind).toBe("fusion_heavy");
+    expect(hasHiddenYears(b)).toBe(true);
+    expect(hasHiddenYears(computeBounds(rows(2023, [42, 30], [12, 15])))).toBe(false);
+  });
+
+  it("formats concise bounds counts for search cards matching the profile page", () => {
+    expect(boundsCountText(computeBounds(ferree), "decomp")).toBe("194");
+    expect(boundsCountText(computeBounds(ferree), "fusion")).toBe("<11 every year (0 to 10 per year)");
+    expect(boundsCountText(computeBounds(dinapoliLive), "decomp")).toBe("63 to 73");
+    expect(boundsCountText(computeBounds(dinapoliLive), "fusion")).toBe("130 to 140");
+    expect(boundsCountText(computeBounds(rows(2024, [15], [H])), "fusion")).toBe("<11 (0 to 10)");
+    const gap: YearCounts[] = [2019, 2020, 2021, 2024].map((year) => ({ year, decomp: 25, fusion: null }));
+    expect(boundsCountText(computeBounds(gap), "fusion")).toBe("<11 in each of the 4 years (0 to 10 per year)");
+    expect(boundsCountText(computeBounds([]), "decomp")).toBe("No Medicare years");
+  });
+
+  it("writes truthful bounds notes for search cards with no em or en dashes", () => {
+    const cases = [
+      cardBoundsNote(computeBounds(rows(2023, [42, 30], [12, 15]))),
+      cardBoundsNote(computeBounds(ferree)),
+      cardBoundsNote(computeBounds(dinapoliLive)),
+      cardBoundsNote(computeBounds(rows(2024, [15], [H]))),
+      cardBoundsNote(computeBounds(rows(2021, [H, H], [H, H]))),
+      cardBoundsNote(computeBounds([2019, 2020, 2021, 2024].map((year) => ({ year, decomp: 25, fusion: null })))),
+      cardBoundsNote(computeBounds([])),
+    ];
+    expect(cases[0]).toBe(
+      "Active Medicare years: 2023 to 2024 (CMS published decompression and fusion counts for each active year).",
+    );
+    expect(cases[1]).toBe(
+      "Active Medicare years: 2019 to 2024 (decompressions published 2019 to 2024; fusions <11 every year). Each hidden year (<11) is counted as 0 to 10.",
+    );
+    expect(cases[2]).toBe(
+      "Active Medicare years: 2020 to 2024 (decompressions published 2021 to 2024; fusions published 2020, 2021, 2023 and 2024). Each hidden year (<11) is counted as 0 to 10.",
+    );
+    expect(cases[3]).toBe(
+      "Active Medicare years: 2024 (decompressions published 2024; fusions <11 that year). Each hidden year (<11) is counted as 0 to 10.",
+    );
+    expect(cases[4]).toContain("Active Medicare years: 2021 to 2022 (both counts <11 every year).");
+    expect(cases[5]).toContain("fusions <11 in each of those 4 years");
+    for (const c of cases) expect(c).not.toMatch(/[–—]/);
+  });
+
+  it("sorts Tab 2 with Motion-Preserving Focus first, then Balanced, then Mixed / Unclassified, highest floor first within each tier", () => {
+    const mk = (npi: string, yc: YearCounts[], distance_miles: number | null) => {
+      const bounds = computeBounds(yc);
+      const badge = practiceBadge(bounds);
+      return { npi, bounds, badge, distance_miles };
+    };
+    const greenHigh = mk("0000000001", ferree, 30); // floor 3.23
+    const greenExact = mk("0000000002", rows(2023, [40, 40], [10, 10]), 10); // exact 4.0
+    const greenRule2 = mk("0000000003", taylor, 5); // floor 2.0, D_min 120
+    const balancedNear = mk("0000000004", rows(2023, [30, 30], [15, 15]), 4); // exact 2.0
+    const balancedFar = mk("0000000005", rows(2023, [30, 30], [15, 15]), 12); // exact 2.0, farther
+    const balancedRule2 = mk("0000000006", rows(2019, [35, H, H, H, H, H], [H, H, H, H, H, H]), 2); // floor 0.58
+    const unclassified = mk("0000000007", rows(2019, [24, H], [H, H]), 1); // floor 1.2, unclassified
+
+    const sorted = [unclassified, balancedFar, greenRule2, balancedRule2, greenHigh, balancedNear, greenExact].sort(
+      compareTab2Entries,
+    );
+    expect(sorted.map((x) => [x.npi, x.badge.kind])).toEqual([
+      ["0000000002", "motion_preserving"],
+      ["0000000001", "motion_preserving"],
+      ["0000000003", "motion_preserving"],
+      ["0000000004", "balanced"],
+      ["0000000005", "balanced"],
+      ["0000000006", "balanced"],
+      ["0000000007", "unclassified"],
+    ]);
   });
 });

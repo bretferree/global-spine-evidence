@@ -70,13 +70,14 @@ export interface Tab3Row extends SurgeonRowBase {
   overall_years_both_reported: number | null;
 }
 
-/** get_region_years(): pooled regional counts and the years CMS published each one. */
-export interface RegionYears {
+/** Yearly lumbar and cervical counts per surgeon (public.surgeon_yearly_metrics). */
+export interface SurgeonYearlyMetricsRow {
   npi: string;
-  decomp_total: number | null;
-  fusion_total: number | null;
-  decomp_years: number[];
-  fusion_years: number[];
+  data_year: number;
+  lumbar_decomp: number | null;
+  lumbar_fusion: number | null;
+  cervical_decomp: number | null;
+  cervical_fusion: number | null;
 }
 
 export interface RegionSummary {

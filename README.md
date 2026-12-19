@@ -40,7 +40,7 @@ If you forget the admin password, a developer can set a new one for your user in
 
 ### Changing the wording
 
-The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the 7-part video series, the Pocket Card, the Evidence Library sections, the About page, the practice pattern badges on the surgeon pages, the disclaimer and the search labels. `content/README.md` lists which files use Dr. Ferree's wording and which still hold draft wording.
+The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the 7-part video series, the Pocket Card, the Evidence Library sections, the About page, the practice pattern badges on the surgeon pages, the disclaimer and the search labels. `content/README.md` lists what each file contains and identifies the wording Dr. Ferree supplied.
 
 To change one, open the file on GitHub, click the pencil icon, edit the text between the quotation marks, and click Commit changes. Vercel builds the new version and puts it live in a minute or two. If you'd rather not edit code files, send the new wording to whoever looks after the site and they can make the change.
 
@@ -106,8 +106,8 @@ For Tab 3 ("Highest-Volume Surgeons by Specific Procedure"), ACDF Neck Fusion (`
 CMS omits any provider-procedure cell with fewer than 11 Medicare beneficiaries (`Tot_Benes < 11`), which makes 0 patients indistinguishable from 1 to 10 patients in a given year. To keep the data honest:
 
 - Missing or suppressed CPT groups are stored as `NULL` (never `0`) alongside boolean suppression flags (`*_suppressed = TRUE`).
-- Single-year decompression-to-fusion ratios and percentages are stored as `NULL` whenever either the numerator or denominator is `NULL`, so the database never divides by a hidden count. The surgeon page works out its own floors, ceilings and ranges from the yearly rows instead, counting each hidden year as 0 to 10 (`lib/bounds.ts`).
-- The pooled ratio divides all reported decompressions by all reported fusions for each surgeon. CMS may publish the two counts for different years, sometimes with no year in common. The result describes the published services and can overstate or understate the surgeon's actual ratio. If either pooled count is missing, the ratio is N/A.
+- Single-year decompression-to-fusion ratios and percentages are stored as `NULL` whenever either the numerator or denominator is `NULL`, so the database never divides by a hidden count. Both the surgeon profile pages and the two ZIP-based search tabs work out their multi-year bounds, ratio wording and practice pattern badges from `public.surgeon_yearly_metrics` using the same rules in `lib/bounds.ts`, counting each hidden year as 0 to 10.
+- The pooled ratio in `surgeon_multiyear_metrics` divides all reported decompressions by all reported fusions for each surgeon and is kept in the database for Tab 2's qualification filter (keeping the full list of qualifying surgeons, sorted with Motion-Preserving Focus first). Visible search cards and profile pages show the 0-to-10 hidden-year bounds, ratio wording and practice pattern badges instead of a single pooled ratio.
 - To show how far each pooled ratio can be trusted, every surgeon's multi-year row keeps the number of years each count was published (`*_decomp_years_reported`, `*_fusion_years_reported`) and the number of years in which both were published (`*_years_both_reported`). `*_has_suppressed_years` is true when at least one year of the surgeon's span (the first to the last year with any reported spine procedure) lacks either count, including years with no published row at all. The Tab 2 and Tab 3 searches return these coverage columns with every result.
 
 ## Repository layout
@@ -141,7 +141,7 @@ Search RPC functions exposed to `anon` and `authenticated` (read-only):
 
 - **Tab 1 autocomplete**: `SELECT * FROM public.search_surgeons_autocomplete('Smith', 15);` (a leading "Dr." and trailing credentials or suffixes such as "MD" or "Jr." are ignored, so "Dr. Bret Ferree" and "Bret Ferree, MD" both work)
 - **Tab 1 full profile**: `SELECT public.get_surgeon_profile('1003018748');` (returns surgeon metadata, multi-year Lumbar and Cervical summary, year-by-year table, and per-CPT breakdown in one JSONB payload). The year-by-year table lists only years with at least one published row. A year between `years_min` and `years_max` with no entry had no published counts, so the website shows it as not published, never as zero.
-- **Tab 2 motion-preserving search**: `SELECT * FROM public.search_motion_preserving_surgeons('45202', 50, 'lumbar', NULL, 15, 100, 0);` (defaults to ratio `> 3.0` for Lumbar and `> 1.5` for Cervical with multi-year volume `>= 15`, using a bounding-box pre-filter and Haversine distance, sorted by `multiyear_ratio DESC, distance_miles ASC`; the threshold and the sort use the exact ratio of the pooled counts, and the two-decimal `multiyear_ratio` is only the displayed value)
+- **Tab 2 motion-preserving search**: `SELECT * FROM public.search_tab2_surgeons('45202', 50, 'lumbar', FALSE, 100, 0);` The fourth argument includes surgeons with at least 15 published decompressions and no published fusion count when set to `FALSE`. Set it to `TRUE` to keep only qualifying surgeons with published fusion counts. The website collects the matching rows, calculates the profile badges and bounds from yearly counts, then sorts by badge and minimum ratio before displaying each page.
 - **Tab 3 highest volume by procedure**: `SELECT * FROM public.search_highest_volume_by_procedure('45202', 50, 'lumbar_decomp', 100, 0);` (accepts `'lumbar_decomp'`, `'cervical_decomp'`, `'cervical_cdr'`, `'acdf'`, or `'lumbar_fusion'`, sorted by `procedure_volume DESC, distance_miles ASC`, returning the surgeon's overall Lumbar or Cervical ratio side by side with that ratio's coverage columns)
 
 ## Running the pipeline locally
@@ -202,13 +202,13 @@ Your repository already has the `SUPABASE_DATABASE_URL` secret the workflow need
 
 ## Website
 
-The public website and the admin page are a Next.js app (App Router, TypeScript, Tailwind CSS) in this repository, next to `etl/` and `sql/`. Vercel detects it with no settings. The browser never talks to the database: pages are server components, searches are plain GET forms plus one route handler (`/api/autocomplete`), and every admin action is a server action. Data calls go through one module, `lib/db` (`rpc(name, args, opts)`).
+The public website and the admin page are a Next.js app (App Router, TypeScript, Tailwind CSS) in this repository, next to `etl/` and `sql/`. Vercel detects it with no settings. The browser never talks to the database: pages are server components, searches are plain GET forms plus one route handler (`/api/autocomplete`), and every admin action is a server action. Data calls go through one module, `lib/db` (`rpc(name, args, opts)` and read-only `fetchYearlyMetrics(npis)`).
 
 ### Pages
 
 | Address | What it is |
 |---|---|
-| `/` | Mission paragraph and three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. |
+| `/` | Mission paragraph and three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. Both ZIP-based search tabs display each surgeon's profile-aligned practice pattern badge, 0-to-10 hidden-year bounds and ratio wording (`lib/bounds.ts`); Tab 2 sorts Motion-Preserving Focus surgeons first, followed by balanced and mixed practices. |
 | `/surgeon/[npi]` | Profile: practice pattern badges for Lumbar and Cervical at the top, then for each region a plain-English summary, side-by-side bars with the 2019 to 2024 bounds and the ratio (`lib/bounds.ts`), the Top Procedures list (up to five CPT codes with their published counts), the Multi-Year Combined Summary counts and the Year-by-Year table |
 | `/videos` | "Spinal Fusion Myths" video library |
 | `/pocket-card` | Shared Decision-Making Pocket Card: five steps and the Red-Flag vs. Green-Flag checklist, in large text on screen, printing on one US Letter page |
@@ -217,11 +217,11 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 | `/about`, `/disclaimer` | About Global Spine Evidence and Medical Disclaimer (both using Dr. Ferree's wording), see `content/README.md` |
 | `/admin/login`, `/admin` | Admin: Videos, Evidence Library, Yearly Medicare Data, and the Nominations received before the form was taken off (not indexed) |
 
-The main public information, the Pocket Card, the profile badges and the search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` lists which texts are drafts waiting for Dr. Ferree's wording.
+The main public information, the Pocket Card, the profile badges and the search labels are in `content/`. Some form labels, instructions and messages are in the page and component files. `content/README.md` describes each file and the source of its wording.
 
 ### Setting up the database for the website
 
-Run `sql/004_site.sql` after `001` and `002` (it is safe to run again). It adds the Tab 2 two-group search, the content tables, the admin functions, `get_data_coverage()`, and two helpers for the search pages: `zip_is_known()` (so a ZIP code that is not in the ZIP table gets its own message instead of "no surgeons found") and `get_region_years()` (the years CMS published each pooled count in, shown beside each ratio). Then add the site owner as an administrator, after his Supabase Auth user exists (Supabase dashboard, Authentication, Users shows the user id):
+Run `sql/004_site.sql` after `001` and `002` (it is safe to run again). It adds the Tab 2 two-group search, the content tables, the admin functions, `get_data_coverage()`, and two helpers for the search pages: `zip_is_known()` (so a ZIP code that is not in the ZIP table gets its own message instead of "no surgeons found") and `get_region_years()` (the earlier helper for looking up published years). The search cards now read `surgeon_yearly_metrics` directly to calculate bounds and list the active years. Then add the site owner as an administrator, after his Supabase Auth user exists (Supabase dashboard, Authentication, Users shows the user id):
 
 ```sql
 INSERT INTO public.site_admins (user_id, note) VALUES ('<user id>', 'Bret Ferree');

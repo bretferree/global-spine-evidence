@@ -41,33 +41,6 @@ export function formatTotal(value: number | null | undefined): string {
   return Math.round(value).toLocaleString("en-US");
 }
 
-/** The exact ratio from two counts; null when either is missing or the fusion count is 0. */
-export function ratioFromCounts(decomp: number | null | undefined, fusion: number | null | undefined): number | null {
-  if (decomp == null || fusion == null || Number.isNaN(decomp) || Number.isNaN(fusion) || fusion <= 0) return null;
-  return decomp / fusion;
-}
-
-const RATIO_THRESHOLDS = [3, 1.5];
-
-/**
- * Ratio shown as "4.2 : 1". null (a count was not published) is "N/A". Pass the exact
- * ratio (ratioFromCounts), not one rounded already: more decimals are shown when one
- * decimal would hide that a ratio is above a search threshold (604 / 201 is "3.005 : 1",
- * not "3.0 : 1") or would show a small ratio as zero.
- */
-export function formatRatio(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return NOT_AVAILABLE;
-  let digits = 1;
-  while (digits < 4) {
-    const shown = Number(value.toFixed(digits));
-    const hidesThreshold = RATIO_THRESHOLDS.some((t) => value > t && shown <= t);
-    const hidesValue = value > 0 && shown === 0;
-    if (!hidesThreshold && !hidesValue) break;
-    digits += 1;
-  }
-  return `${value.toFixed(digits)} : 1`;
-}
-
 /** Percent such as "78.5%". null is "N/A". */
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return NOT_AVAILABLE;
@@ -111,9 +84,8 @@ export interface CoverageInput {
   decomp_years?: readonly number[] | null;
   fusion_years?: readonly number[] | null;
   /**
-   * What the sentence for counts with no shared year names. Beside a ratio (the
-   * search cards) it is "this ratio", the default; the profile summary shows no
-   * ratio, so it passes "the percentage above".
+   * What the sentence for counts with no shared year names (for example, "the percentage
+   * above" under the profile page's Multi-Year Combined Summary).
    */
   compared?: string | null;
 }

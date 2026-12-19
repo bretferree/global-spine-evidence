@@ -2,7 +2,7 @@ import { expect, open, tabTo, test } from "./helpers";
 
 // Keyboard-only paths. Focus is moved with Tab, arrow keys, Enter and Space only.
 
-const GROUP_FOCUSED = "Decompression-Focused (Fusions under 11 per code per year, CMS suppressed)";
+const BADGE_ORDER = ["motion_preserving", "balanced", "unclassified", "fusion_heavy", "low_volume"] as const;
 
 test("skip link: first Tab stop, Enter jumps to the main content", async ({ page }) => {
   await open(page, "/about");
@@ -267,7 +267,7 @@ test("tabs: arrow keys move between tabs, Enter opens one, the URL keeps the sta
   await expect(first).toBeFocused();
 });
 
-test("Tab 2: ZIP 45202, 50 miles, lumbar: decompression-focused group first, then the ratio group", async ({ page }) => {
+test("Tab 2: ZIP 45202, 50 miles, lumbar: Motion-Preserving Focus first, then balanced and mixed, cards match profiles", async ({ page }) => {
   await open(page, "/?tab=zip");
   await tabTo(page, page.getByLabel("ZIP code", { exact: true }));
   await page.keyboard.type("45202");
@@ -276,7 +276,7 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: decompression-focused group first, the
   await page.keyboard.press("Tab"); // region, default lumbar
   await expect(page.getByLabel("Spine region")).toHaveValue("lumbar");
   await page.keyboard.press("Tab"); // checkbox, unchecked by default
-  await expect(page.getByLabel("Show only surgeons with a numeric ratio")).not.toBeChecked();
+  await expect(page.getByLabel("Show only surgeons with published fusion counts")).not.toBeChecked();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Find surgeons" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -287,44 +287,78 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: decompression-focused group first, the
   // Focus moves to the results heading, and the count is announced.
   await expect(page.locator("#results-heading")).toBeFocused();
   await expect(page.getByTestId("live-status")).toContainText(/\d+ results? within 50 miles of 45202/);
+  await expect(results.getByTestId("badge-summary")).toContainText("Motion-Preserving Focus");
 
-  const focusedHeading = results.getByRole("heading", { name: GROUP_FOCUSED });
-  const numericHeading = results.getByRole("heading", { name: "Surgeons with a decompression-to-fusion ratio above 3.0 : 1" });
-  await expect(focusedHeading).toBeVisible();
-  await expect(numericHeading).toBeVisible();
-  const order = await page.evaluate(() => {
-    const a = document.getElementById("group-focused");
-    const b = document.getElementById("group-numeric");
-    return a && b ? (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? "focused first" : "numeric first") : "missing";
-  });
-  expect(order).toBe("focused first");
+  // Badge tier order: Motion-Preserving Focus -> Balanced / Mixed Practice -> Mixed / Unclassified Volume.
+  const badges = await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-badge") ?? ""));
+  expect(badges.length).toBeGreaterThan(3);
+  expect(badges[0]).toBe("motion_preserving");
+  expect(badges).toContain("balanced");
+  for (let i = 1; i < badges.length; i++) {
+    expect(BADGE_ORDER.indexOf(badges[i] as (typeof BADGE_ORDER)[number])).toBeGreaterThanOrEqual(
+      BADGE_ORDER.indexOf(badges[i - 1] as (typeof BADGE_ORDER)[number]),
+    );
+  }
 
-  // Row content: ratio like "4.2 : 1", counts, phone link, coverage note.
-  const groups = await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-group")));
-  expect(groups.indexOf("numeric_ratio")).toBeGreaterThan(groups.lastIndexOf("decompression_focused"));
-  const numericRow = results.locator("[data-group=numeric_ratio]").first();
-  await expect(numericRow).toContainText(/\d+\.\d+ : 1/);
-  await expect(numericRow.getByTestId("coverage-note")).toContainText(/Years included: decompressions \d{4}/);
-  await expect(numericRow.getByRole("link", { name: /^\(\d{3}\) \d{3}-\d{4}$/ })).toHaveAttribute("href", /^tel:\+1\d{10}$/);
-  await expect(results.locator("[data-group=decompression_focused]").first()).toContainText("Not published by CMS");
+  // Dr. Ferree's card matches his profile page (Motion-Preserving Focus, At least 3.2 : 1, 194, <11 every year).
+  const ferreeCard = results.getByTestId("result-row").filter({ hasText: "Bret Ferree" });
+  const ferreeLinkBox = await ferreeCard.getByRole("link", { name: /Bret Ferree/ }).boundingBox();
+  expect(ferreeLinkBox?.height ?? 0, "Tab 2 surgeon link height >= 44px").toBeGreaterThanOrEqual(44);
+  await expect(ferreeCard).toHaveAttribute("data-badge", "motion_preserving");
+  await expect(ferreeCard.getByTestId("card-badge")).toContainText("Motion-Preserving Focus");
+  await expect(ferreeCard.getByTestId("card-badge")).toContainText("Ratio ≥ 3.0 : 1");
+  await expect(ferreeCard.getByTestId("card-ratio")).toHaveText("At least 3.2 : 1");
+  await expect(ferreeCard).toContainText("194");
+  await expect(ferreeCard).toContainText("<11 every year (0 to 10 per year)");
+  await expect(ferreeCard.getByTestId("coverage-note")).toContainText("Active Medicare years: 2019 to 2024");
 
-  // The checkbox removes the first group.
-  await tabTo(page, page.getByLabel("Show only surgeons with a numeric ratio"));
+  // Pick a balanced/mixed card and verify exact parity with its individual profile page.
+  const balancedCard = results.locator("[data-badge=balanced]").first();
+  const balancedHref = await balancedCard.getByRole("link").first().getAttribute("href");
+  const balancedBadgeText = (await balancedCard.getByTestId("card-badge").textContent())?.trim();
+  const balancedRatioText = (await balancedCard.getByTestId("card-ratio").textContent())?.trim();
+  expect(balancedHref).toMatch(/^\/surgeon\/\d{10}$/);
+  await expect(balancedCard.getByRole("link", { name: /^\(\d{3}\) \d{3}-\d{4}$/ })).toHaveAttribute("href", /^tel:\+1\d{10}$/);
+
+  // The checkbox filters out surgeons with <11 fusions every year while keeping badge ordering.
+  await tabTo(page, page.getByLabel("Show only surgeons with published fusion counts"));
   await page.keyboard.press("Space");
-  await expect(page.getByLabel("Show only surgeons with a numeric ratio")).toBeChecked();
+  await expect(page.getByLabel("Show only surgeons with published fusion counts")).toBeChecked();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/numeric=1/);
-  await expect(page.getByTestId("tab2-results").getByRole("heading", { name: "Surgeons with a decompression-to-fusion ratio above 3.0 : 1" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: GROUP_FOCUSED })).toHaveCount(0);
   await expect(page.locator("[data-group=decompression_focused]")).toHaveCount(0);
+  const filteredBadges = await page.getByTestId("tab2-results").getByTestId("result-row").evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-badge") ?? ""),
+  );
+  expect(filteredBadges.length).toBeGreaterThan(0);
+  for (let i = 1; i < filteredBadges.length; i++) {
+    expect(BADGE_ORDER.indexOf(filteredBadges[i] as (typeof BADGE_ORDER)[number])).toBeGreaterThanOrEqual(
+      BADGE_ORDER.indexOf(filteredBadges[i - 1] as (typeof BADGE_ORDER)[number]),
+    );
+  }
+
+  // Open the balanced surgeon's profile page and verify 100% badge + ratio match.
+  await open(page, balancedHref!);
+  await expect(page.getByTestId("lumbar-badge")).toHaveText(balancedBadgeText!);
+  await expect(page.getByTestId("lumbar-ratio")).toContainText(balancedRatioText!);
 });
 
-test("Tab 2: cervical uses the 1.5 : 1 heading", async ({ page }) => {
+test("Tab 2: cervical keeps today's list with matching cervical badges sorted Motion-Preserving Focus first", async ({ page }) => {
   await open(page, "/?tab=zip&zip=45202&radius=300&region=cervical");
-  await expect(page.getByTestId("tab2-results").getByRole("heading", { name: "Surgeons with a decompression-to-fusion ratio above 1.5 : 1" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /above 3\.0 : 1/ })).toHaveCount(0);
-  await expect(page.locator("[data-group=numeric_ratio]").first()).toContainText("Cervical decompressions");
+  const results = page.getByTestId("tab2-results");
+  await expect(results).toBeVisible();
+  const rows = results.getByTestId("result-row");
+  expect(await rows.count()).toBeGreaterThan(0);
+  const first = rows.first();
+  await expect(first.getByTestId("card-badge")).toContainText("Cervical (neck)");
+  await expect(first).toContainText("Cervical decompressions");
+  const href = await first.getByRole("link").first().getAttribute("href");
+  const cardBadge = (await first.getByTestId("card-badge").textContent())?.trim();
+  const cardRatio = (await first.getByTestId("card-ratio").textContent())?.trim();
+  await open(page, href!);
+  await expect(page.getByTestId("cervical-badge")).toHaveText(cardBadge!);
+  await expect(page.getByTestId("cervical-ratio")).toContainText(cardRatio!);
 });
 
 test("Tab 2: a ZIP with nothing within 10 miles offers a one-click wider search that works", async ({ page }) => {
@@ -406,6 +440,40 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   const first = results.getByTestId("result-row").first();
   await expect(first).toContainText("Distance");
   await expect(first).toContainText("Overall cervical ratio");
+  await expect(first.getByTestId("card-badge")).toContainText("Cervical (neck)");
+  await expect(first.getByTestId("coverage-note")).toContainText("Active Medicare years:");
+  // Tab 3 card matches the surgeon's individual profile page (cervical badge + ratio).
+  const firstLink = first.getByRole("link").first();
+  const firstLinkBox = await firstLink.boundingBox();
+  expect(firstLinkBox?.height ?? 0, "Tab 3 surgeon link height >= 44px").toBeGreaterThanOrEqual(44);
+  const firstHref = await firstLink.getAttribute("href");
+  const firstBadge = (await first.getByTestId("card-badge").textContent())?.trim();
+  const firstRatio = (await first.getByTestId("card-ratio").textContent())?.trim();
+  await open(page, firstHref!);
+  await expect(page.getByTestId("cervical-badge")).toHaveText(firstBadge!);
+  await expect(page.getByTestId("cervical-ratio")).toContainText(firstRatio!);
+
+  // Lumbar procedure on Tab 3: Dr. DiNapoli's card matches his profile page exactly.
+  await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=lumbar_fusion");
+  const dinapoliCard = page.getByTestId("tab3-results").getByTestId("result-row").filter({ hasText: "Dinapoli" });
+  await expect(dinapoliCard).toHaveAttribute("data-badge", "fusion_heavy");
+  await expect(dinapoliCard.getByTestId("card-badge")).toContainText("Fusion-Heavy Practice");
+  await expect(dinapoliCard.getByTestId("card-ratio")).toHaveText("0.45 : 1 to 0.57 : 1");
+  await expect(dinapoliCard).toContainText("63 to 73");
+  await expect(dinapoliCard).toContainText("130 to 140");
+
+  // Cervical disc replacement on Tab 3: a surgeon with no published cervical decompression or fusion
+  // counts shows Low Medicare Volume, matching his profile page.
+  await open(page, "/?tab=procedure&zip=65201&radius=50&procedure=cervical_cdr");
+  const cdrCard = page.getByTestId("tab3-results").getByTestId("result-row").filter({ hasText: "John Miles" });
+  await expect(cdrCard).toHaveAttribute("data-badge", "low_volume");
+  await expect(cdrCard.getByTestId("card-badge")).toContainText("Low Medicare Volume");
+  await expect(cdrCard.getByTestId("card-ratio")).toHaveText("Not calculated (<11 in both categories)");
+  const cdrBadgeText = (await cdrCard.getByTestId("card-badge").textContent())?.trim();
+  const cdrHref = await cdrCard.getByRole("link").first().getAttribute("href");
+  await open(page, cdrHref!);
+  await expect(page.getByTestId("cervical-badge")).toHaveText(cdrBadgeText!);
+  await expect(page.getByTestId("cervical-ratio")).toContainText("Not calculated (<11 in both categories)");
 });
 
 test("Print Results button exists on tabs with results and print view keeps inputs and results", async ({ page }) => {
@@ -618,6 +686,11 @@ test("about page is About Global Spine Evidence, with educational YouTube/Linked
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
   await expect(page.getByTestId("about-mission")).toContainText("Reduce unnecessary U.S. spinal fusions by 50% over the next five years");
+  await expect(page.getByTestId("about-methodology")).toContainText(
+    "decompression without fusion (63030, 63047, 63005, 63017, 63020, 63045, 63001, 63015) versus primary fusion procedures (22633, 22612, 22558, 22630, 22551, 22554, 22600)",
+  );
+  await expect(page.getByTestId("about-methodology")).not.toContainText("63081");
+  await expect(page.getByTestId("about-methodology")).toContainText("most patients under age 65");
   await expect(page.getByTestId("about-methodology")).toContainText("Patient Privacy (<11 Suppression):");
   await expect(page.getByTestId("about-advisory")).toContainText("Senior Clinical Advisor and Lead Video Educator");
   const yt = page.getByTestId("about-youtube").getByRole("link", { name: /@DrBretFerree/ });
