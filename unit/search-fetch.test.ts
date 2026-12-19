@@ -3,6 +3,7 @@ import {
   collectAllTab2Pages,
   collectAllYearlyMetricPages,
   groupAndVerifyYearlyMetrics,
+  mapInWaves,
 } from "@/lib/search-fetch";
 import type { SurgeonYearlyMetricsRow } from "@/lib/types";
 
@@ -104,5 +105,45 @@ describe("groupAndVerifyYearlyMetrics", () => {
     expect(() =>
       groupAndVerifyYearlyMetrics(["1548601461", "1144482746"], [row("1548601461", 2024, 17)]),
     ).toThrow("Missing yearly metrics for 1 surgeon(s).");
+  });
+});
+
+describe("mapInWaves", () => {
+  it("keeps the item order and never runs more than the wave size at once", async () => {
+    let running = 0;
+    let most = 0;
+    const items = Array.from({ length: 17 }, (_, i) => i);
+    const out = await mapInWaves(items, 4, async (n) => {
+      running += 1;
+      most = Math.max(most, running);
+      await new Promise((r) => setTimeout(r, (17 - n) % 5));
+      running -= 1;
+      return n * 10;
+    });
+    expect(out).toEqual(items.map((n) => n * 10));
+    expect(most).toBe(4);
+  });
+
+  it("returns an empty array for no items and treats a size under 1 as 1", async () => {
+    expect(await mapInWaves([], 4, async (n: number) => n)).toEqual([]);
+    let running = 0;
+    let most = 0;
+    await mapInWaves([1, 2, 3], 0, async (n) => {
+      running += 1;
+      most = Math.max(most, running);
+      await Promise.resolve();
+      running -= 1;
+      return n;
+    });
+    expect(most).toBe(1);
+  });
+
+  it("fails when any call fails", async () => {
+    await expect(
+      mapInWaves([1, 2, 3, 4, 5], 2, async (n) => {
+        if (n === 4) throw new Error("read failed");
+        return n;
+      }),
+    ).rejects.toThrow("read failed");
   });
 });

@@ -528,6 +528,28 @@ test("Tab 3: 63030 and 63047 are choices of their own; cards show that code's co
   await expect(ferree).toHaveAttribute("data-volume", "34");
 });
 
+test("Tab 3: on a phone the whole name of the chosen procedure is written out under the dropdown; wider screens show it in the dropdown", async ({ page }, info) => {
+  await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=lumbar_63047");
+  const chosen = page.getByTestId("procedure-chosen");
+  const select = page.getByLabel("Procedure", { exact: true });
+  if (info.project.name !== "phone-390") {
+    await expect(chosen).toBeHidden();
+    return;
+  }
+  await expect(chosen).toBeVisible();
+  await expect(chosen).toHaveText("Your choice: Lumbar Laminectomy for Stenosis (63047)");
+  await expect(chosen).toHaveAttribute("aria-hidden", "true");
+  // It follows a new choice before the form is sent, and stays inside the screen.
+  await select.selectOption("lumbar_63030");
+  await expect(chosen).toHaveText("Your choice: Lumbar Microdiscectomy / Laminotomy (63030)");
+  const box = await chosen.boundingBox();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+  expect(await chosen.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+  await page.getByRole("button", { name: "Find surgeons" }).click();
+  await expect(page).toHaveURL(/procedure=lumbar_63030/);
+  await expect(page.getByTestId("procedure-chosen")).toHaveText("Your choice: Lumbar Microdiscectomy / Laminotomy (63030)");
+});
+
 test("homepage: How to Use This Site box with Dr. Ferree's three bullets sits directly above the three search tabs", async ({ page }) => {
   for (const url of ["/", "/?tab=zip", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"]) {
     await open(page, url);
@@ -575,7 +597,9 @@ test("every tab shows the How to Read These Numbers callout with the Scandinavia
     await expect(legend.getByTestId("legend-green")).toContainText("Green — Motion-Preserving Focus: Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)");
     await expect(legend.getByTestId("legend-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs 1.5 to 2.9 decompressions for every 1 fusion.");
     await expect(legend.getByTestId("legend-red")).toContainText("Red — Fusion-Heavy Practice: Performs fewer than 1.5 decompressions alone for every 1 fusion");
-    await expect(legend.getByTestId("legend-gray")).toContainText("Gray — Low Medicare Volume or Mixed / Unclassified Volume:");
+    await expect(legend.getByTestId("legend-gray")).toContainText("Gray: Low Medicare Volume or Mixed / Unclassified Volume. Too few Original Medicare cases");
+    // The house-drafted gray line, as shown, has no em or en dash.
+    expect(await legend.getByTestId("legend-gray").textContent()).not.toMatch(/[\u2013\u2014]/);
   }
 });
 
@@ -706,6 +730,8 @@ test("with JavaScript off the three tabs still work as plain forms", async ({ br
   await page.goto("/?tab=procedure");
   await page.getByLabel("ZIP code", { exact: true }).fill("45202");
   await page.getByLabel("Procedure", { exact: true }).selectOption("acdf");
+  // Without scripts no "Your choice" line is shown, so none can name an old choice.
+  await expect(page.getByTestId("procedure-chosen")).toHaveCount(0);
   await page.getByRole("button", { name: "Find surgeons" }).click();
   await expect(page.getByTestId("tab3-results")).toBeVisible();
   await page.goto("/?tab=name");

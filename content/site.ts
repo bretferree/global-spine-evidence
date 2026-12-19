@@ -57,6 +57,9 @@ export const PROCEDURE_OPTIONS = [
 
 export type ProcedureKey = (typeof PROCEDURE_OPTIONS)[number]["key"];
 
+/** Before the whole name of the chosen procedure, shown under the dropdown on phones. */
+export const PROCEDURE_CHOICE_PREFIX = "Your choice:";
+
 /**
  * Choices that count one CPT code on its own (Phase 3, December 19, 2026). Each is read from the
  * published per-code counts, among the surgeons its group's search returns.

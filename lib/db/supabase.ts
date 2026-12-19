@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { CptCodeYearRow, SurgeonYearlyMetricsRow } from "@/lib/types";
-import { collectAllYearlyMetricPages } from "@/lib/search-fetch";
+import { collectAllYearlyMetricPages, mapInWaves } from "@/lib/search-fetch";
 import { normalizeNpis } from "./localpg-sql";
 
 export class RpcError extends Error {
@@ -56,6 +56,8 @@ export async function supabaseRpc(name: string, args: Record<string, unknown> | 
 
 const YEARLY_NPI_CHUNK = 50;
 const YEARLY_PAGE_SIZE = 1000;
+/** NPI chunks read at the same time for one CPT code (a 300-mile 63047 search can need 17 or more). */
+const CPT_CHUNK_CONCURRENCY = 4;
 
 /**
  * Read-only fetch of public.surgeon_yearly_metrics for a set of NPIs using the public anon key.
@@ -94,7 +96,7 @@ export async function supabaseYearlyMetrics(npis: readonly string[]): Promise<Su
 /**
  * Read-only fetch of one CPT code's published rows in public.surgeon_cpt_yearly for a set of NPIs,
  * with the public anon key (the table is publicly readable, like surgeon_yearly_metrics). Chunked and
- * paginated against the exact row count in the same way.
+ * paginated against the exact row count in the same way; at most four chunks are read at a time.
  */
 export async function supabaseCptCodeRows(npis: readonly string[], code: string): Promise<CptCodeYearRow[]> {
   const valid = normalizeNpis(npis);
@@ -108,21 +110,19 @@ export async function supabaseCptCodeRows(npis: readonly string[], code: string)
     chunks.push(valid.slice(i, i + YEARLY_NPI_CHUNK));
   }
 
-  const parts = await Promise.all(
-    chunks.map((chunk) =>
-      collectAllYearlyMetricPages<CptCodeYearRow>(async (offset, pageSize) => {
-        const { data, error, count } = await client
-          .from("surgeon_cpt_yearly")
-          .select("npi,data_year,hcpcs_cd,tot_srvcs", { count: "exact" })
-          .in("npi", chunk)
-          .eq("hcpcs_cd", code)
-          .order("npi", { ascending: true })
-          .order("data_year", { ascending: true })
-          .range(offset, offset + pageSize - 1);
-        if (error) throw new RpcError(error.message, error.code);
-        return { rows: (data ?? []) as CptCodeYearRow[], count };
-      }, YEARLY_PAGE_SIZE),
-    ),
+  const parts = await mapInWaves(chunks, CPT_CHUNK_CONCURRENCY, (chunk) =>
+    collectAllYearlyMetricPages<CptCodeYearRow>(async (offset, pageSize) => {
+      const { data, error, count } = await client
+        .from("surgeon_cpt_yearly")
+        .select("npi,data_year,hcpcs_cd,tot_srvcs", { count: "exact" })
+        .in("npi", chunk)
+        .eq("hcpcs_cd", code)
+        .order("npi", { ascending: true })
+        .order("data_year", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw new RpcError(error.message, error.code);
+      return { rows: (data ?? []) as CptCodeYearRow[], count };
+    }, YEARLY_PAGE_SIZE),
   );
   return parts.flat();
 }

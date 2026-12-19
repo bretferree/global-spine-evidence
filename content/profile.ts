@@ -40,9 +40,9 @@ export const BAR_DECOMP_LABEL = "Decompression Without Fusion";
 export const BAR_FUSION_LABEL = "Spinal Fusion";
 export const RATIO_LABEL = "Decompression-to-Fusion Ratio";
 
-/** Under the badges at the top of the surgeon page. */
+/** Under the low back badge at the top of the surgeon page. */
 export const BADGES_NOTE =
-  "The badges and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
+  "The badge and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
 
 /** Above search results that show practice pattern badges. */
 export const SEARCH_BADGES_NOTE =
@@ -70,7 +70,7 @@ export const NECK_COMBINED_LABEL = "Combined";
 export const NECK_SORT_TEXT =
   "Sorted by the combined published count of posterior cervical decompressions and cervical disc replacements, highest first, then by distance.";
 export const NECK_COUNTS_NOTE =
-  "Each count adds up the Original Medicare services CMS published for that procedure in the active years. A year with fewer than 11 is not published by CMS and is not counted here.";
+  "The posterior cervical decompression, disc replacement and combined counts add up only the Original Medicare services CMS published for those codes in the active years. CMS leaves out a code in any year when fewer than 11 patients had it with that surgeon, and such a year adds nothing to these counts. The cervical ratio and fusion count on each card count each hidden year as 0 to 10.";
 
 /** Under the bars on the surgeon page when a count was hidden in at least one year. */
 export const BOUNDS_NOTE =

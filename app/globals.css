@@ -152,6 +152,10 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
   border-radius: 6px;
 }
 .textarea { min-height: 10rem; }
+/* Under the procedure dropdown on phones, where a closed dropdown cuts long names short
+   (components/search/ProcedureField.tsx). Wider screens show the whole name in the dropdown. */
+.select-echo { margin: 0.5rem 0 0; font-weight: 700; overflow-wrap: break-word; }
+@media (min-width: 48rem) { .select-echo { display: none; } }
 .input::placeholder { color: var(--color-muted); opacity: 1; }
 .input[aria-invalid="true"],
 .select[aria-invalid="true"],

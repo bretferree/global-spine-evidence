@@ -53,6 +53,23 @@ export async function collectAllTab2Pages<T extends Tab2PageRow>(
   return [...byNpi.values()];
 }
 
+/**
+ * Call fn for every item, at most `size` calls at a time (one wave after another), and return the
+ * results in the order of the items. Keeps a long list of database reads from all starting at once.
+ */
+export async function mapInWaves<T, R>(
+  items: readonly T[],
+  size: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const waveSize = Math.max(1, Math.floor(size));
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += waveSize) {
+    out.push(...(await Promise.all(items.slice(i, i + waveSize).map(fn))));
+  }
+  return out;
+}
+
 export interface CountedPage<T> {
   rows: T[];
   count: number | null;

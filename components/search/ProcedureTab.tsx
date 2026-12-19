@@ -28,6 +28,7 @@ import type { Tab3Row } from "@/lib/types";
 import { nextRadius, parseZip5 } from "@/lib/zip";
 import { RadiusField, ZipField } from "./Fields";
 import { Pager } from "./Pager";
+import { ProcedureField } from "./ProcedureField";
 import { Tab3Card } from "./SurgeonCards";
 
 export interface ProcedureTabProps {
@@ -119,16 +120,7 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
         <input type="hidden" name="tab" value="procedure" />
         <ZipField value={zip} error={zipError} />
         <RadiusField value={radius} />
-        <div className="field">
-          <label htmlFor="procedure">Procedure</label>
-          <select id="procedure" name="procedure" className="select" defaultValue={procedure}>
-            {PROCEDURE_OPTIONS.map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <ProcedureField key={procedure} value={procedure} />
         <button type="submit" className="btn">
           Find surgeons
         </button>

@@ -31,7 +31,8 @@ export function HowToRead({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
               <span className="badge-dot" aria-hidden="true" />
               <span>
                 <strong>
-                  {item.colour} — {item.title}:
+                  {/* Dr. Ferree's lines keep his own dash; the house-drafted gray line uses a colon. */}
+                  {item.fromClient ? `${item.colour} — ${item.title}:` : `${item.colour}: ${item.title}.`}
                 </strong>{" "}
                 {item.text}
               </span>
