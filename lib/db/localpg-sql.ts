@@ -92,6 +92,22 @@ export function buildYearlyMetricsQuery(npis: readonly string[]): RpcCall {
   };
 }
 
+const CPT_CODE_RE = /^[0-9]{5}$/;
+
+/** Parameterized read-only query for one CPT code's published rows in public.surgeon_cpt_yearly across a batch of NPIs. */
+export function buildCptCodeQuery(npis: readonly string[], code: string): RpcCall {
+  const valid = normalizeNpis(npis);
+  if (!CPT_CODE_RE.test(code)) throw new Error(`Invalid CPT code: ${JSON.stringify(code)}`);
+  return {
+    text:
+      "SELECT npi, data_year, hcpcs_cd, tot_srvcs " +
+      "FROM public.surgeon_cpt_yearly " +
+      "WHERE npi = ANY($1::varchar(10)[]) AND hcpcs_cd = $2 " +
+      "ORDER BY npi ASC, data_year ASC",
+    values: [valid, code],
+  };
+}
+
 /**
  * supabase-js returns the value itself for scalar and jsonb functions and an array of
  * rows for set returning functions. A scalar function gives one row with one column

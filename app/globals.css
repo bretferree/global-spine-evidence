@@ -368,6 +368,11 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .badge-low_volume, .badge-unclassified { background: #f3f4f6; border-color: #4b5563; }
 .badge-low_volume .badge-dot, .badge-unclassified .badge-dot { background: #6b7280; }
 
+/* Color badge legend under How to Read These Numbers: each line repeats its badge's tint, border and dot. */
+.legend-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
+.legend-item { display: flex; align-items: flex-start; gap: 0.6rem; border: 3px solid var(--color-line); border-left-width: 10px; border-radius: 8px; padding: 0.6rem 0.9rem; }
+.legend-item .badge-dot { margin-top: 0.3rem; }
+
 .balance { margin: 0 0 1rem; }
 .bars { margin: 0.75rem 0; display: grid; gap: 0.6rem; }
 .bar-row dt { font-weight: 700; }

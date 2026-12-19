@@ -1,7 +1,7 @@
 import "server-only";
-import type { SurgeonYearlyMetricsRow } from "@/lib/types";
-import { localRpc, localYearlyMetrics } from "./localpg";
-import { RpcError, supabaseRpc, supabaseYearlyMetrics } from "./supabase";
+import type { CptCodeYearRow, SurgeonYearlyMetricsRow } from "@/lib/types";
+import { localCptCodeRows, localRpc, localYearlyMetrics } from "./localpg";
+import { RpcError, supabaseCptCodeRows, supabaseRpc, supabaseYearlyMetrics } from "./supabase";
 import type { Args } from "./localpg-sql";
 
 export { RpcError };
@@ -59,4 +59,15 @@ export async function fetchYearlyMetrics(npis: readonly string[]): Promise<Surge
     return await localYearlyMetrics(npis);
   }
   return await supabaseYearlyMetrics(npis);
+}
+
+/** Public read-only fetch of one CPT code's published rows in surgeon_cpt_yearly for a list of NPIs (same anon RLS on both backends). */
+export async function fetchCptCodeRows(npis: readonly string[], code: string): Promise<CptCodeYearRow[]> {
+  if (localBackendActive()) {
+    if (onVercel()) {
+      throw new Error("The local database backend is not allowed on a Vercel deployment.");
+    }
+    return await localCptCodeRows(npis, code);
+  }
+  return await supabaseCptCodeRows(npis, code);
 }

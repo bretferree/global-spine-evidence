@@ -70,6 +70,14 @@ export interface Tab3Row extends SurgeonRowBase {
   overall_years_both_reported: number | null;
 }
 
+/** One published CPT code count for one surgeon and year (public.surgeon_cpt_yearly). */
+export interface CptCodeYearRow {
+  npi: string;
+  data_year: number;
+  hcpcs_cd: string;
+  tot_srvcs: number;
+}
+
 /** Yearly lumbar and cervical counts per surgeon (public.surgeon_yearly_metrics). */
 export interface SurgeonYearlyMetricsRow {
   npi: string;

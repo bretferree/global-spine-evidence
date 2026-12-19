@@ -5,8 +5,11 @@ import { PracticeBadge } from "@/components/PracticeBadge";
 import { PrintButton } from "@/components/PrintButton";
 import { CONTACT_CAVEAT, SUPPRESSED_EXPLANATION } from "@/content/site";
 import {
+  BADGE_REGIONS,
   BADGES_NOTE,
   BAR_DECOMP_LABEL,
+  CERVICAL_NOTE,
+  CERVICAL_NOTE_TITLE,
   BAR_FUSION_LABEL,
   BOUNDS_NOTE,
   CPT_GROUP_KINDS,
@@ -112,7 +115,7 @@ export default async function SurgeonPage({ params }: { params: Params }) {
           Practice pattern
         </h2>
         <ul className="badge-list">
-          {(["lumbar", "cervical"] as const).map((region) => (
+          {BADGE_REGIONS.map((region) => (
             <PracticeBadge key={region} region={region} bounds={bounds[region]} as="li" />
           ))}
         </ul>
@@ -256,6 +259,14 @@ function RegionSection({
   return (
     <section aria-labelledby={headingId} data-testid={`${region}-section`}>
       <h2 id={headingId}>{title}</h2>
+      {region === "cervical" ? (
+        <div className="note" data-testid="cervical-note">
+          <p style={{ marginBottom: "0.25rem" }}>
+            <strong>{CERVICAL_NOTE_TITLE}</strong>
+          </p>
+          <p style={{ marginBottom: 0 }}>{CERVICAL_NOTE}</p>
+        </div>
+      ) : null}
       <SurgicalBalance region={region} bounds={bounds} who={who} />
       <TopProcedures region={region} profile={profile} bounds={bounds} />
       <h3>Multi-Year Combined Summary</h3>

@@ -1,7 +1,8 @@
 import "server-only";
 import { Pool, types } from "pg";
-import type { SurgeonYearlyMetricsRow } from "@/lib/types";
+import type { CptCodeYearRow, SurgeonYearlyMetricsRow } from "@/lib/types";
 import {
+  buildCptCodeQuery,
   buildRpcCall,
   buildSessionStatements,
   buildYearlyMetricsQuery,
@@ -69,6 +70,29 @@ export async function localYearlyMetrics(npis: readonly string[]): Promise<Surge
     await client.query("BEGIN");
     for (const s of session) await client.query(s.text, s.values);
     const result = await client.query<SurgeonYearlyMetricsRow>(query.text, query.values);
+    await client.query("COMMIT");
+    return result.rows;
+  } catch (e) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* connection already broken */
+    }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+export async function localCptCodeRows(npis: readonly string[], code: string): Promise<CptCodeYearRow[]> {
+  if (npis.length === 0) return [];
+  const query = buildCptCodeQuery(npis, code);
+  const session = buildSessionStatements({});
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    for (const s of session) await client.query(s.text, s.values);
+    const result = await client.query<CptCodeYearRow>(query.text, query.values);
     await client.query("COMMIT");
     return result.rows;
   } catch (e) {

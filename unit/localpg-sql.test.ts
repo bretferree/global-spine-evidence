@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildRpcCall, buildSessionStatements, buildYearlyMetricsQuery, normalizeNpis, shapeResult } from "@/lib/db/localpg-sql";
+import {
+  buildCptCodeQuery,
+  buildRpcCall,
+  buildSessionStatements,
+  buildYearlyMetricsQuery,
+  normalizeNpis,
+  shapeResult,
+} from "@/lib/db/localpg-sql";
 
 describe("buildRpcCall", () => {
   it("uses named notation and numbered parameters", () => {
@@ -73,5 +80,19 @@ describe("buildYearlyMetricsQuery", () => {
   it("rejects non-NPI values", () => {
     expect(() => normalizeNpis(["12345"])).toThrow();
     expect(() => normalizeNpis(["1548601461; DROP TABLE surgeons"])).toThrow();
+  });
+});
+
+describe("buildCptCodeQuery", () => {
+  it("reads one code's published rows for a batch of NPIs, with parameters", () => {
+    const q = buildCptCodeQuery(["1234567890", "1234567890", "0987654321"], "63030");
+    expect(q.text).toBe(
+      "SELECT npi, data_year, hcpcs_cd, tot_srvcs FROM public.surgeon_cpt_yearly WHERE npi = ANY($1::varchar(10)[]) AND hcpcs_cd = $2 ORDER BY npi ASC, data_year ASC",
+    );
+    expect(q.values).toEqual([["1234567890", "0987654321"], "63030"]);
+  });
+  it("refuses a code that is not five digits and an NPI that is not ten", () => {
+    expect(() => buildCptCodeQuery(["1234567890"], "6303'")).toThrow();
+    expect(() => buildCptCodeQuery(["123"], "63030")).toThrow();
   });
 });

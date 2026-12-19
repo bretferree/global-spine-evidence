@@ -1,7 +1,8 @@
 // Site-wide wording. The homepage subheadline (MISSION) and the navigation labels are
 // Dr. Ferree's (Phase 2 specification, December 17, 2026). Search cards and badges use the
 // shared practice pattern rules in content/profile.ts and lib/bounds.ts (Milestone 5,
-// December 18, 2026).
+// December 18, 2026). The "How to Use This Site" box and the two single-code procedure
+// choices (63030 and 63047) are Dr. Ferree's wording (Phase 3, December 19, 2026).
 //
 // House style for every visible text: plain English, short sentences, no em dashes
 // or en dashes, no hype words.
@@ -46,6 +47,8 @@ export const PAGE_SIZE = 100;
 
 export const PROCEDURE_OPTIONS = [
   { key: "lumbar_decomp", label: "Lumbar Decompression Without Fusion" },
+  { key: "lumbar_63030", label: "Lumbar Microdiscectomy / Laminotomy (63030)" },
+  { key: "lumbar_63047", label: "Lumbar Laminectomy for Stenosis (63047)" },
   { key: "cervical_decomp", label: "Posterior Cervical Foraminotomy / Decompression" },
   { key: "cervical_cdr", label: "Cervical Disc Replacement" },
   { key: "acdf", label: "ACDF Neck Fusion" },
@@ -53,6 +56,48 @@ export const PROCEDURE_OPTIONS = [
 ] as const;
 
 export type ProcedureKey = (typeof PROCEDURE_OPTIONS)[number]["key"];
+
+/**
+ * Choices that count one CPT code on its own (Phase 3, December 19, 2026). Each is read from the
+ * published per-code counts, among the surgeons its group's search returns.
+ */
+export const SINGLE_CODE_PROCEDURES: Partial<Record<ProcedureKey, { code: string; group: ProcedureKey }>> = {
+  lumbar_63030: { code: "63030", group: "lumbar_decomp" },
+  lumbar_63047: { code: "63047", group: "lumbar_decomp" },
+};
+
+/** The spine region each procedure choice belongs to. */
+export const PROCEDURE_REGIONS: Record<ProcedureKey, "lumbar" | "cervical"> = {
+  lumbar_decomp: "lumbar",
+  lumbar_63030: "lumbar",
+  lumbar_63047: "lumbar",
+  cervical_decomp: "cervical",
+  cervical_cdr: "cervical",
+  acdf: "cervical",
+  lumbar_fusion: "lumbar",
+};
+
+// "How to Use This Site" box, directly above the three search tabs. Dr. Ferree's words
+// (December 19, 2026); each heading is the name of its tab.
+export const HOW_TO_USE_TITLE = "How to Use This Site";
+
+export const HOW_TO_USE_ITEMS: ReadonlyArray<{ tab: TabKey; heading: string; body: string }> = [
+  {
+    tab: "name",
+    heading: "Look Up a Surgeon by Name",
+    body: "Choose this tab to check a specific surgeon's Medicare track record or compare surgeons side by side.",
+  },
+  {
+    tab: "zip",
+    heading: "Find Motion-Preserving Surgeons Near You",
+    body: "Choose this tab if you want a surgeon who follows the world's best-evidence guidelines on decompression alone vs. fusion—for example, if you have been told you need surgery for lumbar spinal stenosis, especially with degenerative spondylolisthesis. As explained in How to Read These Numbers and our videos, look for surgeons who perform substantially more decompressions alone than fusions (≥ 3.0 : 1).",
+  },
+  {
+    tab: "procedure",
+    heading: "Highest-Volume Surgeons by Procedure",
+    body: "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc, check Lumbar Microdiscectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts, particularly paired with a green motion-preserving badge.",
+  },
+];
 
 export const EVIDENCE_TYPES = [
   { key: "trial", label: "Clinical trial" },

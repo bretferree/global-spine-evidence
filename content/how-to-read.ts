@@ -2,6 +2,11 @@
 // Scandinavian benchmarks bullet is Dr. Ferree's wording (December 16, 2026).
 // The procedure volume and ratio bullet is Dr. Ferree's wording (December 17, 2026).
 // The other three bullets, title, and footnote remain house-drafted educational notes.
+// The color badge legend's green, yellow and red lines are Dr. Ferree's wording (December 19, 2026),
+// with the red line's first sentence as he confirmed it that day; the gray line, the legend's
+// title and its first sentence are house-drafted.
+
+import { BADGE_TITLES, type BadgeKind } from "@/content/profile";
 
 export const HOW_TO_READ_TITLE = "How to Read These Numbers";
 
@@ -46,3 +51,49 @@ export const HOW_TO_READ_ITEMS: ReadonlyArray<HowToReadItem> = [
 
 export const HOW_TO_READ_FOOTNOTE =
   "These numbers are for education. They are not medical advice and do not rate any surgeon.";
+
+// ---------------------------------------------------------------- color badge legend
+
+export const BADGE_LEGEND_TITLE = "Color Badge Legend";
+
+export const BADGE_LEGEND_LEAD = "Practice pattern badges are shown for the low back (lumbar) only.";
+
+export interface BadgeLegendItem {
+  /** The badge kinds this line explains; the first sets the colour of its dot. */
+  kinds: readonly BadgeKind[];
+  colour: string;
+  /** The badge name or names after the colour. */
+  title: string;
+  text: string;
+  fromClient?: boolean;
+}
+
+export const BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
+  {
+    kinds: ["motion_preserving"],
+    colour: "Green",
+    title: BADGE_TITLES.motion_preserving,
+    text: "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
+    fromClient: true,
+  },
+  {
+    kinds: ["balanced"],
+    colour: "Yellow",
+    title: BADGE_TITLES.balanced,
+    text: "Performs 1.5 to 2.9 decompressions for every 1 fusion.",
+    fromClient: true,
+  },
+  {
+    kinds: ["fusion_heavy"],
+    colour: "Red",
+    title: BADGE_TITLES.fusion_heavy,
+    text: "Performs fewer than 1.5 decompressions alone for every 1 fusion (< 1.5 : 1). (Surgeons treating trauma, tumors, or severe deformity may legitimately perform more fusions—ask about their clinical focus.)",
+    fromClient: true,
+  },
+  {
+    kinds: ["low_volume", "unclassified"],
+    colour: "Gray",
+    title: `${BADGE_TITLES.low_volume} or ${BADGE_TITLES.unclassified}`,
+    text: "Too few Original Medicare cases to calculate a ratio (Low Medicare Volume), or years CMS hid (counts under 11) leave the ratio too uncertain to place in a color group (Mixed / Unclassified Volume).",
+  },
+];

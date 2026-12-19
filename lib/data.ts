@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { fetchYearlyMetrics, rpc } from "@/lib/db";
+import { fetchCptCodeRows, fetchYearlyMetrics, rpc } from "@/lib/db";
 import { collectAllTab2Pages, groupAndVerifyYearlyMetrics } from "@/lib/search-fetch";
+import { sumCodeTotals, type CodeTotal } from "@/lib/search-build";
 import { FALLBACK_YEARS_TEXT } from "@/content/site";
 import type {
   AutocompleteRow,
@@ -77,6 +78,24 @@ export async function searchTab3(args: {
     p_offset: args.offset,
   });
   return rows ?? [];
+}
+
+/**
+ * Every row of one Tab 3 database search (all pages), for lists the page sorts itself: the neck list of
+ * Find Motion-Preserving Surgeons Near You and the single-code procedure choices. Fails if the full
+ * reported count cannot be loaded.
+ */
+export async function searchTab3All(args: { zip5: string; radius: number; procedure: string }): Promise<Tab3Row[]> {
+  return await collectAllTab2Pages(
+    (limit, offset) => searchTab3({ ...args, limit, offset }),
+    TAB2_RPC_PAGE_LIMIT,
+  );
+}
+
+/** Each surgeon's published total for one CPT code, among the given surgeons (no entry when CMS published none). */
+export async function getCodeTotalsByNpi(npis: readonly string[], code: string): Promise<Map<string, CodeTotal>> {
+  if (npis.length === 0) return new Map<string, CodeTotal>();
+  return sumCodeTotals(await fetchCptCodeRows(npis, code), code);
 }
 
 /**

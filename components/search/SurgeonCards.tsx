@@ -14,7 +14,9 @@ import {
   formatPooledCount,
   telHref,
 } from "@/lib/format";
+import type { NeckEntry } from "@/lib/search-build";
 import type { SurgeonRowBase, Tab2Row, Tab3Row } from "@/lib/types";
+import { NECK_CDR_LABEL, NECK_COMBINED_LABEL, NECK_PCF_LABEL } from "@/content/profile";
 
 function Contact({ row }: { row: SurgeonRowBase }) {
   const tel = telHref(row.phone);
@@ -81,6 +83,7 @@ export function Tab2Card({
   );
 }
 
+/** A Tab 3 card. The practice pattern badge is left out for the neck (Dr. Ferree, December 19, 2026). */
 export function Tab3Card({
   row,
   bounds,
@@ -88,21 +91,21 @@ export function Tab3Card({
 }: {
   row: Tab3Row;
   bounds: Bounds;
-  badge: Badge;
+  badge?: Badge;
 }) {
   const regionWord = row.spine_region === "cervical" ? "cervical" : "lumbar";
   const regionTitle = row.spine_region === "cervical" ? "Cervical" : "Lumbar";
   const display = ratioDisplay(bounds);
   const qualifier = ratioQualifier(display.kind);
   return (
-    <li className="card" data-testid="result-row" data-volume={row.procedure_volume ?? ""} data-badge={badge.kind}>
+    <li className="card" data-testid="result-row" data-volume={row.procedure_volume ?? ""} data-badge={badge?.kind ?? ""}>
       <h3 className="card-heading">
         <Link className="card-name-link" href={`/surgeon/${row.npi}`}>
           {row.full_name}
         </Link>
       </h3>
       {row.primary_specialty ? <p style={{ marginBottom: "0.25rem" }}>{row.primary_specialty}</p> : null}
-      <PracticeBadge region={row.spine_region} bounds={bounds} badge={badge} testId="card-badge" />
+      {badge ? <PracticeBadge region={row.spine_region} bounds={bounds} badge={badge} testId="card-badge" /> : null}
       <dl className="facts">
         <Fact label="Distance">{formatDistance(row.distance_miles)}</Fact>
         <Fact label="Procedure count">{formatPooledCount(row.procedure_volume)}</Fact>
@@ -118,6 +121,51 @@ export function Tab3Card({
           Disc replacements are counted on their own. They are not part of the ratio or the decompression and fusion counts above.
         </p>
       ) : null}
+      <Contact row={row} />
+      <p className="hint" style={{ marginTop: "0.5rem", marginBottom: 0 }} data-testid="coverage-note">
+        {cardBoundsNote(bounds)}
+      </p>
+    </li>
+  );
+}
+
+const neckCount = (n: number | null) => (n === null ? "Not published by CMS" : n.toLocaleString("en-US"));
+
+/**
+ * A neck card on Find Motion-Preserving Surgeons Near You (December 19, 2026): no practice pattern
+ * badge; the published posterior cervical decompression and cervical disc replacement counts and
+ * their sum, which sets the order, then the cervical ratio and fusion count as on the surgeon page.
+ */
+export function NeckCard({ entry, bounds, headingLevel }: { entry: NeckEntry; bounds: Bounds; headingLevel: 3 | 4 }) {
+  const { row } = entry;
+  const H = headingLevel === 3 ? "h3" : "h4";
+  const display = ratioDisplay(bounds);
+  const qualifier = ratioQualifier(display.kind);
+  return (
+    <li className="card" data-testid="result-row" data-combined={entry.combined} data-badge="">
+      <H className="card-heading">
+        <Link className="card-name-link" href={`/surgeon/${row.npi}`}>
+          {row.full_name}
+        </Link>
+      </H>
+      {row.primary_specialty ? <p style={{ marginBottom: "0.25rem" }}>{row.primary_specialty}</p> : null}
+      <dl className="facts">
+        <Fact label="Distance">{formatDistance(row.distance_miles)}</Fact>
+        <Fact label={NECK_PCF_LABEL}>
+          <span data-testid="card-pcf">{neckCount(entry.pcf)}</span>
+        </Fact>
+        <Fact label={NECK_CDR_LABEL}>
+          <span data-testid="card-cdr">{neckCount(entry.cdr)}</span>
+        </Fact>
+        <Fact label={NECK_COMBINED_LABEL}>
+          <span data-testid="card-combined">{entry.combined.toLocaleString("en-US")}</span>
+        </Fact>
+        <Fact label="Cervical decompression-to-fusion ratio">
+          <span data-testid="card-ratio">{display.text}</span>
+          {qualifier ? <span className="fact-sub">({qualifier})</span> : null}
+        </Fact>
+        <Fact label="Cervical fusions">{boundsCountText(bounds, "fusion")}</Fact>
+      </dl>
       <Contact row={row} />
       <p className="hint" style={{ marginTop: "0.5rem", marginBottom: 0 }} data-testid="coverage-note">
         {cardBoundsNote(bounds)}

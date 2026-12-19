@@ -40,7 +40,7 @@ If you forget the admin password, a developer can set a new one for your user in
 
 ### Changing the wording
 
-The main texts are in the `content` folder: the mission paragraph, the "How to Read These Numbers" box, the 7-part video series, the Pocket Card, the Evidence Library sections, the About page, the practice pattern badges on the surgeon pages, the disclaimer and the search labels. `content/README.md` lists what each file contains and identifies the wording Dr. Ferree supplied.
+The main texts are in the `content` folder: the mission paragraph, the "How to Use This Site" box, the "How to Read These Numbers" box with its color badge legend, the 7-part video series, the Pocket Card, the Evidence Library sections, the About page, the practice pattern badges on the surgeon pages, the disclaimer and the search labels. `content/README.md` lists what each file contains and identifies the wording Dr. Ferree supplied.
 
 To change one, open the file on GitHub, click the pencil icon, edit the text between the quotation marks, and click Commit changes. Vercel builds the new version and puts it live in a minute or two. If you'd rather not edit code files, send the new wording to whoever looks after the site and they can make the change.
 
@@ -107,7 +107,7 @@ CMS omits any provider-procedure cell with fewer than 11 Medicare beneficiaries 
 
 - Missing or suppressed CPT groups are stored as `NULL` (never `0`) alongside boolean suppression flags (`*_suppressed = TRUE`).
 - Single-year decompression-to-fusion ratios and percentages are stored as `NULL` whenever either the numerator or denominator is `NULL`, so the database never divides by a hidden count. Both the surgeon profile pages and the two ZIP-based search tabs work out their multi-year bounds, ratio wording and practice pattern badges from `public.surgeon_yearly_metrics` using the same rules in `lib/bounds.ts`, counting each hidden year as 0 to 10.
-- The pooled ratio in `surgeon_multiyear_metrics` divides all reported decompressions by all reported fusions for each surgeon and is kept in the database for Tab 2's qualification filter (keeping the full list of qualifying surgeons, sorted with Motion-Preserving Focus first). Visible search cards and profile pages show the 0-to-10 hidden-year bounds, ratio wording and practice pattern badges instead of a single pooled ratio.
+- The pooled ratio in `surgeon_multiyear_metrics` divides all reported decompressions by all reported fusions for each surgeon and is kept in the database for Tab 2's low back qualification filter (keeping the full list of qualifying surgeons, sorted with Motion-Preserving Focus first). Visible search cards and profile pages show the 0-to-10 hidden-year bounds, ratio wording and practice pattern badges instead of a single pooled ratio.
 - To show how far each pooled ratio can be trusted, every surgeon's multi-year row keeps the number of years each count was published (`*_decomp_years_reported`, `*_fusion_years_reported`) and the number of years in which both were published (`*_years_both_reported`). `*_has_suppressed_years` is true when at least one year of the surgeon's span (the first to the last year with any reported spine procedure) lacks either count, including years with no published row at all. The Tab 2 and Tab 3 searches return these coverage columns with every result.
 
 ## Repository layout
@@ -143,6 +143,8 @@ Search RPC functions exposed to `anon` and `authenticated` (read-only):
 - **Tab 1 full profile**: `SELECT public.get_surgeon_profile('1003018748');` (returns surgeon metadata, multi-year Lumbar and Cervical summary, year-by-year table, and per-CPT breakdown in one JSONB payload). The year-by-year table lists only years with at least one published row. A year between `years_min` and `years_max` with no entry had no published counts, so the website shows it as not published, never as zero.
 - **Tab 2 motion-preserving search**: `SELECT * FROM public.search_tab2_surgeons('45202', 50, 'lumbar', FALSE, 100, 0);` The fourth argument includes surgeons with at least 15 published decompressions and no published fusion count when set to `FALSE`. Set it to `TRUE` to keep only qualifying surgeons with published fusion counts. The website collects the matching rows, calculates the profile badges and bounds from yearly counts, then sorts by badge and minimum ratio before displaying each page.
 - **Tab 3 highest volume by procedure**: `SELECT * FROM public.search_highest_volume_by_procedure('45202', 50, 'lumbar_decomp', 100, 0);` (accepts `'lumbar_decomp'`, `'cervical_decomp'`, `'cervical_cdr'`, `'acdf'`, or `'lumbar_fusion'`, sorted by `procedure_volume DESC, distance_miles ASC`, returning the surgeon's overall Lumbar or Cervical ratio side by side with that ratio's coverage columns)
+- **Single-code choices on Tab 3 (Phase 3)**: Lumbar Microdiscectomy / Laminotomy (63030) and Lumbar Laminectomy for Stenosis (63047) need no database change. The website runs the `'lumbar_decomp'` search above for the ZIP code and distance, reads each of those surgeons' published rows for the one code from `public.surgeon_cpt_yearly` (publicly readable), adds them up over the years (the same total as the code's line in the surgeon page's Top Procedures), and sorts by that count, highest first, then distance (`lib/search-build.ts`).
+- **Neck on Tab 2 (Phase 3)**: Find Motion-Preserving Surgeons Near You, Cervical, no longer uses `search_tab2_surgeons`. The website runs the Tab 3 search for `'cervical_decomp'` (63020, 63045, 63001, 63015) and for `'cervical_cdr'` (22856) with the same ZIP code and distance, lists every surgeon either search returns once, and sorts by the two published counts added together, highest first, then distance (`lib/search-build.ts`). The checkbox keeps only surgeons with a published cervical fusion count in at least one year. Practice pattern badges are shown for the low back only (`BADGE_REGIONS` in `content/profile.ts`).
 
 ## Running the pipeline locally
 
@@ -208,8 +210,8 @@ The public website and the admin page are a Next.js app (App Router, TypeScript,
 
 | Address | What it is |
 |---|---|
-| `/` | Mission paragraph and three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. Both ZIP-based search tabs display each surgeon's profile-aligned practice pattern badge, 0-to-10 hidden-year bounds and ratio wording (`lib/bounds.ts`); Tab 2 sorts Motion-Preserving Focus surgeons first, followed by balanced and mixed practices. |
-| `/surgeon/[npi]` | Profile: practice pattern badges for Lumbar and Cervical at the top, then for each region a plain-English summary, side-by-side bars with the 2019 to 2024 bounds and the ratio (`lib/bounds.ts`), the Top Procedures list (up to five CPT codes with their published counts), the Multi-Year Combined Summary counts and the Year-by-Year table |
+| `/` | Mission paragraph, the "How to Use This Site" box (`HOW_TO_USE_ITEMS` in `content/site.ts`) directly above the three search tabs (`?tab=name`, `?tab=zip`, `?tab=procedure`). All three work with JavaScript off. Both ZIP-based search tabs display each surgeon's 0-to-10 hidden-year bounds and ratio wording (`lib/bounds.ts`), with the profile-aligned practice pattern badge on low back (lumbar) cards only. Tab 2 sorts low back surgeons Motion-Preserving Focus first, followed by balanced and mixed practices, and neck surgeons by their combined published posterior cervical decompression and cervical disc replacement counts, then distance. |
+| `/surgeon/[npi]` | Profile: the Lumbar practice pattern badge at the top (the neck shows no badge; the Cervical section starts with a short note on why), then for each region a plain-English summary, side-by-side bars with the 2019 to 2024 bounds and the ratio (`lib/bounds.ts`), the Top Procedures list (up to five CPT codes with their published counts), the Multi-Year Combined Summary counts and the Year-by-Year table |
 | `/videos` | "Spinal Fusion Myths" video library |
 | `/pocket-card` | Shared Decision-Making Pocket Card: five steps and the Red-Flag vs. Green-Flag checklist, in large text on screen, printing on one US Letter page |
 | `/evidence` | Global Evidence Library, filter by type |
@@ -262,7 +264,7 @@ export LOCAL_ADMIN_TEST_USER_ID=00000000-0000-4000-8000-00000000a001
 
 ```bash
 npm run lint && npx tsc --noEmit   # lint and types
-npm test                           # unit tests (vitest): formatting, ZIP, YouTube links, ratio bounds and badges, SQL building
+npm test                           # unit tests (vitest): formatting, ZIP, YouTube links, ratio bounds and badges, SQL building, Phase 3 list building
 npm run test:e2e                   # builds, starts the site on port 3100, runs Playwright
 ```
 

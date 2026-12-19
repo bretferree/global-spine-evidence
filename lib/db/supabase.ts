@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import type { SurgeonYearlyMetricsRow } from "@/lib/types";
+import type { CptCodeYearRow, SurgeonYearlyMetricsRow } from "@/lib/types";
 import { collectAllYearlyMetricPages } from "@/lib/search-fetch";
 import { normalizeNpis } from "./localpg-sql";
 
@@ -85,6 +85,42 @@ export async function supabaseYearlyMetrics(npis: readonly string[]): Promise<Su
           .range(offset, offset + pageSize - 1);
         if (error) throw new RpcError(error.message, error.code);
         return { rows: (data ?? []) as SurgeonYearlyMetricsRow[], count };
+      }, YEARLY_PAGE_SIZE),
+    ),
+  );
+  return parts.flat();
+}
+
+/**
+ * Read-only fetch of one CPT code's published rows in public.surgeon_cpt_yearly for a set of NPIs,
+ * with the public anon key (the table is publicly readable, like surgeon_yearly_metrics). Chunked and
+ * paginated against the exact row count in the same way.
+ */
+export async function supabaseCptCodeRows(npis: readonly string[], code: string): Promise<CptCodeYearRow[]> {
+  const valid = normalizeNpis(npis);
+  if (valid.length === 0) return [];
+  if (!/^[0-9]{5}$/.test(code)) throw new Error(`Invalid CPT code: ${JSON.stringify(code)}`);
+  const { url, key } = supabaseEnv();
+  const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < valid.length; i += YEARLY_NPI_CHUNK) {
+    chunks.push(valid.slice(i, i + YEARLY_NPI_CHUNK));
+  }
+
+  const parts = await Promise.all(
+    chunks.map((chunk) =>
+      collectAllYearlyMetricPages<CptCodeYearRow>(async (offset, pageSize) => {
+        const { data, error, count } = await client
+          .from("surgeon_cpt_yearly")
+          .select("npi,data_year,hcpcs_cd,tot_srvcs", { count: "exact" })
+          .in("npi", chunk)
+          .eq("hcpcs_cd", code)
+          .order("npi", { ascending: true })
+          .order("data_year", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw new RpcError(error.message, error.code);
+        return { rows: (data ?? []) as CptCodeYearRow[], count };
       }, YEARLY_PAGE_SIZE),
     ),
   );

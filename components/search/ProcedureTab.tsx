@@ -3,8 +3,15 @@ import { redirect } from "next/navigation";
 import { Announcer } from "@/components/Announcer";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
-import { SEARCH_BADGES_NOTE, SEARCH_BOUNDS_NOTE } from "@/content/profile";
-import { CONTACT_CAVEAT, PAGE_SIZE, PROCEDURE_OPTIONS, type ProcedureKey } from "@/content/site";
+import { BADGE_REGIONS, SEARCH_BADGES_NOTE, SEARCH_BOUNDS_NOTE, SEARCH_NUMBERS_NOTE } from "@/content/profile";
+import {
+  CONTACT_CAVEAT,
+  PAGE_SIZE,
+  PROCEDURE_OPTIONS,
+  PROCEDURE_REGIONS,
+  SINGLE_CODE_PROCEDURES,
+  type ProcedureKey,
+} from "@/content/site";
 import {
   computeBounds,
   hasHiddenYears,
@@ -13,7 +20,8 @@ import {
   type Badge,
   type Bounds,
 } from "@/lib/bounds";
-import { getYearlyMetricsByNpi, searchTab3, zipIsKnown } from "@/lib/data";
+import { getCodeTotalsByNpi, getYearlyMetricsByNpi, searchTab3, searchTab3All, zipIsKnown } from "@/lib/data";
+import { buildSingleCodeRows } from "@/lib/search-build";
 import { resultCountText } from "@/lib/format";
 import { homeHref } from "@/lib/search-params";
 import type { Tab3Row } from "@/lib/types";
@@ -42,7 +50,9 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
   const procedureLabel = PROCEDURE_OPTIONS.find((p) => p.key === procedure)?.label ?? "";
 
   const params = { zip: zip5 ?? zip, radius, procedure };
-  const region: "lumbar" | "cervical" = procedure === "lumbar_decomp" || procedure === "lumbar_fusion" ? "lumbar" : "cervical";
+  const region = PROCEDURE_REGIONS[procedure];
+  const showBadges = BADGE_REGIONS.includes(region);
+  const singleCode = SINGLE_CODE_PROCEDURES[procedure];
   let entries: Tab3Entry[] = [];
   let failed = false;
   let lastPage: number | null = null;
@@ -50,13 +60,25 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
 
   if (submitted && zip5) {
     try {
-      const rows = await searchTab3({ zip5, radius, procedure, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
-      if (rows.length === 0 && page > 1) {
-        // A page past the end: find out how many results there are.
-        const firstRow = await searchTab3({ zip5, radius, procedure, limit: 1, offset: 0 });
-        const count = firstRow[0]?.total_matching_count ?? 0;
-        if (count > 0) lastPage = Math.ceil(count / PAGE_SIZE);
-      } else if (rows.length > 0) {
+      let rows: Tab3Row[];
+      if (singleCode) {
+        // One CPT code on its own: its group's surgeons, each with that code's published count,
+        // sorted here (highest count first, then distance) and split into pages.
+        const groupRows = await searchTab3All({ zip5, radius, procedure: singleCode.group });
+        const totals = await getCodeTotalsByNpi(groupRows.map((r) => r.npi), singleCode.code);
+        const all = buildSingleCodeRows(groupRows, totals, procedure, procedureLabel);
+        rows = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+        if (rows.length === 0 && page > 1 && all.length > 0) lastPage = Math.ceil(all.length / PAGE_SIZE);
+      } else {
+        rows = await searchTab3({ zip5, radius, procedure, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+        if (rows.length === 0 && page > 1) {
+          // A page past the end: find out how many results there are.
+          const firstRow = await searchTab3({ zip5, radius, procedure, limit: 1, offset: 0 });
+          const count = firstRow[0]?.total_matching_count ?? 0;
+          if (count > 0) lastPage = Math.ceil(count / PAGE_SIZE);
+        }
+      }
+      if (rows.length > 0) {
         const yearlyByNpi = await getYearlyMetricsByNpi(rows.map((r) => r.npi));
         entries = rows.map((row) => {
           const yearly = yearlyByNpi.get(row.npi);
@@ -166,14 +188,14 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
                 </p>
               ) : null}
               <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {SEARCH_BADGES_NOTE}
+                {showBadges ? SEARCH_BADGES_NOTE : SEARCH_NUMBERS_NOTE}
               </p>
               <p className="hint" style={{ marginTop: "0.5rem" }}>
                 {CONTACT_CAVEAT}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
                 {entries.map((e) => (
-                  <Tab3Card key={e.row.npi} row={e.row} bounds={e.bounds} badge={e.badge} />
+                  <Tab3Card key={e.row.npi} row={e.row} bounds={e.bounds} badge={showBadges ? e.badge : undefined} />
                 ))}
               </ul>
               <Pager tab="procedure" params={params} page={page} total={total} />

@@ -14,11 +14,11 @@ export const BADGE_TITLES = {
 
 export type BadgeKind = keyof typeof BADGE_TITLES;
 
-/** The colour each badge is named by in the specification, for its screen-reader text. */
+/** The colour each badge is named by, for its screen-reader text (as in the color badge legend, December 19, 2026). */
 export const BADGE_COLOURS: Record<BadgeKind, string> = {
   low_volume: "gray",
   motion_preserving: "green",
-  balanced: "amber",
+  balanced: "yellow",
   fusion_heavy: "red",
   unclassified: "gray",
 };
@@ -47,6 +47,30 @@ export const BADGES_NOTE =
 /** Above search results that show practice pattern badges. */
 export const SEARCH_BADGES_NOTE =
   "The badges and numbers on this page describe public Medicare counts. They are not a rating of any surgeon.";
+
+/** Above neck (cervical) search results, which show no practice pattern badge (December 19, 2026). */
+export const SEARCH_NUMBERS_NOTE =
+  "The numbers on this page describe public Medicare counts. They are not a rating of any surgeon.";
+
+/** The spine regions that show a practice pattern badge: the low back only (Dr. Ferree, December 19, 2026). */
+export const BADGE_REGIONS: readonly ("lumbar" | "cervical")[] = ["lumbar"];
+
+// The short cervical note under the neck section of the surgeon page and above the neck results of
+// Find Motion-Preserving Surgeons Near You. House-drafted from Dr. Ferree's points (December 19, 2026),
+// for him to reword at review.
+export const CERVICAL_NOTE_TITLE = "About the neck numbers";
+
+export const CERVICAL_NOTE =
+  "In patients 65 and older, almost all U.S. and Scandinavian surgeons perform more ACDFs (anterior cervical discectomy and fusion) than motion-preserving neck procedures, because cervical disc replacement is mainly used in younger patients under 65. For that reason, practice pattern badges are shown for the low back only. In Medicare data, the combined count of posterior cervical decompressions (foraminotomy and laminectomy: 63020, 63045, 63001 and 63015) and cervical disc replacements (22856) is the clearest sign of a surgeon's experience with motion-preserving neck surgery.";
+
+/** Neck results of Find Motion-Preserving Surgeons Near You (December 19, 2026). */
+export const NECK_PCF_LABEL = "Posterior cervical decompressions (63020, 63045, 63001, 63015)";
+export const NECK_CDR_LABEL = "Cervical disc replacements (22856)";
+export const NECK_COMBINED_LABEL = "Combined";
+export const NECK_SORT_TEXT =
+  "Sorted by the combined published count of posterior cervical decompressions and cervical disc replacements, highest first, then by distance.";
+export const NECK_COUNTS_NOTE =
+  "Each count adds up the Original Medicare services CMS published for that procedure in the active years. A year with fewer than 11 is not published by CMS and is not counted here.";
 
 /** Under the bars on the surgeon page when a count was hidden in at least one year. */
 export const BOUNDS_NOTE =

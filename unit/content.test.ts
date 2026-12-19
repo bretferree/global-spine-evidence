@@ -18,11 +18,17 @@ function strings(value: unknown, out: string[] = []): string[] {
 
 // House-drafted strings (Dr. Ferree's own verbatim wording keeps his punctuation and phrasing as supplied).
 const houseDrafted = [
-  site,
+  // The "How to Use This Site" bullets are Dr. Ferree's words (December 19, 2026).
+  Object.entries(site)
+    .filter(([key]) => key !== "HOW_TO_USE_ITEMS")
+    .map(([, value]) => value),
   disclaimer,
   howToRead.HOW_TO_READ_TITLE,
   howToRead.HOW_TO_READ_FOOTNOTE,
   howToRead.HOW_TO_READ_ITEMS.filter((item) => !item.fromClient).map((item) => [item.heading, item.body]),
+  howToRead.BADGE_LEGEND_TITLE,
+  howToRead.BADGE_LEGEND_LEAD,
+  howToRead.BADGE_LEGEND_ITEMS.filter((item) => !item.fromClient).map((item) => [item.colour, item.title, item.text]),
   pocket.CHECKLIST_COLUMNS,
   evidence.EVIDENCE_TITLE,
   evidence.EVIDENCE_INTRO,
@@ -31,6 +37,14 @@ const houseDrafted = [
   evidence.KEY_CITATIONS_TITLE,
   profile.BADGES_NOTE,
   profile.SEARCH_BADGES_NOTE,
+  profile.SEARCH_NUMBERS_NOTE,
+  profile.CERVICAL_NOTE_TITLE,
+  profile.CERVICAL_NOTE,
+  profile.NECK_PCF_LABEL,
+  profile.NECK_CDR_LABEL,
+  profile.NECK_COMBINED_LABEL,
+  profile.NECK_SORT_TEXT,
+  profile.NECK_COUNTS_NOTE,
   profile.BOUNDS_NOTE,
   profile.SEARCH_BOUNDS_NOTE,
   profile.SURGICAL_BALANCE_TITLE,
@@ -178,7 +192,7 @@ describe("content requirements", () => {
       "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions using peer-reviewed randomized trials, international spine registries, and public CMS Medicare data.",
     );
   });
-  it("lists the five navigation items (no Nominate a Surgeon) and five procedures", () => {
+  it("lists the five navigation items (no Nominate a Surgeon) and seven procedures", () => {
     expect(site.NAV_ITEMS.map((n) => n.label)).toEqual([
       "Find a Surgeon",
       "Videos",
@@ -187,7 +201,71 @@ describe("content requirements", () => {
       "About Global Spine Evidence",
     ]);
     expect(site.NAV_ITEMS.map((n) => n.href)).not.toContain("/nominate");
-    expect(site.PROCEDURE_OPTIONS).toHaveLength(5);
+    expect(site.PROCEDURE_OPTIONS).toHaveLength(7);
     expect(site.RADIUS_OPTIONS).toEqual([10, 25, 50, 100, 300]);
+  });
+});
+
+describe("Phase 3 (December 19, 2026)", () => {
+  it("How to Use This Site has Dr. Ferree's three bullets, one per tab, in the tab order", () => {
+    expect(site.HOW_TO_USE_TITLE).toBe("How to Use This Site");
+    expect(site.HOW_TO_USE_ITEMS.map((i) => i.tab)).toEqual(site.SEARCH_TABS.map((t) => t.key));
+    expect(site.HOW_TO_USE_ITEMS.map((i) => i.heading)).toEqual(site.SEARCH_TABS.map((t) => t.label));
+    expect(site.HOW_TO_USE_ITEMS[0].body).toBe(
+      "Choose this tab to check a specific surgeon's Medicare track record or compare surgeons side by side.",
+    );
+    expect(site.HOW_TO_USE_ITEMS[1].body).toBe(
+      "Choose this tab if you want a surgeon who follows the world's best-evidence guidelines on decompression alone vs. fusion—for example, if you have been told you need surgery for lumbar spinal stenosis, especially with degenerative spondylolisthesis. As explained in How to Read These Numbers and our videos, look for surgeons who perform substantially more decompressions alone than fusions (≥ 3.0 : 1).",
+    );
+    expect(site.HOW_TO_USE_ITEMS[2].body).toBe(
+      "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc, check Lumbar Microdiscectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts, particularly paired with a green motion-preserving badge.",
+    );
+  });
+
+  it("the color badge legend uses Dr. Ferree's green, yellow and red lines, the confirmed red wording, and a gray line", () => {
+    const items = howToRead.BADGE_LEGEND_ITEMS;
+    expect(items.map((i) => i.colour)).toEqual(["Green", "Yellow", "Red", "Gray"]);
+    expect(items.map((i) => i.title)).toEqual([
+      "Motion-Preserving Focus",
+      "Balanced / Mixed Practice",
+      "Fusion-Heavy Practice",
+      "Low Medicare Volume or Mixed / Unclassified Volume",
+    ]);
+    expect(items[0].text).toBe(
+      "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
+    );
+    expect(items[1].text).toBe("Performs 1.5 to 2.9 decompressions for every 1 fusion.");
+    expect(items[2].text.startsWith("Performs fewer than 1.5 decompressions alone for every 1 fusion")).toBe(true);
+    expect(items[2].text).toContain(
+      "(Surgeons treating trauma, tumors, or severe deformity may legitimately perform more fusions—ask about their clinical focus.)",
+    );
+    expect(items[3].text).toContain("(Low Medicare Volume)");
+    expect(items[3].text).toContain("(Mixed / Unclassified Volume)");
+    // Every badge kind is explained exactly once.
+    const kinds = items.flatMap((i) => i.kinds);
+    expect([...kinds].sort()).toEqual(Object.keys(profile.BADGE_TITLES).sort());
+  });
+
+  it("the screen-reader colour names match the legend", () => {
+    for (const item of howToRead.BADGE_LEGEND_ITEMS) {
+      for (const kind of item.kinds) expect(profile.BADGE_COLOURS[kind]).toBe(item.colour.toLowerCase());
+    }
+  });
+
+  it("63030 and 63047 are their own procedure choices next to the combined lumbar decompression choice", () => {
+    expect(site.PROCEDURE_OPTIONS.slice(0, 3)).toEqual([
+      { key: "lumbar_decomp", label: "Lumbar Decompression Without Fusion" },
+      { key: "lumbar_63030", label: "Lumbar Microdiscectomy / Laminotomy (63030)" },
+      { key: "lumbar_63047", label: "Lumbar Laminectomy for Stenosis (63047)" },
+    ]);
+    expect(site.SINGLE_CODE_PROCEDURES.lumbar_63030).toEqual({ code: "63030", group: "lumbar_decomp" });
+    expect(site.SINGLE_CODE_PROCEDURES.lumbar_63047).toEqual({ code: "63047", group: "lumbar_decomp" });
+    for (const p of site.PROCEDURE_OPTIONS) expect(site.PROCEDURE_REGIONS[p.key]).toMatch(/^(lumbar|cervical)$/);
+  });
+
+  it("practice pattern badges are shown for the low back only, and the cervical note names the five codes", () => {
+    expect(profile.BADGE_REGIONS).toEqual(["lumbar"]);
+    for (const code of ["63020", "63045", "63001", "63015", "22856"]) expect(profile.CERVICAL_NOTE).toContain(code);
+    expect(profile.CERVICAL_NOTE).toContain("65 and older");
   });
 });
