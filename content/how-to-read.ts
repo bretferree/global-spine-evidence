@@ -3,7 +3,8 @@
 // The procedure volume and ratio bullet is Dr. Ferree's wording (December 17, 2026).
 // The other three bullets, title, and footnote remain house-drafted educational notes.
 // The color badge legend's green, yellow and red lines are Dr. Ferree's wording (December 19, 2026),
-// with the red line's first sentence as he confirmed it that day; the gray line, the legend's
+// with the red line's first sentence as he confirmed it that day and the yellow line's second
+// and third sentences added with his approval on December 20, 2026; the gray line, the legend's
 // title and its first sentence are house-drafted.
 
 import { BADGE_TITLES, type BadgeKind } from "@/content/profile";
