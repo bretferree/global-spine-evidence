@@ -647,7 +647,7 @@ test("every tab shows the How to Read These Numbers callout with the Scandinavia
     const legend = callout.getByTestId("badge-legend");
     await expect(legend.getByRole("heading", { name: "Color Badge Legend" })).toBeVisible();
     await expect(legend.getByTestId("legend-green")).toContainText("Green — Motion-Preserving Focus: Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)");
-    await expect(legend.getByTestId("legend-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs 1.5 to 2.9 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.");
+    await expect(legend.getByTestId("legend-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.");
     await expect(legend.getByTestId("legend-red")).toContainText("Red — Fusion-Heavy Practice: Performs fewer than 1.5 decompressions alone for every 1 fusion");
     await expect(legend.getByTestId("legend-gray")).toContainText("Gray: Low Medicare Volume or Mixed / Unclassified Volume. Too few Original Medicare cases");
     // The house-drafted gray line, as shown, has no em or en dash.

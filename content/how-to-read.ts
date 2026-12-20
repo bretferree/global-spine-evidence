@@ -4,9 +4,10 @@
 // at his request, once his skill and judgment box above "How to Use This Site" made the same point.
 // The other three bullets, title, and footnote remain house-drafted educational notes.
 // The color badge legend's green, yellow and red lines are Dr. Ferree's wording (December 19, 2026),
-// with the red line's first sentence as he confirmed it that day and the yellow line's second
-// and third sentences added with his approval on December 20, 2026; the gray line, the legend's
-// title and its first sentence are house-drafted.
+// with the red line's first sentence as he confirmed it that day, the yellow line's second
+// and third sentences added with his approval on December 20, 2026, and the yellow line's first
+// sentence as he updated it later that day; the gray line, the legend's title and its first
+// sentence are house-drafted.
 
 import { BADGE_TITLES, type BadgeKind } from "@/content/profile";
 
@@ -72,7 +73,7 @@ export const BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
     kinds: ["balanced"],
     colour: "Yellow",
     title: BADGE_TITLES.balanced,
-    text: "Performs 1.5 to 2.9 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
+    text: "Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
     fromClient: true,
   },
   {

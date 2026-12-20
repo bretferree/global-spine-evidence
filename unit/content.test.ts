@@ -246,9 +246,10 @@ describe("Phase 3 (December 19, 2026)", () => {
     expect(items[0].text).toBe(
       "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
     );
-    // The yellow line's second and third sentences were added on Dr. Ferree's approval, December 20, 2026.
+    // The yellow line's second and third sentences were added on Dr. Ferree's approval, December 20, 2026,
+    // and its first sentence is the one he updated later that day.
     expect(items[1].text).toBe(
-      "Performs 1.5 to 2.9 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
+      "Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
     );
     expect(items[2].text.startsWith("Performs fewer than 1.5 decompressions alone for every 1 fusion")).toBe(true);
     expect(items[2].text).toContain(
