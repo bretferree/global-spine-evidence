@@ -16,6 +16,11 @@ test("pocket card shows the five steps and the checklist in large text on screen
     "Step 1: Verify Your Surgeon's Medicare Practice Pattern Before Your Visit",
   );
   await expect(steps.nth(0)).toContainText("What to Ask if Their Ratio Is Low:");
+  // Step 1's question as Dr. Ferree gave it on December 20, 2026, without "or disc herniations".
+  await expect(steps.nth(0)).toContainText(
+    "or do you routinely fuse patients with standard spinal stenosis?\"",
+  );
+  await expect(steps.nth(0)).not.toContainText("or disc herniations");
   await expect(steps.nth(1)).toContainText("80% to 95% of patients with acute lumbar disc herniations");
   await expect(steps.nth(2)).toContainText("Swedish Spinal Stenosis Study (SSSS)");
   await expect(steps.nth(3)).toContainText("Swespine");

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Announcer } from "@/components/Announcer";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
-import { BADGE_REGIONS, SEARCH_BADGES_NOTE, SEARCH_BOUNDS_NOTE, SEARCH_NUMBERS_NOTE } from "@/content/profile";
+import { BADGE_REGIONS, LOW_BACK_NOTE, LOW_BACK_NOTE_TITLE, SEARCH_BADGES_NOTE, SEARCH_BOUNDS_NOTE } from "@/content/profile";
 import {
   CONTACT_CAVEAT,
   PAGE_SIZE,
@@ -29,7 +29,7 @@ import { nextRadius, parseZip5 } from "@/lib/zip";
 import { RadiusField, ZipField } from "./Fields";
 import { Pager } from "./Pager";
 import { ProcedureField } from "./ProcedureField";
-import { Tab3Card } from "./SurgeonCards";
+import { Tab3Card, type LowBack } from "./SurgeonCards";
 
 export interface ProcedureTabProps {
   submitted: boolean;
@@ -43,6 +43,8 @@ interface Tab3Entry {
   row: Tab3Row;
   bounds: Bounds;
   badge: Badge;
+  /** The surgeon's low back bounds and badge, for the neck procedures' cards (December 20, 2026). */
+  lowBack: LowBack;
 }
 
 export async function ProcedureTab({ submitted, zip, radius, procedure, page }: ProcedureTabProps) {
@@ -88,7 +90,8 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
           }
           const bounds = computeBounds(regionYearCounts(yearly, region));
           const badge = practiceBadge(bounds);
-          return { row, bounds, badge };
+          const lowBackBounds = region === "lumbar" ? bounds : computeBounds(regionYearCounts(yearly, "lumbar"));
+          return { row, bounds, badge, lowBack: { bounds: lowBackBounds, badge: practiceBadge(lowBackBounds) } };
         });
       }
     } catch {
@@ -116,7 +119,7 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
 
   return (
     <>
-      <form method="get" action="/" role="search" aria-label="Find the highest-volume surgeons by procedure" noValidate>
+      <form method="get" action="/" role="search" aria-label="Find surgeons with high procedure counts" noValidate>
         <input type="hidden" name="tab" value="procedure" />
         <ZipField value={zip} error={zipError} />
         <RadiusField value={radius} />
@@ -174,20 +177,34 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
                 {total > entries.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
               </p>
               <PrintButton />
+              {showBadges ? null : (
+                <div className="note" data-testid="low-back-note">
+                  <p style={{ marginBottom: "0.25rem" }}>
+                    <strong>{LOW_BACK_NOTE_TITLE}</strong>
+                  </p>
+                  <p style={{ marginBottom: 0 }}>{LOW_BACK_NOTE}</p>
+                </div>
+              )}
               {anyHidden ? (
                 <p className="note" style={{ marginTop: "1rem" }}>
                   {SEARCH_BOUNDS_NOTE}
                 </p>
               ) : null}
               <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {showBadges ? SEARCH_BADGES_NOTE : SEARCH_NUMBERS_NOTE}
+                {SEARCH_BADGES_NOTE}
               </p>
               <p className="hint" style={{ marginTop: "0.5rem" }}>
                 {CONTACT_CAVEAT}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
                 {entries.map((e) => (
-                  <Tab3Card key={e.row.npi} row={e.row} bounds={e.bounds} badge={showBadges ? e.badge : undefined} />
+                  <Tab3Card
+                    key={e.row.npi}
+                    row={e.row}
+                    bounds={e.bounds}
+                    badge={showBadges ? e.badge : undefined}
+                    lowBack={showBadges ? undefined : e.lowBack}
+                  />
                 ))}
               </ul>
               <Pager tab="procedure" params={params} page={page} total={total} />

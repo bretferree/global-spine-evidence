@@ -8,11 +8,12 @@ import {
   BADGE_TITLES,
   CERVICAL_NOTE,
   CERVICAL_NOTE_TITLE,
+  LOW_BACK_NOTE,
+  LOW_BACK_NOTE_TITLE,
   NECK_COUNTS_NOTE,
   NECK_SORT_TEXT,
   SEARCH_BADGES_NOTE,
   SEARCH_BOUNDS_NOTE,
-  SEARCH_NUMBERS_NOTE,
   type BadgeKind,
 } from "@/content/profile";
 import { CONTACT_CAVEAT, PAGE_SIZE } from "@/content/site";
@@ -34,14 +35,13 @@ import type { Tab2Row } from "@/lib/types";
 import { nextRadius, parseZip5 } from "@/lib/zip";
 import { RadiusField, ZipField } from "./Fields";
 import { Pager } from "./Pager";
-import { NeckCard, Tab2Card } from "./SurgeonCards";
+import { NeckCard, Tab2Card, type LowBack } from "./SurgeonCards";
 
 export interface ZipTabProps {
   submitted: boolean;
   zip: string;
   radius: number;
   region: "lumbar" | "cervical";
-  numericOnly: boolean;
   page: number;
 }
 
@@ -56,7 +56,10 @@ export async function ZipTab(props: ZipTabProps) {
   return props.region === "cervical" ? <NeckZipTab {...props} /> : <LumbarZipTab {...props} />;
 }
 
-function ZipForm({ zip, zipError, radius, region, numericOnly }: { zip: string; zipError?: string; radius: number; region: "lumbar" | "cervical"; numericOnly: boolean }) {
+// The "Show only surgeons with published fusion counts" checkbox was taken off this form on
+// December 20, 2026 (Dr. Ferree), so no surgeon whose yearly fusion counts CMS hid is filtered out;
+// an old address with numeric=1 now shows the whole list.
+function ZipForm({ zip, zipError, radius, region }: { zip: string; zipError?: string; radius: number; region: "lumbar" | "cervical" }) {
   return (
     <form method="get" action="/" role="search" aria-label="Find motion-preserving surgeons near you" noValidate>
       <input type="hidden" name="tab" value="zip" />
@@ -68,10 +71,6 @@ function ZipForm({ zip, zipError, radius, region, numericOnly }: { zip: string; 
           <option value="lumbar">Lumbar (low back)</option>
           <option value="cervical">Cervical (neck)</option>
         </select>
-      </div>
-      <div className="field check">
-        <input id="numeric" name="numeric" type="checkbox" value="1" defaultChecked={numericOnly} />
-        <label htmlFor="numeric">Show only surgeons with published fusion counts</label>
       </div>
       <button type="submit" className="btn">
         Find surgeons
@@ -110,13 +109,14 @@ function UnknownZip({ zip5 }: { zip5: string | null }) {
 interface NeckShown {
   entry: NeckEntry;
   bounds: Bounds;
+  lowBack: LowBack;
 }
 
 /** Neck: every surgeon with a published posterior cervical decompression or disc replacement count, by their sum, then distance. */
-async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }: ZipTabProps) {
+async function NeckZipTab({ submitted, zip, radius, region, page }: ZipTabProps) {
   const zip5 = parseZip5(zip);
   const zipError = submitted && !zip5 ? "Enter a 5 digit ZIP code, for example 45202." : undefined;
-  const params = { zip: zip5 ?? zip, radius, region, numeric: numericOnly, page: undefined };
+  const params = { zip: zip5 ?? zip, radius, region, page: undefined };
   let all: NeckEntry[] = [];
   let shown: NeckShown[] = [];
   let failed = false;
@@ -129,7 +129,7 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
         searchTab3All({ zip5, radius, procedure: "cervical_decomp" }),
         searchTab3All({ zip5, radius, procedure: "cervical_cdr" }),
       ]);
-      all = combineNeckRows(pcfRows, cdrRows, numericOnly);
+      all = combineNeckRows(pcfRows, cdrRows, false);
       const maxPage = Math.ceil(all.length / PAGE_SIZE);
       if (all.length > 0 && page > maxPage) lastPage = maxPage;
       const pageEntries = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -140,7 +140,14 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
           if (!yearly || yearly.length === 0) {
             throw new Error(`Missing yearly metrics for surgeon ${entry.row.npi}.`);
           }
-          return { entry, bounds: computeBounds(regionYearCounts(yearly, "cervical")) };
+          // The low back badge comes from the same yearly rows, as on the surgeon page: with no
+          // published low back count in any year it is the gray Low Medicare Volume badge.
+          const lowBackBounds = computeBounds(regionYearCounts(yearly, "lumbar"));
+          return {
+            entry,
+            bounds: computeBounds(regionYearCounts(yearly, "cervical")),
+            lowBack: { bounds: lowBackBounds, badge: practiceBadge(lowBackBounds) },
+          };
         });
       }
     } catch {
@@ -169,7 +176,7 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
 
   return (
     <>
-      <ZipForm zip={zip} zipError={zipError} radius={radius} region={region} numericOnly={numericOnly} />
+      <ZipForm zip={zip} zipError={zipError} radius={radius} region={region} />
       <ZipErrors zipError={zipError} failed={failed} />
 
       {showResults ? (
@@ -187,7 +194,7 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
           ) : total === 0 ? (
             <div className="card" style={{ marginBottom: "1rem" }}>
               <p>
-                No surgeons with a published posterior cervical decompression or cervical disc replacement count{numericOnly ? " and a published cervical fusion count" : ""} are within {radius} miles of ZIP code {zip5}.
+                No surgeons with a published posterior cervical decompression or cervical disc replacement count are within {radius} miles of ZIP code {zip5}.
               </p>
               {next ? (
                 <Link className="btn no-print" href={homeHref("zip", { ...params, radius: next })} data-testid="expand-radius">
@@ -200,7 +207,7 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
           ) : (
             <>
               <p className="print-only">
-                Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, cervical region{numericOnly ? ", published fusion counts only" : ""}.
+                Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, cervical region.
                 {total > shown.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
               </p>
               <PrintButton />
@@ -213,6 +220,12 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
                 </p>
                 <p style={{ marginBottom: 0 }}>{CERVICAL_NOTE}</p>
               </div>
+              <div className="note" data-testid="low-back-note">
+                <p style={{ marginBottom: "0.25rem" }}>
+                  <strong>{LOW_BACK_NOTE_TITLE}</strong>
+                </p>
+                <p style={{ marginBottom: 0 }}>{LOW_BACK_NOTE}</p>
+              </div>
               <p className="hint" style={{ marginTop: "0.75rem" }}>
                 {NECK_COUNTS_NOTE}
               </p>
@@ -222,14 +235,14 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
                 </p>
               ) : null}
               <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {SEARCH_NUMBERS_NOTE}
+                {SEARCH_BADGES_NOTE}
               </p>
               <p className="hint" style={{ marginTop: "0.5rem" }}>
                 {CONTACT_CAVEAT}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
                 {shown.map((s) => (
-                  <NeckCard key={s.entry.row.npi} entry={s.entry} bounds={s.bounds} headingLevel={3} />
+                  <NeckCard key={s.entry.row.npi} entry={s.entry} bounds={s.bounds} lowBack={s.lowBack} headingLevel={3} />
                 ))}
               </ul>
               <Pager tab="zip" params={params} page={page} total={total} />
@@ -244,11 +257,11 @@ async function NeckZipTab({ submitted, zip, radius, region, numericOnly, page }:
   );
 }
 
-async function LumbarZipTab({ submitted, zip, radius, region, numericOnly, page }: ZipTabProps) {
+async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProps) {
   const zip5 = parseZip5(zip);
   const zipError = submitted && !zip5 ? "Enter a 5 digit ZIP code, for example 45202." : undefined;
 
-  const params = { zip: zip5 ?? zip, radius, region, numeric: numericOnly, page: undefined };
+  const params = { zip: zip5 ?? zip, radius, region, page: undefined };
   let sortedEntries: Tab2Entry[] = [];
   let failed = false;
   let lastPage: number | null = null;
@@ -256,7 +269,7 @@ async function LumbarZipTab({ submitted, zip, radius, region, numericOnly, page 
 
   if (submitted && zip5) {
     try {
-      const allRows = await searchTab2All({ zip5, radius, region, numericOnly });
+      const allRows = await searchTab2All({ zip5, radius, region, numericOnly: false });
       if (allRows.length > 0) {
         const yearlyByNpi = await getYearlyMetricsByNpi(allRows.map((r) => r.npi));
         sortedEntries = allRows
@@ -329,7 +342,7 @@ async function LumbarZipTab({ submitted, zip, radius, region, numericOnly, page 
 
   return (
     <>
-      <ZipForm zip={zip} zipError={zipError} radius={radius} region={region} numericOnly={numericOnly} />
+      <ZipForm zip={zip} zipError={zipError} radius={radius} region={region} />
       <ZipErrors zipError={zipError} failed={failed} />
 
       {showResults ? (
@@ -360,7 +373,7 @@ async function LumbarZipTab({ submitted, zip, radius, region, numericOnly, page 
           ) : (
             <>
               <p className="print-only">
-                Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, {regionWord} region{numericOnly ? ", published fusion counts only" : ""}.
+                Printed from Global Spine Evidence. ZIP code {zip5}, within {radius} miles, {regionWord} region.
                 {total > pageEntries.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
               </p>
               <PrintButton />

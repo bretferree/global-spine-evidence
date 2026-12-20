@@ -44,16 +44,26 @@ export const RATIO_LABEL = "Decompression-to-Fusion Ratio";
 export const BADGES_NOTE =
   "The badge and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
 
-/** Above search results that show practice pattern badges. */
+/** Above search results that show practice pattern badges (every search result since December 20, 2026). */
 export const SEARCH_BADGES_NOTE =
   "The badges and numbers on this page describe public Medicare counts. They are not a rating of any surgeon.";
 
-/** Above neck (cervical) search results, which show no practice pattern badge (December 19, 2026). */
-export const SEARCH_NUMBERS_NOTE =
-  "The numbers on this page describe public Medicare counts. They are not a rating of any surgeon.";
-
 /** The spine regions that show a practice pattern badge: the low back only (Dr. Ferree, December 19, 2026). */
 export const BADGE_REGIONS: readonly ("lumbar" | "cervical")[] = ["lumbar"];
+
+/**
+ * On neck search cards, the label before the surgeon's low back badge, so it is not taken for a
+ * neck ratio (Dr. Ferree, December 20, 2026).
+ */
+export const LOW_BACK_BADGE_LABEL = "Low Back Practice Pattern:";
+
+// Under the "About the neck numbers" note on the neck results of Find Motion-Preserving Surgeons
+// Near You, and above the neck results of Surgeons With High Procedure Counts: why the low back
+// badge is shown on neck cards. Dr. Ferree's words (December 20, 2026).
+export const LOW_BACK_NOTE_TITLE = "Why we show each surgeon's Low Back Practice Badge here:";
+
+export const LOW_BACK_NOTE =
+  "Because almost all U.S. and Scandinavian surgeons perform more ACDFs than motion-preserving neck procedures in patients 65 and older, neck counts alone do not separate conservative practices from fusion-heavy ones. Showing each surgeon's Low Back Practice Pattern badge helps you identify surgeons who consistently favor motion preservation in the lumbar spine—a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.";
 
 // The short cervical note under the neck section of the surgeon page and above the neck results of
 // Find Motion-Preserving Surgeons Near You. House-drafted from Dr. Ferree's points (December 19, 2026),

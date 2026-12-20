@@ -210,6 +210,12 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
   padding: 1rem 1.25rem;
   margin: 1.5rem 0;
 }
+/* The homepage skill and judgment box (December 20, 2026): set apart from the How to Use box below it. */
+.callout-key {
+  border-width: 4px;
+  border-left-width: 12px;
+  background: #fff;
+}
 .note {
   border-left: 8px solid var(--color-brand);
   background: var(--color-note);

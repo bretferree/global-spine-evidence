@@ -1,6 +1,6 @@
 // Pure list building for the Phase 3 searches (December 19, 2026). No I/O, so the unit tests can run it.
 //
-// - Highest-Volume Surgeons by Procedure, single-code choices (63030, 63047): the surgeons its group's
+// - Surgeons With High Procedure Counts, single-code choices (63030, 63047): the surgeons its group's
 //   search returns (Lumbar Decompression Without Fusion), each with the published count of that one
 //   code added up over the years CMS published it, highest first, then distance.
 // - Find Motion-Preserving Surgeons Near You, neck: every surgeon within the distance with a published

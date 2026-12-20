@@ -18,9 +18,10 @@ function strings(value: unknown, out: string[] = []): string[] {
 
 // House-drafted strings (Dr. Ferree's own verbatim wording keeps his punctuation and phrasing as supplied).
 const houseDrafted = [
-  // The "How to Use This Site" bullets are Dr. Ferree's words (December 19, 2026).
+  // The "How to Use This Site" bullets (December 19, 2026) and the skill and judgment box
+  // (December 20, 2026) are Dr. Ferree's words.
   Object.entries(site)
-    .filter(([key]) => key !== "HOW_TO_USE_ITEMS")
+    .filter(([key]) => !["HOW_TO_USE_ITEMS", "SKILL_JUDGMENT_TITLE", "SKILL_JUDGMENT_ITEMS"].includes(key))
     .map(([, value]) => value),
   disclaimer,
   howToRead.HOW_TO_READ_TITLE,
@@ -37,7 +38,6 @@ const houseDrafted = [
   evidence.KEY_CITATIONS_TITLE,
   profile.BADGES_NOTE,
   profile.SEARCH_BADGES_NOTE,
-  profile.SEARCH_NUMBERS_NOTE,
   profile.CERVICAL_NOTE_TITLE,
   profile.CERVICAL_NOTE,
   profile.NECK_PCF_LABEL,
@@ -78,13 +78,14 @@ describe("content requirements", () => {
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("above 3.0 : 1");
     expect(howToRead.HOW_TO_READ_ITEMS[0].body).toBe(howToRead.SCANDINAVIAN_BENCHMARK_TEXT);
   });
-  it("has Dr. Ferree's procedure volume and ratio bullet, word for word, after the Scandinavian benchmarks", () => {
-    const item = howToRead.HOW_TO_READ_ITEMS[1];
-    expect(item.fromClient).toBe(true);
-    expect(`${item.heading}. ${item.body}`).toBe(
-      "How procedure volume and ratio work together (skill + judgment). Published surgical research consistently links higher surgeon procedure volume with lower complication rates and better technical execution. Pairing high volume in a specific procedure (such as lumbar microdiscectomy, laminectomy, posterior cervical foraminotomy, or ACDF) with a higher decompression-to-fusion ratio helps patients identify surgeons who combine strong technical skill with conservative, evidence-based surgical judgment.",
-    );
-    expect(howToRead.HOW_TO_READ_ITEMS).toHaveLength(5);
+  it("no longer has the procedure volume and ratio bullet, which the skill and judgment box replaced (December 20, 2026)", () => {
+    expect(howToRead.HOW_TO_READ_ITEMS.map((i) => i.heading)).toEqual([
+      "Scandinavian benchmarks",
+      "Counts under 11 are hidden",
+      "Original Medicare Part B only",
+      "Some surgeons need more fusions",
+    ]);
+    expect(strings(howToRead).join(" ")).not.toContain("How procedure volume and ratio work together");
   });
   it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-2 and release dates for Parts 3-7", () => {
     expect(videos.VIDEOS_TITLE).toBe('The 7-Part "Spinal Fusion Myths" Video Series');
@@ -101,6 +102,14 @@ describe("content requirements", () => {
       "Releasing January 16, 2027",
     ]);
     expect(videos.SERIES_EPISODES[6].partLabel).toBe("Part 7 (Series Finale)");
+  });
+  it("has Dr. Ferree's Step 1 question for a low ratio, as he gave it on December 20, 2026", () => {
+    const ask = pocket.POCKET_CARD_STEPS[0].items[2];
+    expect(ask.label).toBe("What to Ask if Their Ratio Is Low");
+    expect(ask.body).toBe(
+      "\"Your public Medicare data shows a high rate of spinal fusions relative to decompressions alone. Does your practice focus on trauma, tumors, or severe spinal deformity—or do you routinely fuse patients with standard spinal stenosis?\"",
+    );
+    expect(strings(pocket).join(" ")).not.toContain("or disc herniations");
   });
   it("has Dr. Ferree's Shared Decision-Making Pocket Card: five steps, the four-row checklist and the footer line", () => {
     expect(pocket.POCKET_CARD_TITLE).toBe("Shared Decision-Making Pocket Card");
@@ -270,5 +279,36 @@ describe("Phase 3 (December 19, 2026)", () => {
     expect(profile.BADGE_REGIONS).toEqual(["lumbar"]);
     for (const code of ["63020", "63045", "63001", "63015", "22856"]) expect(profile.CERVICAL_NOTE).toContain(code);
     expect(profile.CERVICAL_NOTE).toContain("65 and older");
+  });
+});
+
+describe("Phase 4 (December 20, 2026)", () => {
+  it("the skill and judgment box has Dr. Ferree's title and three points in his words", () => {
+    expect(site.SKILL_JUDGMENT_TITLE).toBe("How to Spot Technical Skill + Conservative Surgical Judgment");
+    expect(site.SKILL_JUDGMENT_ITEMS.map((i) => `${i.heading}: ${i.body}`)).toEqual([
+      "High Procedure Counts = Technical Expertise: Published surgical research consistently links higher procedure counts with lower complication rates and refined technical execution. On this site, high procedure counts are a data-based measure of surgical experience—not an assembly-line practice.",
+      "Green Motion-Preserving Badge = Sound Judgment: Some spine operations preserve natural motion (decompression alone), while others permanently lock spinal joints (fusion). Surgeons who favor motion-preserving procedures—performing at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)—earn a green Motion-Preserving Focus badge.",
+      "The Best Combination: Look for surgeons with high procedure counts in your specific operation, particularly paired with a green motion-preserving badge.",
+    ]);
+  });
+
+  it("the procedure tab is called Surgeons With High Procedure Counts, and the old name is gone from the site's text", () => {
+    expect(site.SEARCH_TABS.map((t) => t.label)).toEqual([
+      "Look Up a Surgeon by Name",
+      "Find Motion-Preserving Surgeons Near You",
+      "Surgeons With High Procedure Counts",
+    ]);
+    expect(site.HOW_TO_USE_ITEMS[2].heading).toBe("Surgeons With High Procedure Counts");
+    const all = [site, howToRead, videos, pocket, evidence, about, disclaimer, profile].flatMap((m) => strings(m)).join(" ");
+    expect(all).not.toMatch(/highest-volume/i);
+  });
+
+  it("neck cards label the low back badge, and Dr. Ferree's note says why it is shown", () => {
+    expect(profile.LOW_BACK_BADGE_LABEL).toBe("Low Back Practice Pattern:");
+    expect(`${profile.LOW_BACK_NOTE_TITLE} ${profile.LOW_BACK_NOTE}`).toBe(
+      "Why we show each surgeon's Low Back Practice Badge here: Because almost all U.S. and Scandinavian surgeons perform more ACDFs than motion-preserving neck procedures in patients 65 and older, neck counts alone do not separate conservative practices from fusion-heavy ones. Showing each surgeon's Low Back Practice Pattern badge helps you identify surgeons who consistently favor motion preservation in the lumbar spine—a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.",
+    );
+    // The badge itself is still the low back's only.
+    expect(profile.BADGE_REGIONS).toEqual(["lumbar"]);
   });
 });

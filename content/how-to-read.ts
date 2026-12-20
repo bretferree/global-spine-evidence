@@ -1,6 +1,7 @@
 // "How to Read These Numbers" callout.
 // Scandinavian benchmarks bullet is Dr. Ferree's wording (December 16, 2026).
-// The procedure volume and ratio bullet is Dr. Ferree's wording (December 17, 2026).
+// His procedure volume and ratio bullet (December 17, 2026) was taken out on December 20, 2026,
+// at his request, once his skill and judgment box above "How to Use This Site" made the same point.
 // The other three bullets, title, and footnote remain house-drafted educational notes.
 // The color badge legend's green, yellow and red lines are Dr. Ferree's wording (December 19, 2026),
 // with the red line's first sentence as he confirmed it that day and the yellow line's second
@@ -14,11 +15,6 @@ export const HOW_TO_READ_TITLE = "How to Read These Numbers";
 export const SCANDINAVIAN_BENCHMARK_TEXT =
   "While the U.S. and Sweden perform virtually identical rates of hip replacements and lumbar microdiscectomies per capita, U.S. surgeons perform 4x to 5x more spinal fusions per capita overall—and 5x to 7x more lumbar fusions (~85–105+ per 100,000 in the U.S. vs. ~11–19 per 100,000 across Sweden, Norway, and Denmark). For lumbar spinal stenosis with degenerative spondylolisthesis, Norwegian registry data shows surgeons now fuse only 7% of patients (a ~13:1 decompression-to-fusion ratio), whereas U.S. surgeons fuse 60% to 90%+. A decompression-to-fusion ratio above 3.0 : 1 (meaning more than 3 decompressions without fusion for every 1 fusion) indicates a practice pattern much closer to Scandinavian evidence-based guidelines.";
 
-export const VOLUME_AND_RATIO_HEADING = "How procedure volume and ratio work together (skill + judgment)";
-
-export const VOLUME_AND_RATIO_TEXT =
-  "Published surgical research consistently links higher surgeon procedure volume with lower complication rates and better technical execution. Pairing high volume in a specific procedure (such as lumbar microdiscectomy, laminectomy, posterior cervical foraminotomy, or ACDF) with a higher decompression-to-fusion ratio helps patients identify surgeons who combine strong technical skill with conservative, evidence-based surgical judgment.";
-
 export interface HowToReadItem {
   heading: string;
   body: string;
@@ -29,11 +25,6 @@ export const HOW_TO_READ_ITEMS: ReadonlyArray<HowToReadItem> = [
   {
     heading: "Scandinavian benchmarks",
     body: SCANDINAVIAN_BENCHMARK_TEXT,
-    fromClient: true,
-  },
-  {
-    heading: VOLUME_AND_RATIO_HEADING,
-    body: VOLUME_AND_RATIO_TEXT,
     fromClient: true,
   },
   {

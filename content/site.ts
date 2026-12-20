@@ -2,7 +2,9 @@
 // Dr. Ferree's (Phase 2 specification, December 17, 2026). Search cards and badges use the
 // shared practice pattern rules in content/profile.ts and lib/bounds.ts (Milestone 5,
 // December 18, 2026). The "How to Use This Site" box and the two single-code procedure
-// choices (63030 and 63047) are Dr. Ferree's wording (Phase 3, December 19, 2026).
+// choices (63030 and 63047) are Dr. Ferree's wording (Phase 3, December 19, 2026). The skill
+// and judgment box above it and the procedure tab's name "Surgeons With High Procedure Counts"
+// are his wording (Phase 4, December 20, 2026).
 //
 // House style for every visible text: plain English, short sentences, no em dashes
 // or en dashes, no hype words.
@@ -36,7 +38,7 @@ export const FALLBACK_YEARS_TEXT = "2019 to 2024";
 export const SEARCH_TABS = [
   { key: "name", label: "Look Up a Surgeon by Name" },
   { key: "zip", label: "Find Motion-Preserving Surgeons Near You" },
-  { key: "procedure", label: "Highest-Volume Surgeons by Procedure" },
+  { key: "procedure", label: "Surgeons With High Procedure Counts" },
 ] as const;
 
 export type TabKey = (typeof SEARCH_TABS)[number]["key"];
@@ -80,9 +82,32 @@ export const PROCEDURE_REGIONS: Record<ProcedureKey, "lumbar" | "cervical"> = {
   lumbar_fusion: "lumbar",
 };
 
+// The skill and judgment box, directly between the homepage subheadline and the "How to Use
+// This Site" box. Dr. Ferree's words (December 20, 2026), with the space after "Focus" before
+// "badge" put back and the stray space in "( ≥ 3.0 : 1)" removed, as on the How to Use box.
+export const SKILL_JUDGMENT_TITLE = "How to Spot Technical Skill + Conservative Surgical Judgment";
+
+export const SKILL_JUDGMENT_ITEMS: ReadonlyArray<{ key: string; heading: string; body: string }> = [
+  {
+    key: "counts",
+    heading: "High Procedure Counts = Technical Expertise",
+    body: "Published surgical research consistently links higher procedure counts with lower complication rates and refined technical execution. On this site, high procedure counts are a data-based measure of surgical experience—not an assembly-line practice.",
+  },
+  {
+    key: "badge",
+    heading: "Green Motion-Preserving Badge = Sound Judgment",
+    body: "Some spine operations preserve natural motion (decompression alone), while others permanently lock spinal joints (fusion). Surgeons who favor motion-preserving procedures—performing at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)—earn a green Motion-Preserving Focus badge.",
+  },
+  {
+    key: "combination",
+    heading: "The Best Combination",
+    body: "Look for surgeons with high procedure counts in your specific operation, particularly paired with a green motion-preserving badge.",
+  },
+];
+
 // "How to Use This Site" box, directly above the three search tabs. Dr. Ferree's words
 // (December 19, 2026; the first and third bullets as he updated them on December 20, 2026);
-// each heading is the name of its tab.
+// each heading is the name of its tab (the third renamed on December 20, 2026).
 export const HOW_TO_USE_TITLE = "How to Use This Site";
 
 export const HOW_TO_USE_ITEMS: ReadonlyArray<{ tab: TabKey; heading: string; body: string }> = [
@@ -98,7 +123,7 @@ export const HOW_TO_USE_ITEMS: ReadonlyArray<{ tab: TabKey; heading: string; bod
   },
   {
     tab: "procedure",
-    heading: "Highest-Volume Surgeons by Procedure",
+    heading: "Surgeons With High Procedure Counts",
     body: "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc or spinal stenosis, check Lumbar Microdiscectomy, Lumbar Laminectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts—and for low back procedures, look for a green motion-preserving badge.",
   },
 ];

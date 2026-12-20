@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { PROCEDURE_CHOICE_PREFIX, PROCEDURE_OPTIONS, type ProcedureKey } from "@/content/site";
 
 /**
- * The procedure dropdown of Highest-Volume Surgeons by Procedure. On a phone a closed dropdown
+ * The procedure dropdown of Surgeons With High Procedure Counts. On a phone a closed dropdown
  * cuts long procedure names short, often before the CPT code, so the whole name of the chosen
  * procedure is also written out under it (the line is hidden on wider screens, see .select-echo).
  * The line appears only once scripts run, so it always names the current choice; with scripts off
