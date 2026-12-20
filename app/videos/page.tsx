@@ -45,7 +45,7 @@ export default async function VideosPage() {
                 <>
                   <p style={{ marginBottom: 0 }}>
                     <a href={ep.youtubeUrl ?? youtubeWatchUrl(ep.youtubeId)} target="_blank" rel="noopener noreferrer">
-                      Watch on YouTube<span className="sr-only">: {ep.partLabel} — {ep.title}</span> (opens YouTube in a new tab)
+                      Watch on YouTube<span className="sr-only">: {ep.partLabel}, {ep.title}</span> (opens YouTube in a new tab)
                     </a>
                   </p>
                   <div className="series-player">

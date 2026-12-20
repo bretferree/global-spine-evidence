@@ -82,7 +82,7 @@ export interface NeckEntry {
  * The neck list from the two procedure searches (Posterior Cervical Foraminotomy / Decompression and
  * Cervical Disc Replacement) for the same ZIP code and distance: one entry per surgeon, both counts,
  * sorted by the combined count, highest first, then distance. With numericOnly, only surgeons with a
- * published cervical fusion count in at least one year are kept (the page's checkbox).
+ * published cervical fusion count in at least one year are kept. The website always passes false.
  */
 export function combineNeckRows(
   pcfRows: readonly Tab3Row[],

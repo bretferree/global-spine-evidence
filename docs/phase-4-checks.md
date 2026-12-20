@@ -11,7 +11,7 @@ The homepage now has your box directly between the subheadline and the How to Us
 
 Your words are as you sent them, with two small typing fixes: a space before "badge" in "a green Motion-Preserving Focus badge", and no space after the opening parenthesis in "(≥ 3.0 : 1)", the same as in the How to Use This Site box.
 
-The "How procedure volume and ratio work together" bullet is no longer in How to Read These Numbers. The box keeps its other four bullets and the Color Badge Legend.
+The "How procedure volume and ratio work together" bullet is no longer in How to Read These Numbers. That box shows on every search tab and on each surgeon's profile page, so the bullet is gone from all of them. The box keeps its other four bullets and the Color Badge Legend.
 
 ## Surgeons With High Procedure Counts
 
@@ -25,9 +25,11 @@ The checkbox is gone from Find Motion-Preserving Surgeons Near You, for both the
 
 Every neck card now shows the surgeon's low back badge after the label "Low Back Practice Pattern:". That covers every card in Find Motion-Preserving Surgeons Near You when Cervical (neck) is chosen, and the cards for ACDF Neck Fusion, Posterior Cervical Foraminotomy / Decompression and Cervical Disc Replacement in Surgeons With High Procedure Counts. The badge is the same one shown at the top of that surgeon's profile page, with its colored dot, its name and the short line under it (for example "Ratio ≥ 3.0 : 1"). A surgeon with no published low back counts shows the gray Low Medicare Volume badge, as on the profile page. The neck itself still has no badge, and the neck counts and ratio on each card are unchanged.
 
+I have one question about the short line under the badge name on the neck cards. Some of those lines give the low back ratio (for example "Ratio < 1.5 : 1"), and the card's neck ratio shows a little further down. Would you like the neck cards to show only the badge name, without that line?
+
 In your Cincinnati example, a neck search for ZIP code 45226 within 100 miles, the 16 cards now show 2 green, 1 yellow, 2 gray and 11 red low back badges, the same count you found by opening each profile one by one. Both gray badges in that list are Mixed / Unclassified Volume.
 
-Your explanation, "Why we show each surgeon's Low Back Practice Badge here:", is in your words. On Find Motion-Preserving Surgeons Near You it sits in its own box right under the About the neck numbers note. The three neck procedures in Surgeons With High Procedure Counts don't show the About the neck numbers note, so there your explanation sits on its own above the cards. Surgeon profile pages are unchanged, since the low back badge already shows at the top of each one.
+Your explanation, "Why we show each surgeon's Low Back Practice Badge here:", is in your words. On Find Motion-Preserving Surgeons Near You it sits in its own box right under the About the neck numbers note. The three neck procedures in Surgeons With High Procedure Counts don't show the About the neck numbers note, so there your explanation sits on its own above the cards. The low back badge at the top of each surgeon's profile page is unchanged.
 
 Because the neck results now show badges, the line above them reads "The badges and numbers on this page describe public Medicare counts. They are not a rating of any surgeon.", the same as on the low back results.
 

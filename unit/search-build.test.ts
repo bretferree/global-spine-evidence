@@ -87,7 +87,7 @@ describe("combineNeckRows", () => {
       [null, 15, 15],
     ]);
   });
-  it("with the checkbox keeps only surgeons with a published cervical fusion count", () => {
+  it("with numericOnly enabled, keeps only surgeons with a published cervical fusion count", () => {
     expect(combineNeckRows(pcf, cdr, true).map((e) => e.row.npi)).toEqual(["4", "1", "3"]);
   });
 });
