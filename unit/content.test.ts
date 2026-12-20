@@ -87,15 +87,18 @@ describe("content requirements", () => {
     ]);
     expect(strings(howToRead).join(" ")).not.toContain("How procedure volume and ratio work together");
   });
-  it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-2 and release dates for Parts 3-7", () => {
+  it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-3 and release dates for Parts 4-7", () => {
     expect(videos.VIDEOS_TITLE).toBe('The 7-Part "Spinal Fusion Myths" Video Series');
     expect(videos.SERIES_EPISODES).toHaveLength(7);
     expect(videos.SERIES_EPISODES[0].youtubeId).toBe("-7vxiO2EhNs");
     expect(parseYouTubeId(videos.SERIES_EPISODES[0].youtubeUrl)).toBe("-7vxiO2EhNs");
     expect(videos.SERIES_EPISODES[1].youtubeId).toBe("vtoa4pmkSzE");
     expect(parseYouTubeId(videos.SERIES_EPISODES[1].youtubeUrl)).toBe("vtoa4pmkSzE");
-    expect(videos.SERIES_EPISODES.slice(2).map((ep) => ep.releaseStatus)).toEqual([
-      "Releasing December 19, 2026",
+    expect(videos.SERIES_EPISODES[2].youtubeId).toBe("VGciQyrAHM8");
+    expect(parseYouTubeId(videos.SERIES_EPISODES[2].youtubeUrl)).toBe("VGciQyrAHM8");
+    expect(videos.SERIES_EPISODES[2].title).toBe("Single-Level vs. Multilevel Spinal Fusion: The Domino Effect");
+    expect(videos.SERIES_EPISODES[2].releaseStatus).toBeUndefined();
+    expect(videos.SERIES_EPISODES.slice(3).map((ep) => ep.releaseStatus)).toEqual([
       "Releasing December 26, 2026",
       "Releasing January 2, 2027",
       "Releasing January 9, 2027",

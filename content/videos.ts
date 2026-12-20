@@ -1,7 +1,8 @@
 // Videos page: The 7-Part "Spinal Fusion Myths" Video Series.
 // Header, intro, episode descriptions, YouTube links (Parts 1-2), and release dates (Parts 3-7)
 // are Dr. Ferree's wording (December 16, 2026). Part 7's goal says "unnecessary" spinal fusions,
-// as on the About page (Phase 2, December 17, 2026).
+// as on the About page (Phase 2, December 17, 2026). Part 3's YouTube link replaced its release
+// date on December 20, 2026, from the link Dr. Ferree sent that day.
 
 export interface SeriesEpisode {
   partLabel: string;
@@ -45,7 +46,8 @@ export const SERIES_EPISODES: readonly SeriesEpisode[] = [
     title: "Single-Level vs. Multilevel Spinal Fusion: The Domino Effect",
     summary:
       'Debunking the three common excuses U.S. surgeons use to fuse extra levels—using the 2,521-patient Swespine study proving that extending a fusion increases 10-year repeat surgery (31% vs. 23%)—contrasting 74-year-old "Jill" (outpatient microdecompression) against "Betty" (4-level fusion fractures).',
-    releaseStatus: "Releasing December 19, 2026",
+    youtubeId: "VGciQyrAHM8",
+    youtubeUrl: "https://youtu.be/VGciQyrAHM8",
   },
   {
     partLabel: "Part 4",

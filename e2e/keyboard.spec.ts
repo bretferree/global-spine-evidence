@@ -793,14 +793,21 @@ test("with JavaScript off the three tabs still work as plain forms", async ({ br
   await context.close();
 });
 
-test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links for Parts 1-2 and release dates for Parts 3-7", async ({ page }) => {
+test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links for Parts 1-3 and release dates for Parts 4-7", async ({ page }) => {
   await open(page, "/videos");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText('The 7-Part "Spinal Fusion Myths" Video Series');
   const episodes = page.getByTestId("series-episode");
   await expect(episodes).toHaveCount(7);
   await expect(episodes.nth(0).getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/-7vxiO2EhNs");
   await expect(episodes.nth(1).getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/vtoa4pmkSzE");
-  await expect(episodes.nth(2)).toContainText("Releasing December 19, 2026");
+  const part3 = episodes.nth(2);
+  await expect(part3).toContainText("Part 3");
+  await expect(part3.getByRole("heading", { level: 3 })).toHaveText("Single-Level vs. Multilevel Spinal Fusion: The Domino Effect");
+  await expect(part3.getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/VGciQyrAHM8");
+  await expect(part3.getByRole("button", { name: "Play here (loads YouTube player)" })).toBeVisible();
+  await expect(part3.locator("img.thumb")).toHaveAttribute("src", /VGciQyrAHM8/);
+  await expect(part3).not.toContainText("Releasing December 19, 2026");
+  await expect(page.locator("main")).not.toContainText("Releasing December 19, 2026");
   await expect(episodes.nth(3)).toContainText("Releasing December 26, 2026");
   await expect(episodes.nth(4)).toContainText("Releasing January 2, 2027");
   await expect(episodes.nth(5)).toContainText("Releasing January 9, 2027");

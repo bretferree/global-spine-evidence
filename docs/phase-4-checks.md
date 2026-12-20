@@ -3,7 +3,7 @@
 Prepared by: Thomas Darby
 Date: December 20, 2026
 
-This note covers the five Phase 4 items from your December 20 list, and taking the "How procedure volume and ratio work together" bullet out of How to Read These Numbers. All of it is on the `main` branch of your GitHub repository, which Vercel builds GlobalSpineEvidence.org from. Nothing changed in the database or in Vercel. I checked every change on a local copy of the site with the 2019 to 2024 CMS data and ran the full test suite on the final code.
+This note covers the five Phase 4 items from your December 20 list, taking the "How procedure volume and ratio work together" bullet out of How to Read These Numbers, and Part 3 of your video series on the Videos page. All of it is on the `main` branch of your GitHub repository, which Vercel builds GlobalSpineEvidence.org from. Nothing changed in the database or in Vercel. I checked every change on a local copy of the site with the 2019 to 2024 CMS data and ran the full test suite on the final code.
 
 ## How to Spot Technical Skill + Conservative Surgical Judgment
 
@@ -35,8 +35,12 @@ Because the neck results now show badges, the line above them reads "The badges 
 
 Step 1's "What to Ask if Their Ratio Is Low" question now reads as you gave it, ending "or do you routinely fuse patients with standard spinal stenosis?". The card still prints on one page.
 
+## Videos page: Part 3
+
+Part 3, "Single-Level vs. Multilevel Spinal Fusion: The Domino Effect", now has its YouTube video on the Videos page in place of the "Releasing December 19, 2026" line, from the link you sent on December 20. It shows the same way as Parts 1 and 2: the video's picture, your description, a Watch on YouTube link that opens YouTube in a new tab, and a Play here button that plays it on the page. Parts 4 to 7 keep their release dates. The README now says that Parts 1 to 3 have their links, and that each later part goes in the same way as Parts 2 and 3.
+
 ## Tests
 
-On the final code, TypeScript (`tsc --noEmit`), ESLint, 128 unit tests and 246 browser tests pass. The browser tests run at phone (390 pixels wide), iPad (820) and desktop (1280) widths, 82 tests at each size. They include accessibility scans, now also of the Cincinnati neck search and the three neck procedures, and new tests for the box on the homepage and where it sits, the new tab name, the checkbox being gone (an old link with it ticked opens the full list), the low back badge and its label on every neck card, your explanation under the About the neck numbers note, and the Step 1 question. The unit tests check your callout box, the tab name, the badge label, your explanation and the Step 1 question against your wording.
+On the final code, TypeScript (`tsc --noEmit`), ESLint, 128 unit tests and 246 browser tests pass. The browser tests run at phone (390 pixels wide), iPad (820) and desktop (1280) widths, 82 tests at each size. They include accessibility scans, now also of the Cincinnati neck search and the three neck procedures, and new tests for the box on the homepage and where it sits, the new tab name, the checkbox being gone (an old link with it ticked opens the full list), the low back badge and its label on every neck card, your explanation under the About the neck numbers note, the Step 1 question, and Part 3's YouTube link, picture and Play here button in place of its release date. The unit tests check your callout box, the tab name, the badge label, your explanation and the Step 1 question against your wording, and Part 3's video ID and link.
 
-I also checked a local build at widths from 320px to 1440px (no sideways scrolling, smallest visible text 18px or larger, surgeon-name card links at least 44px tall). Side-by-side checks on 60 search cards matched their surgeon profile pages, including all 16 Cincinnati neck cards and 11 cards from the three neck procedures: the low back badge on each neck card is the same badge, with the same name and short line, as the one at the top of that surgeon's profile. Nothing changed in how the searches sort surgeons or add up their counts.
+I also checked a local build at widths from 320px to 1440px, the Videos page included (no sideways scrolling, smallest visible text 18px or larger, surgeon-name card links at least 44px tall). Side-by-side checks on 60 search cards matched their surgeon profile pages, including all 16 Cincinnati neck cards and 11 cards from the three neck procedures: the low back badge on each neck card is the same badge, with the same name and short line, as the one at the top of that surgeon's profile. Nothing changed in how the searches sort surgeons or add up their counts.
