@@ -81,14 +81,15 @@ export const PROCEDURE_REGIONS: Record<ProcedureKey, "lumbar" | "cervical"> = {
 };
 
 // "How to Use This Site" box, directly above the three search tabs. Dr. Ferree's words
-// (December 19, 2026); each heading is the name of its tab.
+// (December 19, 2026; the first and third bullets as he updated them on December 20, 2026);
+// each heading is the name of its tab.
 export const HOW_TO_USE_TITLE = "How to Use This Site";
 
 export const HOW_TO_USE_ITEMS: ReadonlyArray<{ tab: TabKey; heading: string; body: string }> = [
   {
     tab: "name",
     heading: "Look Up a Surgeon by Name",
-    body: "Choose this tab to check a specific surgeon's Medicare track record or compare surgeons side by side.",
+    body: "Choose this tab to check a specific surgeon's Medicare track record or open multiple surgeon profiles one after another to compare them.",
   },
   {
     tab: "zip",
@@ -98,7 +99,7 @@ export const HOW_TO_USE_ITEMS: ReadonlyArray<{ tab: TabKey; heading: string; bod
   {
     tab: "procedure",
     heading: "Highest-Volume Surgeons by Procedure",
-    body: "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc, check Lumbar Microdiscectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts, particularly paired with a green motion-preserving badge.",
+    body: "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc or spinal stenosis, check Lumbar Microdiscectomy, Lumbar Laminectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts—and for low back procedures, look for a green motion-preserving badge.",
   },
 ];
 

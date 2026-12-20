@@ -556,9 +556,9 @@ test("homepage: How to Use This Site box with Dr. Ferree's three bullets sits di
     const box = page.getByTestId("how-to-use");
     await expect(box.getByRole("heading", { level: 2, name: "How to Use This Site" })).toBeVisible();
     await expect(box.getByRole("listitem")).toHaveCount(3);
-    await expect(box.getByTestId("how-to-use-name")).toContainText("Look Up a Surgeon by Name: Choose this tab to check a specific surgeon's Medicare track record");
+    await expect(box.getByTestId("how-to-use-name")).toContainText("Look Up a Surgeon by Name: Choose this tab to check a specific surgeon's Medicare track record or open multiple surgeon profiles one after another to compare them.");
     await expect(box.getByTestId("how-to-use-zip")).toContainText("look for surgeons who perform substantially more decompressions alone than fusions (≥ 3.0 : 1).");
-    await expect(box.getByTestId("how-to-use-procedure")).toContainText("check Lumbar Microdiscectomy, ACDF, or Posterior Cervical Foraminotomy (PCF).");
+    await expect(box.getByTestId("how-to-use-procedure")).toContainText("Highest-Volume Surgeons by Procedure: Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc or spinal stenosis, check Lumbar Microdiscectomy, Lumbar Laminectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts—and for low back procedures, look for a green motion-preserving badge.");
     // Directly above the tabs: the next element after the box is the tab list.
     const nextRole = await box.evaluate((el) => el.nextElementSibling?.getAttribute("role"));
     expect(nextRole).toBe("tablist");
@@ -595,7 +595,7 @@ test("every tab shows the How to Read These Numbers callout with the Scandinavia
     const legend = callout.getByTestId("badge-legend");
     await expect(legend.getByRole("heading", { name: "Color Badge Legend" })).toBeVisible();
     await expect(legend.getByTestId("legend-green")).toContainText("Green — Motion-Preserving Focus: Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)");
-    await expect(legend.getByTestId("legend-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs 1.5 to 2.9 decompressions for every 1 fusion.");
+    await expect(legend.getByTestId("legend-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs 1.5 to 2.9 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.");
     await expect(legend.getByTestId("legend-red")).toContainText("Red — Fusion-Heavy Practice: Performs fewer than 1.5 decompressions alone for every 1 fusion");
     await expect(legend.getByTestId("legend-gray")).toContainText("Gray: Low Medicare Volume or Mixed / Unclassified Volume. Too few Original Medicare cases");
     // The house-drafted gray line, as shown, has no em or en dash.

@@ -207,22 +207,22 @@ describe("content requirements", () => {
 });
 
 describe("Phase 3 (December 19, 2026)", () => {
-  it("How to Use This Site has Dr. Ferree's three bullets, one per tab, in the tab order", () => {
+  it("How to Use This Site has Dr. Ferree's three bullets, one per tab, in the tab order (bullets 1 and 3 as updated December 20, 2026)", () => {
     expect(site.HOW_TO_USE_TITLE).toBe("How to Use This Site");
     expect(site.HOW_TO_USE_ITEMS.map((i) => i.tab)).toEqual(site.SEARCH_TABS.map((t) => t.key));
     expect(site.HOW_TO_USE_ITEMS.map((i) => i.heading)).toEqual(site.SEARCH_TABS.map((t) => t.label));
     expect(site.HOW_TO_USE_ITEMS[0].body).toBe(
-      "Choose this tab to check a specific surgeon's Medicare track record or compare surgeons side by side.",
+      "Choose this tab to check a specific surgeon's Medicare track record or open multiple surgeon profiles one after another to compare them.",
     );
     expect(site.HOW_TO_USE_ITEMS[1].body).toBe(
       "Choose this tab if you want a surgeon who follows the world's best-evidence guidelines on decompression alone vs. fusion—for example, if you have been told you need surgery for lumbar spinal stenosis, especially with degenerative spondylolisthesis. As explained in How to Read These Numbers and our videos, look for surgeons who perform substantially more decompressions alone than fusions (≥ 3.0 : 1).",
     );
     expect(site.HOW_TO_USE_ITEMS[2].body).toBe(
-      "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc, check Lumbar Microdiscectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts, particularly paired with a green motion-preserving badge.",
+      "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc or spinal stenosis, check Lumbar Microdiscectomy, Lumbar Laminectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts—and for low back procedures, look for a green motion-preserving badge.",
     );
   });
 
-  it("the color badge legend uses Dr. Ferree's green, yellow and red lines, the confirmed red wording, and a gray line", () => {
+  it("the color badge legend uses Dr. Ferree's green, yellow and red lines, the confirmed red wording, the yellow line's added sentence, and a gray line", () => {
     const items = howToRead.BADGE_LEGEND_ITEMS;
     expect(items.map((i) => i.colour)).toEqual(["Green", "Yellow", "Red", "Gray"]);
     expect(items.map((i) => i.title)).toEqual([
@@ -234,7 +234,10 @@ describe("Phase 3 (December 19, 2026)", () => {
     expect(items[0].text).toBe(
       "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
     );
-    expect(items[1].text).toBe("Performs 1.5 to 2.9 decompressions for every 1 fusion.");
+    // The yellow line's second and third sentences were added on Dr. Ferree's approval, December 20, 2026.
+    expect(items[1].text).toBe(
+      "Performs 1.5 to 2.9 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
+    );
     expect(items[2].text.startsWith("Performs fewer than 1.5 decompressions alone for every 1 fusion")).toBe(true);
     expect(items[2].text).toContain(
       "(Surgeons treating trauma, tumors, or severe deformity may legitimately perform more fusions—ask about their clinical focus.)",

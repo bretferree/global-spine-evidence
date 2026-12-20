@@ -80,7 +80,7 @@ export const BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
     kinds: ["balanced"],
     colour: "Yellow",
     title: BADGE_TITLES.balanced,
-    text: "Performs 1.5 to 2.9 decompressions for every 1 fusion.",
+    text: "Performs 1.5 to 2.9 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
     fromClient: true,
   },
   {
