@@ -6,6 +6,9 @@ import { practiceBadge, type Badge, type Bounds, type Region } from "@/lib/bound
  * and sub-label. Shared between the surgeon profile page and both search tabs so every card
  * displays the exact same badge as the surgeon's profile page. `label` replaces the region name
  * on its first line (the neck cards' "Low Back Practice Pattern:", December 20, 2026).
+ * `showSub={false}` leaves out the sub-label under the badge name: the neck cards show the badge
+ * name only, so the low back ratio text is not confused with the neck ratio further down the card
+ * (Dr. Ferree, December 20, 2026).
  */
 export function PracticeBadge({
   region,
@@ -14,6 +17,7 @@ export function PracticeBadge({
   as = "div",
   testId,
   label,
+  showSub = true,
 }: {
   region: Region;
   bounds: Bounds;
@@ -21,6 +25,7 @@ export function PracticeBadge({
   as?: "li" | "div";
   testId?: string;
   label?: string;
+  showSub?: boolean;
 }) {
   const badge = precomputed ?? practiceBadge(bounds);
   const Tag = as;
@@ -33,7 +38,7 @@ export function PracticeBadge({
         <span className="sr-only">{BADGE_COLOURS[badge.kind]} badge: </span>
         {BADGE_TITLES[badge.kind]}
       </span>
-      <span className="badge-sub">{badge.sublabel}</span>
+      {showSub ? <span className="badge-sub">{badge.sublabel}</span> : null}
     </Tag>
   );
 }

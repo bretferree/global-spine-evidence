@@ -357,7 +357,9 @@ test("Tab 2: neck lists surgeons by combined posterior cervical decompression an
   );
   expect(new Set(labels.map((l) => l.replace(/\|.*/, "")))).toEqual(new Set(["lumbar"]));
   expect(new Set(labels.map((l) => l.replace(/^[^|]*\|/, "")))).toEqual(new Set(["Low Back Practice Pattern:"]));
-  const combined = (await rows.evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-combined"))))) as number[];
+  // The neck cards show the badge name only, without the line under it (Dr. Ferree, December 20, 2026).
+  await expect(results.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
+  const combined =(await rows.evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-combined"))))) as number[];
   for (let i = 1; i < combined.length; i++) expect(combined[i]).toBeLessThanOrEqual(combined[i - 1]);
   // Each card shows both counts and their sum.
   const first = rows.first();
@@ -368,19 +370,21 @@ test("Tab 2: neck lists surgeons by combined posterior cervical decompression an
   const num = (t: string) => (/^[\d,]+$/.test(t) ? Number(t.replace(/,/g, "")) : 0);
   expect(num(pcf) + num(cdr)).toBe(combined[0]);
   // The card's decompression count and ratio match the surgeon's page, which has no neck badge,
-  // and its low back badge is the profile's low back badge.
+  // and its low back badge is the profile's low back badge, by name only: the profile keeps the
+  // line under the badge name.
   const href = await first.getByRole("link").first().getAttribute("href");
   const cardRatio = (await first.getByTestId("card-ratio").textContent())?.trim();
   const cardBadgeKind = await first.getByTestId("card-badge").getAttribute("data-badge");
   const cardBadgeTitle = (await first.getByTestId("card-badge").locator(".badge-title").textContent())?.trim();
-  const cardBadgeSub = (await first.getByTestId("card-badge").locator(".badge-sub").textContent())?.trim();
+  await expect(first.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
   await open(page, href!);
   await expect(page.getByTestId("cervical-badge")).toHaveCount(0);
   await expect(page.getByTestId("cervical-ratio")).toContainText(cardRatio!);
   if (num(pcf) > 0) await expect(page.getByTestId("cervical-balance")).toContainText(pcf);
   await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", cardBadgeKind!);
   await expect(page.getByTestId("lumbar-badge").locator(".badge-title")).toHaveText(cardBadgeTitle!);
-  await expect(page.getByTestId("lumbar-badge").locator(".badge-sub")).toHaveText(cardBadgeSub!);
+  await expect(page.getByTestId("lumbar-badge").locator(".badge-sub")).toBeVisible();
+  expect(((await page.getByTestId("lumbar-badge").locator(".badge-sub").textContent()) ?? "").trim()).not.toBe("");
 
   // An old address with numeric=1 (the removed checkbox) shows the whole neck list.
   await open(page, "/?tab=zip&zip=45202&radius=300&region=cervical&numeric=1");
@@ -396,11 +400,13 @@ test("Tab 2: a neck surgeon with no published low back count shows the gray Low 
   await expect(gray).toBeVisible();
   await expect(gray.getByTestId("card-badge")).toContainText("Low Back Practice Pattern:");
   await expect(gray.getByTestId("card-badge")).toContainText("Low Medicare Volume");
-  await expect(gray.getByTestId("card-badge")).toContainText("Too few Original Medicare cases to determine a ratio.");
+  // Badge name only on the neck card; the surgeon page keeps the line under it.
+  await expect(gray.getByTestId("card-badge")).not.toContainText("Too few Original Medicare cases to determine a ratio.");
   const href = await gray.getByRole("link").first().getAttribute("href");
   await open(page, href!);
   await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "low_volume");
   await expect(page.getByTestId("lumbar-badge")).toContainText("Low Medicare Volume");
+  await expect(page.getByTestId("lumbar-badge")).toContainText("Too few Original Medicare cases to determine a ratio.");
 });
 
 test("Tab 2: a ZIP with nothing within 10 miles offers a one-click wider search that works", async ({ page }) => {
@@ -487,6 +493,8 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   expect(await results.getByTestId("card-badge").count()).toBe(volumes.length);
   await expect(first.getByTestId("card-badge")).toContainText("Low Back Practice Pattern:");
   await expect(first.getByTestId("card-badge")).toHaveAttribute("data-badge-region", "lumbar");
+  // Badge name only, without the line under it (Dr. Ferree, December 20, 2026).
+  await expect(results.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
   await expect(results.getByTestId("low-back-note")).toContainText("Why we show each surgeon's Low Back Practice Badge here:");
   await expect(results).toContainText("The badges and numbers on this page describe public Medicare counts.");
   await expect(first.getByTestId("coverage-note")).toContainText("Active Medicare years:");
@@ -518,6 +526,7 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   const cdrCard = page.getByTestId("tab3-results").getByTestId("result-row").filter({ hasText: "John Miles" });
   await expect(cdrCard.getByTestId("card-badge")).toHaveCount(1);
   await expect(cdrCard.getByTestId("card-badge")).toContainText("Low Back Practice Pattern:");
+  await expect(cdrCard.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
   await expect(cdrCard.getByTestId("card-ratio")).toHaveText("Not calculated (<11 in both categories)");
   const cdrBadgeText = (await cdrCard.getByTestId("card-badge").locator(".badge-title").textContent())?.trim();
   const cdrHref = await cdrCard.getByRole("link").first().getAttribute("href");
@@ -525,6 +534,20 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   await expect(page.getByTestId("cervical-badge")).toHaveCount(0);
   await expect(page.getByTestId("cervical-ratio")).toContainText("Not calculated (<11 in both categories)");
   await expect(page.getByTestId("lumbar-badge").locator(".badge-title")).toHaveText(cdrBadgeText!);
+
+  // Posterior cervical foraminotomy / decompression on Tab 3: every card shows one low back badge,
+  // labelled "Low Back Practice Pattern:", with the badge name only (Dr. Ferree, December 20, 2026).
+  await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=cervical_decomp");
+  const decomp = page.getByTestId("tab3-results");
+  await expect(decomp).toBeVisible();
+  await expect(decomp).toContainText("Posterior Cervical Foraminotomy / Decompression");
+  const decompRows = await decomp.getByTestId("result-row").count();
+  expect(decompRows).toBeGreaterThan(0);
+  expect(await decomp.getByTestId("card-badge").count()).toBe(decompRows);
+  const decompLabels = await decomp.getByTestId("card-badge").locator(".badge-region").allTextContents();
+  expect(decompLabels.map((l) => l.trim())).toEqual(Array(decompRows).fill("Low Back Practice Pattern:"));
+  await expect(decomp.getByTestId("card-badge").first()).toHaveAttribute("data-badge-region", "lumbar");
+  await expect(decomp.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
 });
 
 test("Tab 3: 63030 and 63047 are choices of their own; cards show that code's count, highest first, matching the profile's Top Procedures", async ({ page }) => {
@@ -547,9 +570,11 @@ test("Tab 3: 63030 and 63047 are choices of their own; cards show that code's co
     const volumes = (await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-volume"))))) as number[];
     expect(volumes.length).toBeGreaterThan(0);
     for (let i = 1; i < volumes.length; i++) expect(volumes[i]).toBeLessThanOrEqual(volumes[i - 1]);
-    // Low back cards keep their practice pattern badge, with no "Low Back Practice Pattern:" label or neck note.
+    // Low back cards keep their practice pattern badge and the line under its name, with no
+    // "Low Back Practice Pattern:" label or neck note.
     await expect(results.getByTestId("result-row").first().getByTestId("card-badge")).toBeVisible();
     await expect(results.getByTestId("result-row").first().getByTestId("card-badge")).toContainText("Lumbar (low back)");
+    await expect(results.getByTestId("result-row").first().getByTestId("card-badge").locator(".badge-sub")).toBeVisible();
     await expect(results.getByTestId("low-back-note")).toHaveCount(0);
     // The first card's count is the same as that code's line in the surgeon's Top Procedures.
     const first = results.getByTestId("result-row").first();

@@ -24,9 +24,22 @@ export interface LowBack {
   badge: Badge;
 }
 
-/** The surgeon's low back badge on a neck card, after the label "Low Back Practice Pattern:". */
+/**
+ * The surgeon's low back badge on a neck card, after the label "Low Back Practice Pattern:": the
+ * badge name only, without the sub-label the profile page and the low back cards show under it,
+ * so its low back ratio text is not confused with the card's neck ratio (Dr. Ferree, December 20, 2026).
+ */
 function LowBackBadge({ lowBack }: { lowBack: LowBack }) {
-  return <PracticeBadge region="lumbar" bounds={lowBack.bounds} badge={lowBack.badge} label={LOW_BACK_BADGE_LABEL} testId="card-badge" />;
+  return (
+    <PracticeBadge
+      region="lumbar"
+      bounds={lowBack.bounds}
+      badge={lowBack.badge}
+      label={LOW_BACK_BADGE_LABEL}
+      testId="card-badge"
+      showSub={false}
+    />
+  );
 }
 
 function Contact({ row }: { row: SurgeonRowBase }) {
@@ -97,7 +110,7 @@ export function Tab2Card({
 /**
  * A Tab 3 card. A low back procedure shows the surgeon's low back badge, as before; a neck
  * procedure shows no neck badge (December 19, 2026) but the surgeon's low back badge, labelled
- * "Low Back Practice Pattern:" (Dr. Ferree, December 20, 2026).
+ * "Low Back Practice Pattern:", badge name only (Dr. Ferree, December 20, 2026).
  */
 export function Tab3Card({
   row,
@@ -154,8 +167,8 @@ const neckCount = (n: number | null) => (n === null ? "Not published by CMS" : n
 
 /**
  * A neck card on Find Motion-Preserving Surgeons Near You (December 19, 2026): no neck practice
- * pattern badge but the surgeon's low back badge, labelled "Low Back Practice Pattern:" (December 20,
- * 2026); the published posterior cervical decompression and cervical disc replacement counts and
+ * pattern badge but the surgeon's low back badge, labelled "Low Back Practice Pattern:", badge name
+ * only (December 20, 2026); the published posterior cervical decompression and cervical disc replacement counts and
  * their sum, which sets the order, then the cervical ratio and fusion count as on the surgeon page.
  */
 export function NeckCard({
