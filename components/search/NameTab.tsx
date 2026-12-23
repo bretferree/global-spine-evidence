@@ -47,7 +47,9 @@ export async function NameTab({ query }: { query: string }) {
                 {rows.map((r) => (
                   <li key={r.npi} className="card" data-testid="name-result">
                     <h3 style={{ margin: 0 }}>
-                      <Link href={`/surgeon/${r.npi}`}>{r.full_name}</Link>
+                      <Link className="card-name-link" href={`/surgeon/${r.npi}`}>
+                        {r.full_name}
+                      </Link>
                     </h3>
                     <p style={{ margin: "0.25rem 0 0" }}>
                       {[[r.city, r.state_code].filter(Boolean).join(", "), r.primary_specialty ?? r.cms_specialty]
@@ -66,7 +68,7 @@ export async function NameTab({ query }: { query: string }) {
         </section>
       ) : null}
 
-      <HowToRead />
+      <HowToRead collapsible />
     </>
   );
 }

@@ -21,6 +21,15 @@ test("pocket card shows the five steps and the checklist in large text on screen
     "or do you routinely fuse patients with standard spinal stenosis?\"",
   );
   await expect(steps.nth(0)).not.toContainText("or disc herniations");
+  // Step 1 ends with his Action Tip (December 23, 2026).
+  await expect(steps.nth(0).locator("p").last()).toHaveText(
+    "Action Tip: If your surgeon has a Red (Fusion-Heavy) badge on GlobalSpineEvidence.org and recommends a fusion for standard spinal stenosis, strongly consider getting a second opinion from a Green-badge (Motion-Preserving Focus) surgeon before scheduling surgery.",
+  );
+  await expect(steps.nth(0).locator("p").last().locator("strong")).toHaveText([
+    "Action Tip:",
+    "Red (Fusion-Heavy)",
+    "Green-badge (Motion-Preserving Focus)",
+  ]);
   await expect(steps.nth(1)).toContainText("80% to 95% of patients with acute lumbar disc herniations");
   await expect(steps.nth(2)).toContainText("Swedish Spinal Stenosis Study (SSSS)");
   await expect(steps.nth(3)).toContainText("Swespine");

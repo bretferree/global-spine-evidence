@@ -3,23 +3,15 @@ import { redirect } from "next/navigation";
 import { Announcer } from "@/components/Announcer";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
-import { BADGE_REGIONS, LOW_BACK_NOTE, LOW_BACK_NOTE_TITLE, SEARCH_BADGES_NOTE, SEARCH_BOUNDS_NOTE } from "@/content/profile";
+import { BADGE_REGIONS, LOW_BACK_NOTE, LOW_BACK_NOTE_TITLE, SEARCH_BADGES_NOTE, SEARCH_COUNTS_NOTE } from "@/content/profile";
 import {
-  CONTACT_CAVEAT,
   PAGE_SIZE,
   PROCEDURE_OPTIONS,
   PROCEDURE_REGIONS,
   SINGLE_CODE_PROCEDURES,
   type ProcedureKey,
 } from "@/content/site";
-import {
-  computeBounds,
-  hasHiddenYears,
-  practiceBadge,
-  regionYearCounts,
-  type Badge,
-  type Bounds,
-} from "@/lib/bounds";
+import { computeBounds, practiceBadge, regionYearCounts } from "@/lib/bounds";
 import { getCodeTotalsByNpi, getYearlyMetricsByNpi, searchTab3, searchTab3All, zipIsKnown } from "@/lib/data";
 import { buildSingleCodeRows } from "@/lib/search-build";
 import { resultCountText } from "@/lib/format";
@@ -41,9 +33,7 @@ export interface ProcedureTabProps {
 
 interface Tab3Entry {
   row: Tab3Row;
-  bounds: Bounds;
-  badge: Badge;
-  /** The surgeon's low back bounds and badge, for the neck procedures' cards (December 20, 2026). */
+  /** The surgeon's low back bounds and badge: on every card, low back or neck. */
   lowBack: LowBack;
 }
 
@@ -88,10 +78,8 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
           if (!yearly || yearly.length === 0) {
             throw new Error(`Missing yearly metrics for surgeon ${row.npi}.`);
           }
-          const bounds = computeBounds(regionYearCounts(yearly, region));
-          const badge = practiceBadge(bounds);
-          const lowBackBounds = region === "lumbar" ? bounds : computeBounds(regionYearCounts(yearly, "lumbar"));
-          return { row, bounds, badge, lowBack: { bounds: lowBackBounds, badge: practiceBadge(lowBackBounds) } };
+          const bounds = computeBounds(regionYearCounts(yearly, "lumbar"));
+          return { row, lowBack: { bounds, badge: practiceBadge(bounds) } };
         });
       }
     } catch {
@@ -104,7 +92,6 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
   const total = entries[0]?.row.total_matching_count ?? 0;
   const next = nextRadius(radius);
   const showResults = submitted && zip5 && !failed;
-  const anyHidden = entries.some((e) => hasHiddenYears(e.bounds));
   const firstShown = (page - 1) * PAGE_SIZE + 1;
   const lastShown = firstShown + entries.length - 1;
   const message = zipError
@@ -185,26 +172,12 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
                   <p style={{ marginBottom: 0 }}>{LOW_BACK_NOTE}</p>
                 </div>
               )}
-              {anyHidden ? (
-                <p className="note" style={{ marginTop: "1rem" }}>
-                  {SEARCH_BOUNDS_NOTE}
-                </p>
-              ) : null}
               <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {SEARCH_BADGES_NOTE}
-              </p>
-              <p className="hint" style={{ marginTop: "0.5rem" }}>
-                {CONTACT_CAVEAT}
+                {SEARCH_COUNTS_NOTE} {SEARCH_BADGES_NOTE}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
                 {entries.map((e) => (
-                  <Tab3Card
-                    key={e.row.npi}
-                    row={e.row}
-                    bounds={e.bounds}
-                    badge={showBadges ? e.badge : undefined}
-                    lowBack={showBadges ? undefined : e.lowBack}
-                  />
+                  <Tab3Card key={e.row.npi} row={e.row} lowBack={e.lowBack} procedureLabel={procedureLabel} />
                 ))}
               </ul>
               <Pager tab="procedure" params={params} page={page} total={total} />
@@ -214,7 +187,7 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
       ) : null}
 
       <Announcer message={message} focusId={submitted ? "results-heading" : undefined} />
-      <HowToRead />
+      <HowToRead collapsible />
     </>
   );
 }

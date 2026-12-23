@@ -3,12 +3,10 @@ import { practiceBadge, type Badge, type Bounds, type Region } from "@/lib/bound
 
 /**
  * One region's practice pattern badge: colour dot, screen-reader colour label, badge title
- * and sub-label. Shared between the surgeon profile page and both search tabs so every card
- * displays the exact same badge as the surgeon's profile page. `label` replaces the region name
- * on its first line (the neck cards' "Low Back Practice Pattern:", December 20, 2026).
- * `showSub={false}` leaves out the sub-label under the badge name: the neck cards show the badge
- * name only, so the low back ratio text is not confused with the neck ratio further down the card
- * (Dr. Ferree, December 20, 2026).
+ * and sub-label. Shared between the surgeon profile page and both search tabs, so a card shows
+ * the same badge as the surgeon's profile page. `label` replaces the region name on its first line,
+ * and `showSub={false}` leaves out the sub-label under the badge name: every search card has its own
+ * label and shows the badge name only (Dr. Ferree, December 23, 2026).
  */
 export function PracticeBadge({
   region,

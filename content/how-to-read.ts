@@ -1,8 +1,9 @@
-// "How to Read These Numbers" callout.
+// "How We Calculate Surgical Judgment & Medicare Counts": behind a button that opens it on the
+// homepage tabs, shown in full on every surgeon page (Dr. Ferree, December 23, 2026; the title is his,
+// it was "How to Read These Numbers").
 // Scandinavian benchmarks bullet is Dr. Ferree's wording (December 16, 2026).
 // His procedure volume and ratio bullet (December 17, 2026) was taken out on December 20, 2026,
-// at his request, once his skill and judgment box above "How to Use This Site" made the same point.
-// The other three bullets, title, and footnote remain house-drafted educational notes.
+// at his request. The other three bullets, the exact badge rules and the footnote are house-drafted.
 // The color badge legend's green, yellow and red lines are Dr. Ferree's wording (December 19, 2026),
 // with the red line's first sentence as he confirmed it that day, the yellow line's second
 // and third sentences added with his approval on December 20, 2026, and the yellow line's first
@@ -11,7 +12,7 @@
 
 import { BADGE_TITLES, type BadgeKind } from "@/content/profile";
 
-export const HOW_TO_READ_TITLE = "How to Read These Numbers";
+export const HOW_TO_READ_TITLE = "How We Calculate Surgical Judgment & Medicare Counts";
 
 export const SCANDINAVIAN_BENCHMARK_TEXT =
   "While the U.S. and Sweden perform virtually identical rates of hip replacements and lumbar microdiscectomies per capita, U.S. surgeons perform 4x to 5x more spinal fusions per capita overall—and 5x to 7x more lumbar fusions (~85–105+ per 100,000 in the U.S. vs. ~11–19 per 100,000 across Sweden, Norway, and Denmark). For lumbar spinal stenosis with degenerative spondylolisthesis, Norwegian registry data shows surgeons now fuse only 7% of patients (a ~13:1 decompression-to-fusion ratio), whereas U.S. surgeons fuse 60% to 90%+. A decompression-to-fusion ratio above 3.0 : 1 (meaning more than 3 decompressions without fusion for every 1 fusion) indicates a practice pattern much closer to Scandinavian evidence-based guidelines.";
@@ -49,7 +50,7 @@ export const HOW_TO_READ_FOOTNOTE =
 
 export const BADGE_LEGEND_TITLE = "Color Badge Legend";
 
-export const BADGE_LEGEND_LEAD = "Practice pattern badges are shown for the low back (lumbar) only.";
+export const BADGE_LEGEND_LEAD = "Surgical Judgment badges are shown for the low back (lumbar) only.";
 
 export interface BadgeLegendItem {
   /** The badge kinds this line explains; the first sets the colour of its dot. */
@@ -87,6 +88,29 @@ export const BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
     kinds: ["low_volume", "unclassified"],
     colour: "Gray",
     title: `${BADGE_TITLES.low_volume} or ${BADGE_TITLES.unclassified}`,
-    text: "Too few Original Medicare cases to calculate a ratio (Low Medicare Volume), or years CMS hid (counts under 11) leave the ratio too uncertain to place in a color group (Mixed / Unclassified Volume).",
+    text: "Too few Original Medicare cases to calculate a ratio (Low Medicare Volume), or years CMS hid (counts under 11) leave the ratio too uncertain to place in a color group (Partial Data).",
   },
+];
+
+// ---------------------------------------------------------------- exact badge rules
+
+// The rules lib/bounds.ts applies (practiceBadge), in the order it applies them. Until December 23, 2026
+// the first three stood under the group headings of the low back results.
+export const BADGE_RULES_TITLE = "Exact Badge Rules";
+
+export const BADGE_RULES_LEAD =
+  "Each badge compares a surgeon's low back decompressions without fusion with the same surgeon's low back fusions. Only years in which CMS published at least one spine procedure count for that surgeon are used. If CMS hid either low back count in one of those years, that count is taken as 0 to 10, so a surgeon can have a lowest possible and a highest possible ratio. Where CMS hid several procedure codes, the actual number can be higher. The rules are checked in this order, and the first one that fits sets the badge.";
+
+export const BADGE_RULES: ReadonlyArray<{ kind: BadgeKind; text: string }> = [
+  { kind: "low_volume", text: "CMS published no low back decompression or fusion count in any year." },
+  {
+    kind: "motion_preserving",
+    text: "The lowest possible ratio is at least 3.0 : 1. Surgeons also qualify with at least 60 published decompressions, no published fusion count in any year and a lowest possible ratio of at least 2.0 : 1.",
+  },
+  {
+    kind: "balanced",
+    text: "The lowest possible ratio is at least 1.5 : 1, or there are at least 30 published decompressions and no published fusion count in any year.",
+  },
+  { kind: "fusion_heavy", text: "Even the highest possible ratio is below 1.5 : 1." },
+  { kind: "unclassified", text: "None of the rules above applies, because CMS hid some of the yearly counts." },
 ];

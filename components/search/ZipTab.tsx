@@ -10,22 +10,18 @@ import {
   CERVICAL_NOTE_TITLE,
   LOW_BACK_NOTE,
   LOW_BACK_NOTE_TITLE,
-  NECK_COUNTS_NOTE,
   NECK_SORT_TEXT,
   SEARCH_BADGES_NOTE,
-  SEARCH_BOUNDS_NOTE,
+  SEARCH_COUNTS_NOTE,
   type BadgeKind,
 } from "@/content/profile";
-import { CONTACT_CAVEAT, PAGE_SIZE } from "@/content/site";
+import { PAGE_SIZE } from "@/content/site";
 import {
   BADGE_SORT_ORDER,
   compareTab2Entries,
   computeBounds,
-  hasHiddenYears,
   practiceBadge,
   regionYearCounts,
-  type Badge,
-  type Bounds,
 } from "@/lib/bounds";
 import { getYearlyMetricsByNpi, searchTab2All, searchTab3All, zipIsKnown } from "@/lib/data";
 import { combineNeckRows, type NeckEntry } from "@/lib/search-build";
@@ -47,8 +43,7 @@ export interface ZipTabProps {
 
 interface Tab2Entry {
   row: Tab2Row;
-  bounds: Bounds;
-  badge: Badge;
+  lowBack: LowBack;
 }
 
 export async function ZipTab(props: ZipTabProps) {
@@ -61,7 +56,7 @@ export async function ZipTab(props: ZipTabProps) {
 // an old address with numeric=1 now shows the whole list.
 function ZipForm({ zip, zipError, radius, region }: { zip: string; zipError?: string; radius: number; region: "lumbar" | "cervical" }) {
   return (
-    <form method="get" action="/" role="search" aria-label="Find motion-preserving surgeons near you" noValidate>
+    <form method="get" action="/" role="search" aria-label="Surgical Judgment Near You" noValidate>
       <input type="hidden" name="tab" value="zip" />
       <ZipField value={zip} error={zipError} />
       <RadiusField value={radius} />
@@ -108,7 +103,6 @@ function UnknownZip({ zip5 }: { zip5: string | null }) {
 
 interface NeckShown {
   entry: NeckEntry;
-  bounds: Bounds;
   lowBack: LowBack;
 }
 
@@ -143,11 +137,7 @@ async function NeckZipTab({ submitted, zip, radius, region, page }: ZipTabProps)
           // The low back badge comes from the same yearly rows, as on the surgeon page: with no
           // published low back count in any year it is the gray Low Medicare Volume badge.
           const lowBackBounds = computeBounds(regionYearCounts(yearly, "lumbar"));
-          return {
-            entry,
-            bounds: computeBounds(regionYearCounts(yearly, "cervical")),
-            lowBack: { bounds: lowBackBounds, badge: practiceBadge(lowBackBounds) },
-          };
+          return { entry, lowBack: { bounds: lowBackBounds, badge: practiceBadge(lowBackBounds) } };
         });
       }
     } catch {
@@ -161,7 +151,6 @@ async function NeckZipTab({ submitted, zip, radius, region, page }: ZipTabProps)
   const pageStart = (page - 1) * PAGE_SIZE;
   const next = nextRadius(radius);
   const showResults = submitted && zip5 && !failed;
-  const anyHidden = shown.some((s) => hasHiddenYears(s.bounds));
   const firstShown = pageStart + 1;
   const lastShown = pageStart + shown.length;
   const message = zipError
@@ -227,22 +216,11 @@ async function NeckZipTab({ submitted, zip, radius, region, page }: ZipTabProps)
                 <p style={{ marginBottom: 0 }}>{LOW_BACK_NOTE}</p>
               </div>
               <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {NECK_COUNTS_NOTE}
-              </p>
-              {anyHidden ? (
-                <p className="note" style={{ marginTop: "1rem" }}>
-                  {SEARCH_BOUNDS_NOTE}
-                </p>
-              ) : null}
-              <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {SEARCH_BADGES_NOTE}
-              </p>
-              <p className="hint" style={{ marginTop: "0.5rem" }}>
-                {CONTACT_CAVEAT}
+                {SEARCH_COUNTS_NOTE} {SEARCH_BADGES_NOTE}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
                 {shown.map((s) => (
-                  <NeckCard key={s.entry.row.npi} entry={s.entry} bounds={s.bounds} lowBack={s.lowBack} headingLevel={3} />
+                  <NeckCard key={s.entry.row.npi} entry={s.entry} lowBack={s.lowBack} />
                 ))}
               </ul>
               <Pager tab="zip" params={params} page={page} total={total} />
@@ -252,7 +230,7 @@ async function NeckZipTab({ submitted, zip, radius, region, page }: ZipTabProps)
       ) : null}
 
       <Announcer message={message} focusId={submitted ? "results-heading" : undefined} />
-      <HowToRead />
+      <HowToRead collapsible />
     </>
   );
 }
@@ -279,13 +257,12 @@ async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProp
               throw new Error(`Missing yearly metrics for surgeon ${row.npi}.`);
             }
             const bounds = computeBounds(regionYearCounts(yearly, region));
-            const badge = practiceBadge(bounds);
-            return { row, bounds, badge };
+            return { row, lowBack: { bounds, badge: practiceBadge(bounds) } };
           })
           .sort((a, b) =>
             compareTab2Entries(
-              { badge: a.badge, bounds: a.bounds, distance_miles: a.row.distance_miles, npi: a.row.npi },
-              { badge: b.badge, bounds: b.bounds, distance_miles: b.row.distance_miles, npi: b.row.npi },
+              { ...a.lowBack, distance_miles: a.row.distance_miles, npi: a.row.npi },
+              { ...b.lowBack, distance_miles: b.row.distance_miles, npi: b.row.npi },
             ),
           );
         const maxPage = Math.ceil(sortedEntries.length / PAGE_SIZE);
@@ -304,7 +281,6 @@ async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProp
   const regionWord = region === "lumbar" ? "lumbar" : "cervical";
   const next = nextRadius(radius);
   const showResults = submitted && zip5 && !failed;
-  const anyHidden = pageEntries.some((e) => hasHiddenYears(e.bounds));
   const firstShown = pageStart + 1;
   const lastShown = pageStart + pageEntries.length;
 
@@ -315,12 +291,12 @@ async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProp
     fusion_heavy: 0,
     low_volume: 0,
   };
-  for (const e of sortedEntries) badgeTotals[e.badge.kind] += 1;
+  for (const e of sortedEntries) badgeTotals[e.lowBack.badge.kind] += 1;
 
   const groupedOnPage = BADGE_SORT_ORDER.map((kind) => ({
     kind,
     totalInSearch: badgeTotals[kind],
-    items: pageEntries.filter((e) => e.badge.kind === kind),
+    items: pageEntries.filter((e) => e.lowBack.badge.kind === kind),
   })).filter((g) => g.items.length > 0);
 
   const summaryKinds: BadgeKind[] = BADGE_SORT_ORDER.filter(
@@ -378,18 +354,10 @@ async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProp
               </p>
               <PrintButton />
               <p className="badge-summary" data-testid="badge-summary">
-                Sorted with Motion-Preserving Focus surgeons first, followed by balanced and mixed practices. In this search: {badgeSummaryText}.
+                Sorted with Motion-Preserving Focus surgeons first, followed by Balanced / Mixed Practice and Partial Data. In this search: {badgeSummaryText}.
               </p>
-              {anyHidden ? (
-                <p className="note" style={{ marginTop: "1rem" }}>
-                  {SEARCH_BOUNDS_NOTE}
-                </p>
-              ) : null}
               <p className="hint" style={{ marginTop: "0.75rem" }}>
-                {SEARCH_BADGES_NOTE}
-              </p>
-              <p className="hint" style={{ marginTop: "0.5rem" }}>
-                {CONTACT_CAVEAT}
+                {SEARCH_COUNTS_NOTE} {SEARCH_BADGES_NOTE}
               </p>
 
               {groupedOnPage.map((group) => {
@@ -410,7 +378,7 @@ async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProp
                     <p>{BADGE_GROUP_INTROS[group.kind]}</p>
                     <ul className="result-list">
                       {group.items.map((e) => (
-                        <Tab2Card key={e.row.npi} row={e.row} bounds={e.bounds} badge={e.badge} headingLevel={4} />
+                        <Tab2Card key={e.row.npi} row={e.row} lowBack={e.lowBack} headingLevel={4} />
                       ))}
                     </ul>
                   </section>
@@ -424,7 +392,7 @@ async function LumbarZipTab({ submitted, zip, radius, region, page }: ZipTabProp
       ) : null}
 
       <Announcer message={message} focusId={submitted ? "results-heading" : undefined} />
-      <HowToRead />
+      <HowToRead collapsible />
     </>
   );
 }

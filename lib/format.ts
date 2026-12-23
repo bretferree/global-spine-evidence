@@ -52,6 +52,15 @@ export function formatDistance(miles: number | null | undefined): string {
   return `${miles.toFixed(1)} ${miles === 1 ? "mile" : "miles"}`;
 }
 
+/** City, state and distance on a search card: "Louisville, KY (2.3 miles away)". */
+export function formatPlace(row: { city?: string | null; state_code?: string | null; distance_miles?: number | null }): string {
+  const city = [row.city, row.state_code].filter(Boolean).join(", ");
+  const miles = row.distance_miles;
+  if (miles === null || miles === undefined || Number.isNaN(miles)) return city;
+  const away = `${formatDistance(miles)} away`;
+  return city ? `${city} (${away})` : away;
+}
+
 /** "tel:" href from a phone string. Returns null if no usable digits. */
 export function telHref(phone: string | null | undefined): string | null {
   if (!phone) return null;

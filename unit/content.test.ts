@@ -7,6 +7,7 @@ import * as evidence from "@/content/evidence";
 import * as about from "@/content/about";
 import * as disclaimer from "@/content/disclaimer";
 import * as profile from "@/content/profile";
+import { parseTab } from "@/lib/search-params";
 import { parseYouTubeId } from "@/lib/youtube";
 
 function strings(value: unknown, out: string[] = []): string[] {
@@ -18,18 +19,19 @@ function strings(value: unknown, out: string[] = []): string[] {
 
 // House-drafted strings (Dr. Ferree's own verbatim wording keeps his punctuation and phrasing as supplied).
 const houseDrafted = [
-  // The "How to Use This Site" bullets (December 19, 2026) and the skill and judgment box
-  // (December 20, 2026) are Dr. Ferree's words.
+  // The homepage guide box is in Dr. Ferree's words (December 23, 2026).
   Object.entries(site)
-    .filter(([key]) => !["HOW_TO_USE_ITEMS", "SKILL_JUDGMENT_TITLE", "SKILL_JUDGMENT_ITEMS"].includes(key))
+    .filter(([key]) => !key.startsWith("GUIDE_"))
     .map(([, value]) => value),
   disclaimer,
-  howToRead.HOW_TO_READ_TITLE,
   howToRead.HOW_TO_READ_FOOTNOTE,
   howToRead.HOW_TO_READ_ITEMS.filter((item) => !item.fromClient).map((item) => [item.heading, item.body]),
   howToRead.BADGE_LEGEND_TITLE,
   howToRead.BADGE_LEGEND_LEAD,
   howToRead.BADGE_LEGEND_ITEMS.filter((item) => !item.fromClient).map((item) => [item.colour, item.title, item.text]),
+  howToRead.BADGE_RULES_TITLE,
+  howToRead.BADGE_RULES_LEAD,
+  howToRead.BADGE_RULES.map((rule) => rule.text),
   pocket.CHECKLIST_COLUMNS,
   evidence.EVIDENCE_TITLE,
   evidence.EVIDENCE_INTRO,
@@ -40,13 +42,12 @@ const houseDrafted = [
   profile.SEARCH_BADGES_NOTE,
   profile.CERVICAL_NOTE_TITLE,
   profile.CERVICAL_NOTE,
-  profile.NECK_PCF_LABEL,
-  profile.NECK_CDR_LABEL,
-  profile.NECK_COMBINED_LABEL,
   profile.NECK_SORT_TEXT,
-  profile.NECK_COUNTS_NOTE,
+  profile.CARD_BADGE_LABEL,
+  profile.CARD_COUNT_LOW_BACK,
+  profile.CARD_COUNT_NECK,
   profile.BOUNDS_NOTE,
-  profile.SEARCH_BOUNDS_NOTE,
+  profile.SEARCH_COUNTS_NOTE,
   profile.SURGICAL_BALANCE_TITLE,
   profile.PLAIN_SUMMARY_LABEL,
   profile.TOP_PROCEDURES_TITLE,
@@ -60,6 +61,9 @@ const houseDrafted = [
 
 const DASHES = /[–—]/;
 
+/** Every text in the content files. */
+const allText = () => [site, howToRead, videos, pocket, evidence, about, disclaimer, profile].flatMap((m) => strings(m)).join(" ");
+
 describe("house style", () => {
   it("no house-drafted text contains an em dash or an en dash", () => {
     expect(houseDrafted.filter((s) => DASHES.test(s))).toEqual([]);
@@ -71,14 +75,14 @@ describe("house style", () => {
 });
 
 describe("content requirements", () => {
-  it("has Dr. Ferree's Scandinavian benchmarks note in How to Read These Numbers", () => {
+  it("has Dr. Ferree's Scandinavian benchmarks note in How We Calculate Surgical Judgment & Medicare Counts", () => {
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("4x to 5x more spinal fusions per capita overall");
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("5x to 7x more lumbar fusions");
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("only 7% of patients (a ~13:1 decompression-to-fusion ratio)");
     expect(howToRead.SCANDINAVIAN_BENCHMARK_TEXT).toContain("above 3.0 : 1");
     expect(howToRead.HOW_TO_READ_ITEMS[0].body).toBe(howToRead.SCANDINAVIAN_BENCHMARK_TEXT);
   });
-  it("no longer has the procedure volume and ratio bullet, which the skill and judgment box replaced (December 20, 2026)", () => {
+  it("no longer has the procedure volume and ratio bullet, taken out on December 20, 2026", () => {
     expect(howToRead.HOW_TO_READ_ITEMS.map((i) => i.heading)).toEqual([
       "Scandinavian benchmarks",
       "Counts under 11 are hidden",
@@ -119,7 +123,7 @@ describe("content requirements", () => {
     expect(pocket.POCKET_CARD_SUBTITLE).toBe("How to Verify Your Spine Surgery Options Before You Decide");
     expect(pocket.POCKET_CARD_INTRO).toContain("use these five evidence-based verification steps");
     expect(pocket.POCKET_CARD_STEPS.map((s) => s.title.slice(0, 7))).toEqual(["Step 1:", "Step 2:", "Step 3:", "Step 4:", "Step 5:"]);
-    expect(pocket.POCKET_CARD_STEPS[0].items.map((i) => i.label)).toEqual(["Action", "Why It Matters", "What to Ask if Their Ratio Is Low"]);
+    expect(pocket.POCKET_CARD_STEPS[0].items.map((i) => i.label)).toEqual(["Action", "Why It Matters", "What to Ask if Their Ratio Is Low", "Action Tip"]);
     for (const step of pocket.POCKET_CARD_STEPS.slice(1)) {
       expect(step.items.map((i) => i.label)).toEqual(["Question to Ask", "Evidence Benchmark", "Watch Out For"]);
     }
@@ -189,6 +193,7 @@ describe("content requirements", () => {
       "Zero Commercial Influence",
       "No Paid Placements or Rankings",
       "Educational Purpose Only",
+      "Transparency & Conflict-of-Interest Disclosure",
     ]);
     expect(about.ABOUT_YOUTUBE.href).toBe("https://www.YouTube.com/@DrBretFerree");
     expect(about.ABOUT_LINKEDIN.href).toBe("https://www.linkedin.com/in/bret-ferree-8509b5126/");
@@ -219,21 +224,6 @@ describe("content requirements", () => {
 });
 
 describe("Phase 3 (December 19, 2026)", () => {
-  it("How to Use This Site has Dr. Ferree's three bullets, one per tab, in the tab order (bullets 1 and 3 as updated December 20, 2026)", () => {
-    expect(site.HOW_TO_USE_TITLE).toBe("How to Use This Site");
-    expect(site.HOW_TO_USE_ITEMS.map((i) => i.tab)).toEqual(site.SEARCH_TABS.map((t) => t.key));
-    expect(site.HOW_TO_USE_ITEMS.map((i) => i.heading)).toEqual(site.SEARCH_TABS.map((t) => t.label));
-    expect(site.HOW_TO_USE_ITEMS[0].body).toBe(
-      "Choose this tab to check a specific surgeon's Medicare track record or open multiple surgeon profiles one after another to compare them.",
-    );
-    expect(site.HOW_TO_USE_ITEMS[1].body).toBe(
-      "Choose this tab if you want a surgeon who follows the world's best-evidence guidelines on decompression alone vs. fusion—for example, if you have been told you need surgery for lumbar spinal stenosis, especially with degenerative spondylolisthesis. As explained in How to Read These Numbers and our videos, look for surgeons who perform substantially more decompressions alone than fusions (≥ 3.0 : 1).",
-    );
-    expect(site.HOW_TO_USE_ITEMS[2].body).toBe(
-      "Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc or spinal stenosis, check Lumbar Microdiscectomy, Lumbar Laminectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts—and for low back procedures, look for a green motion-preserving badge.",
-    );
-  });
-
   it("the color badge legend uses Dr. Ferree's green, yellow and red lines, the confirmed red wording, the yellow line's added sentence, and a gray line", () => {
     const items = howToRead.BADGE_LEGEND_ITEMS;
     expect(items.map((i) => i.colour)).toEqual(["Green", "Yellow", "Red", "Gray"]);
@@ -241,7 +231,7 @@ describe("Phase 3 (December 19, 2026)", () => {
       "Motion-Preserving Focus",
       "Balanced / Mixed Practice",
       "Fusion-Heavy Practice",
-      "Low Medicare Volume or Mixed / Unclassified Volume",
+      "Low Medicare Volume or Partial Data",
     ]);
     expect(items[0].text).toBe(
       "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
@@ -256,7 +246,7 @@ describe("Phase 3 (December 19, 2026)", () => {
       "(Surgeons treating trauma, tumors, or severe deformity may legitimately perform more fusions—ask about their clinical focus.)",
     );
     expect(items[3].text).toContain("(Low Medicare Volume)");
-    expect(items[3].text).toContain("(Mixed / Unclassified Volume)");
+    expect(items[3].text).toContain("(Partial Data)");
     // Every badge kind is explained exactly once.
     const kinds = items.flatMap((i) => i.kinds);
     expect([...kinds].sort()).toEqual(Object.keys(profile.BADGE_TITLES).sort());
@@ -287,32 +277,104 @@ describe("Phase 3 (December 19, 2026)", () => {
 });
 
 describe("Phase 4 (December 20, 2026)", () => {
-  it("the skill and judgment box has Dr. Ferree's title and three points in his words", () => {
-    expect(site.SKILL_JUDGMENT_TITLE).toBe("How to Spot Technical Skill + Conservative Surgical Judgment");
-    expect(site.SKILL_JUDGMENT_ITEMS.map((i) => `${i.heading}: ${i.body}`)).toEqual([
-      "High Procedure Counts = Technical Expertise: Published surgical research consistently links higher procedure counts with lower complication rates and refined technical execution. On this site, high procedure counts are a data-based measure of surgical experience—not an assembly-line practice.",
-      "Green Motion-Preserving Badge = Sound Judgment: Some spine operations preserve natural motion (decompression alone), while others permanently lock spinal joints (fusion). Surgeons who favor motion-preserving procedures—performing at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)—earn a green Motion-Preserving Focus badge.",
-      "The Best Combination: Look for surgeons with high procedure counts in your specific operation, particularly paired with a green motion-preserving badge.",
-    ]);
-  });
-
   it("the procedure tab is called Surgeons With High Procedure Counts, and the old name is gone from the site's text", () => {
-    expect(site.SEARCH_TABS.map((t) => t.label)).toEqual([
-      "Look Up a Surgeon by Name",
-      "Find Motion-Preserving Surgeons Near You",
-      "Surgeons With High Procedure Counts",
-    ]);
-    expect(site.HOW_TO_USE_ITEMS[2].heading).toBe("Surgeons With High Procedure Counts");
-    const all = [site, howToRead, videos, pocket, evidence, about, disclaimer, profile].flatMap((m) => strings(m)).join(" ");
-    expect(all).not.toMatch(/highest-volume/i);
+    expect(site.SEARCH_TABS.find((t) => t.key === "procedure")?.label).toBe("Surgeons With High Procedure Counts");
+    expect(allText()).not.toMatch(/highest-volume/i);
   });
 
-  it("neck cards label the low back badge, and Dr. Ferree's note says why it is shown", () => {
-    expect(profile.LOW_BACK_BADGE_LABEL).toBe("Low Back Practice Pattern:");
+  it("neck cards label the low back badge, and Dr. Ferree's note says why it is shown (the badge's name as of December 23, 2026)", () => {
+    expect(profile.LOW_BACK_BADGE_LABEL).toBe("Low Back Surgical Judgment:");
     expect(`${profile.LOW_BACK_NOTE_TITLE} ${profile.LOW_BACK_NOTE}`).toBe(
-      "Why we show each surgeon's Low Back Practice Badge here: Because almost all U.S. and Scandinavian surgeons perform more ACDFs than motion-preserving neck procedures in patients 65 and older, neck counts alone do not separate conservative practices from fusion-heavy ones. Showing each surgeon's Low Back Practice Pattern badge helps you identify surgeons who consistently favor motion preservation in the lumbar spine—a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.",
+      "Why we show each surgeon's Low Back Surgical Judgment Badge here: Because almost all U.S. and Scandinavian surgeons perform more ACDFs than motion-preserving neck procedures in patients 65 and older, neck counts alone do not separate conservative practices from fusion-heavy ones. Showing each surgeon's Low Back Surgical Judgment badge helps you identify surgeons who consistently favor motion preservation in the lumbar spine—a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.",
     );
     // The badge itself is still the low back's only.
     expect(profile.BADGE_REGIONS).toEqual(["lumbar"]);
+  });
+});
+
+describe("Phase 5 (December 23, 2026)", () => {
+  it("the search tabs are in Dr. Ferree's order, and the homepage opens Surgical Judgment Near You", () => {
+    expect(site.SEARCH_TABS.map((t) => `${t.key}: ${t.label}`)).toEqual([
+      "zip: Surgical Judgment Near You",
+      "procedure: Surgeons With High Procedure Counts",
+      "name: Look Up a Surgeon by Name",
+    ]);
+    expect(parseTab(undefined)).toBe("zip");
+    expect(parseTab("nonsense")).toBe("zip");
+    for (const t of site.SEARCH_TABS) expect(parseTab(t.key)).toBe(t.key);
+  });
+
+  it("the homepage guide box has Dr. Ferree's words", () => {
+    expect(site.GUIDE_RULES_TITLE).toBe("Two Simple Rules");
+    expect(site.GUIDE_RULES.map((r) => `${r.heading} = ${r.body}`)).toEqual([
+      "Conservative Surgical Judgment = a Green (Motion-Preserving Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
+      "Technical Experience = higher procedure counts in your specific operation.",
+    ]);
+    expect(`${site.GUIDE_SEARCH_TITLE}: ${site.GUIDE_SEARCH_TEXT}`).toBe(
+      "How to Search: Start with Surgical Judgment Near You to see local surgeons who favor motion preservation. If you don't see your surgeon near the top of that list, select Look Up a Surgeon by Name to check their record.",
+    );
+    expect(`${site.GUIDE_SECOND_OPINION_TITLE}: ${site.GUIDE_SECOND_OPINION_TEXT}`).toBe(
+      "Second-Opinion Rule of Thumb: If a surgeon with a Red (Fusion-Heavy) badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 13 Green-badge surgeons within 50 miles of the city center.",
+    );
+    // The box names two of the tabs; they must be the tabs' names.
+    for (const key of ["zip", "name"]) {
+      expect(site.GUIDE_SEARCH_TEXT).toContain(site.SEARCH_TABS.find((t) => t.key === key)!.label);
+    }
+    // No ratio or "<11" on the box.
+    const box = strings([site.GUIDE_RULES, site.GUIDE_SEARCH_TEXT, site.GUIDE_SECOND_OPINION_TEXT]).join(" ");
+    expect(box).not.toMatch(/: 1|<11|\bratios?\b/i);
+  });
+
+  it("the names taken off the site are gone from every text", () => {
+    for (const old of [
+      "Mixed / Unclassified",
+      "Find Motion-Preserving",
+      "How to Read These Numbers",
+      "How to Use This Site",
+      "How to Spot Technical Skill",
+      "Low Back Practice",
+    ]) {
+      expect(allText()).not.toContain(old);
+    }
+    expect(profile.BADGE_TITLES.low_volume).toBe("Low Medicare Volume");
+    expect(profile.BADGE_TITLES.unclassified).toBe("Partial Data");
+    expect(howToRead.HOW_TO_READ_TITLE).toBe("How We Calculate Surgical Judgment & Medicare Counts");
+  });
+
+  it("the exact badge rules cover every badge once, and the texts on the results pages carry no ratio or <11", () => {
+    expect(howToRead.BADGE_RULES.map((r) => r.kind).sort()).toEqual(Object.keys(profile.BADGE_TITLES).sort());
+    const results = [
+      ...Object.values(profile.BADGE_GROUP_INTROS),
+      profile.SEARCH_COUNTS_NOTE,
+      profile.SEARCH_BADGES_NOTE,
+      profile.NECK_SORT_TEXT,
+      profile.CARD_COUNT_LOW_BACK,
+      profile.CARD_COUNT_NECK,
+    ].join(" ");
+    expect(results).not.toMatch(/\d : 1|<11|0 to 10/);
+  });
+
+  it("red profiles have Dr. Ferree's Next Step, and Pocket Card Step 1 ends with his Action Tip", () => {
+    expect(`${profile.RED_NEXT_STEP_LABEL} ${profile.RED_NEXT_STEP_TEXT}`).toBe(
+      "Next Step: If a surgeon with a Fusion-Heavy Practice badge has recommended a spinal fusion—and you do not have spinal trauma, a tumor, or severe deformity—we strongly recommend getting an independent second opinion from a surgeon with a green Motion-Preserving Focus badge using the Surgical Judgment Near You tab.",
+    );
+    for (const phrase of [...profile.RED_NEXT_STEP_BOLD, profile.RED_NEXT_STEP_TAB]) expect(profile.RED_NEXT_STEP_TEXT).toContain(phrase);
+    expect(site.SEARCH_TABS[0].label).toBe(profile.RED_NEXT_STEP_TAB);
+    const tip = pocket.POCKET_CARD_STEPS[0].items.at(-1)!;
+    expect(`${tip.label}: ${tip.body}`).toBe(
+      "Action Tip: If your surgeon has a Red (Fusion-Heavy) badge on GlobalSpineEvidence.org and recommends a fusion for standard spinal stenosis, strongly consider getting a second opinion from a Green-badge (Motion-Preserving Focus) surgeon before scheduling surgery.",
+    );
+    for (const phrase of tip.bold ?? []) expect(tip.body).toContain(phrase);
+  });
+
+  it("the About page has the new fellowship sentence and the disclosure", () => {
+    expect(about.ABOUT_ADVISORY_PARAGRAPHS[0]).toContain(
+      "Dr. Ferree completed a spine fellowship at Tufts University with orthopedic and neurosurgical clinical faculty from both Harvard University and Tufts University, has treated more than 25,000 patients with complex neck and lower back disorders, and has performed over 7,000 spinal microsurgeries.",
+    );
+    expect(strings(about).join(" ")).not.toContain("fellowships at Harvard");
+    const disclosure = about.ABOUT_INDEPENDENCE_ITEMS.at(-1)!;
+    expect(`${disclosure.label}: ${disclosure.body}`).toBe(
+      "Transparency & Conflict-of-Interest Disclosure: All surgeon profiles on GlobalSpineEvidence.org are generated automatically from public CMS Medicare claims files without manual curation or alteration. Senior Clinical Advisor Bret A. Ferree, MD appears in the dataset solely on the basis of his public Medicare claims records. Global Spine Evidence receives zero financial benefit from patient consultations or clinical referrals to any surgeon listed on this site.",
+    );
   });
 });

@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   barText,
   barWidths,
-  boundsCountText,
-  cardBoundsNote,
   compareTab2Entries,
   computeBounds,
   formatRatioValue,
-  hasHiddenYears,
   plainSummary,
   practiceBadge,
   ratioDisplay,
@@ -232,7 +229,7 @@ describe("top procedures (published counts for each CPT code)", () => {
   });
 });
 
-describe("search card bounds, notes and Tab 2 badge sorting (Milestone 5)", () => {
+describe("search card badges and Tab 2 badge sorting (Milestone 5)", () => {
   it("computes identical bounds and badges from SurgeonYearlyMetricsRow and YearlyRow", () => {
     const searchRows: SurgeonYearlyMetricsRow[] = [
       { npi: "1144482746", data_year: 2020, lumbar_decomp: null, lumbar_fusion: 25, cervical_decomp: null, cervical_fusion: null },
@@ -245,49 +242,9 @@ describe("search card bounds, notes and Tab 2 badge sorting (Milestone 5)", () =
     expect(b).toEqual(computeBounds(dinapoliLive));
     expect(ratioDisplay(b).text).toBe("0.45 : 1 to 0.57 : 1");
     expect(practiceBadge(b).kind).toBe("fusion_heavy");
-    expect(hasHiddenYears(b)).toBe(true);
-    expect(hasHiddenYears(computeBounds(rows(2023, [42, 30], [12, 15])))).toBe(false);
   });
 
-  it("formats concise bounds counts for search cards matching the profile page", () => {
-    expect(boundsCountText(computeBounds(ferree), "decomp")).toBe("194");
-    expect(boundsCountText(computeBounds(ferree), "fusion")).toBe("<11 every year (0 to 10 per year)");
-    expect(boundsCountText(computeBounds(dinapoliLive), "decomp")).toBe("63 to 73");
-    expect(boundsCountText(computeBounds(dinapoliLive), "fusion")).toBe("130 to 140");
-    expect(boundsCountText(computeBounds(rows(2024, [15], [H])), "fusion")).toBe("<11 (0 to 10)");
-    const gap: YearCounts[] = [2019, 2020, 2021, 2024].map((year) => ({ year, decomp: 25, fusion: null }));
-    expect(boundsCountText(computeBounds(gap), "fusion")).toBe("<11 in each of the 4 years (0 to 10 per year)");
-    expect(boundsCountText(computeBounds([]), "decomp")).toBe("No Medicare years");
-  });
-
-  it("writes truthful bounds notes for search cards with no em or en dashes", () => {
-    const cases = [
-      cardBoundsNote(computeBounds(rows(2023, [42, 30], [12, 15]))),
-      cardBoundsNote(computeBounds(ferree)),
-      cardBoundsNote(computeBounds(dinapoliLive)),
-      cardBoundsNote(computeBounds(rows(2024, [15], [H]))),
-      cardBoundsNote(computeBounds(rows(2021, [H, H], [H, H]))),
-      cardBoundsNote(computeBounds([2019, 2020, 2021, 2024].map((year) => ({ year, decomp: 25, fusion: null })))),
-      cardBoundsNote(computeBounds([])),
-    ];
-    expect(cases[0]).toBe(
-      "Active Medicare years: 2023 to 2024 (CMS published decompression and fusion counts for each active year).",
-    );
-    expect(cases[1]).toBe(
-      "Active Medicare years: 2019 to 2024 (decompressions published 2019 to 2024; fusions <11 every year). Each hidden year (<11) is counted as 0 to 10.",
-    );
-    expect(cases[2]).toBe(
-      "Active Medicare years: 2020 to 2024 (decompressions published 2021 to 2024; fusions published 2020, 2021, 2023 and 2024). Each hidden year (<11) is counted as 0 to 10.",
-    );
-    expect(cases[3]).toBe(
-      "Active Medicare years: 2024 (decompressions published 2024; fusions <11 that year). Each hidden year (<11) is counted as 0 to 10.",
-    );
-    expect(cases[4]).toContain("Active Medicare years: 2021 to 2022 (both counts <11 every year).");
-    expect(cases[5]).toContain("fusions <11 in each of those 4 years");
-    for (const c of cases) expect(c).not.toMatch(/[–—]/);
-  });
-
-  it("sorts Tab 2 with Motion-Preserving Focus first, then Balanced, then Mixed / Unclassified, highest floor first within each tier", () => {
+  it("sorts Tab 2 with Motion-Preserving Focus first, then Balanced, then Partial Data, highest floor first within each tier", () => {
     const mk = (npi: string, yc: YearCounts[], distance_miles: number | null) => {
       const bounds = computeBounds(yc);
       const badge = practiceBadge(bounds);

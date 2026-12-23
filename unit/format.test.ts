@@ -5,6 +5,7 @@ import {
   formatCount,
   formatPooledCount,
   formatDistance,
+  formatPlace,
   formatPercent,
   formatTotal,
   formatYearTotal,
@@ -72,6 +73,16 @@ describe("formatPercent and formatDistance", () => {
     expect(formatDistance(6.2)).toBe("6.2 miles");
     expect(formatDistance(1)).toBe("1.0 mile");
     expect(formatDistance(null)).toBe("N/A");
+  });
+});
+
+describe("formatPlace", () => {
+  it("writes the city, state and distance on a search card", () => {
+    expect(formatPlace({ city: "Louisville", state_code: "KY", distance_miles: 2.34 })).toBe("Louisville, KY (2.3 miles away)");
+    expect(formatPlace({ city: "Louisville", state_code: "KY", distance_miles: 0 })).toBe("Louisville, KY (0.0 miles away)");
+    expect(formatPlace({ city: "Louisville", state_code: "KY", distance_miles: null })).toBe("Louisville, KY");
+    expect(formatPlace({ city: null, state_code: null, distance_miles: 12 })).toBe("12.0 miles away");
+    expect(formatPlace({})).toBe("");
   });
 });
 

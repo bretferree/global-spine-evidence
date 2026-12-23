@@ -3,13 +3,15 @@
 // (December 17, 2026), which replaces the earlier 5-question card. The four checklist rows are
 // from his message of December 18, 2026 (the table did not come through the first time); only
 // the missing space after "Caution Sign:" in the first row was put back. Step 1's question for a
-// low ratio reads as he gave it on December 20, 2026 (without "or disc herniations").
+// low ratio reads as he gave it on December 20, 2026 (without "or disc herniations"), and the
+// Action Tip at the end of Step 1 is from his Phase 5 list (December 23, 2026).
 // Step 5 keeps the heavy frame the original specification asked for on the case-log request.
 
 export interface PocketCardStep {
   title: string;
   highlighted?: boolean;
-  items: ReadonlyArray<{ label: string; body: string }>;
+  /** `bold`: phrases of the body shown in bold. */
+  items: ReadonlyArray<{ label: string; body: string; bold?: readonly string[] }>;
 }
 
 export const POCKET_CARD_TITLE = "Shared Decision-Making Pocket Card";
@@ -26,6 +28,11 @@ export const POCKET_CARD_STEPS: readonly PocketCardStep[] = [
       { label: "Action", body: "Look up your surgeon on GlobalSpineEvidence.org prior to your appointment to check their Decompression-to-Fusion Ratio and specific procedure volume." },
       { label: "Why It Matters", body: "U.S. surgeons perform 4x to 7x more spinal fusions per capita than Scandinavian surgeons, even though randomized trials show that adding fusion for common conditions provides no better long-term pain relief or function than decompression alone—while carrying higher risks of complications and 5- to 10-year reoperations. High volume in your specific procedure (such as microdiscectomy, laminectomy, posterior cervical foraminotomy, or ACDF) combined with a 3.0 : 1 or higher decompression-to-fusion ratio indicates strong technical skill paired with conservative surgical judgment." },
       { label: "What to Ask if Their Ratio Is Low", body: "\"Your public Medicare data shows a high rate of spinal fusions relative to decompressions alone. Does your practice focus on trauma, tumors, or severe spinal deformity—or do you routinely fuse patients with standard spinal stenosis?\"" },
+      {
+        label: "Action Tip",
+        body: "If your surgeon has a Red (Fusion-Heavy) badge on GlobalSpineEvidence.org and recommends a fusion for standard spinal stenosis, strongly consider getting a second opinion from a Green-badge (Motion-Preserving Focus) surgeon before scheduling surgery.",
+        bold: ["Red (Fusion-Heavy)", "Green-badge (Motion-Preserving Focus)"],
+      },
     ],
   },
   {

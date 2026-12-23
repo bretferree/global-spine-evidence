@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HowToRead } from "@/components/HowToRead";
+import { MarkedText } from "@/components/MarkedText";
 import { PracticeBadge } from "@/components/PracticeBadge";
 import { PrintButton } from "@/components/PrintButton";
 import { CONTACT_CAVEAT, SUPPRESSED_EXPLANATION } from "@/content/site";
@@ -16,6 +17,10 @@ import {
   CPT_NAMES,
   PLAIN_SUMMARY_LABEL,
   RATIO_LABEL,
+  RED_NEXT_STEP_BOLD,
+  RED_NEXT_STEP_LABEL,
+  RED_NEXT_STEP_TAB,
+  RED_NEXT_STEP_TEXT,
   REGION_TITLES,
   SURGICAL_BALANCE_TITLE,
   TOP_PROCEDURES_NONE,
@@ -27,6 +32,7 @@ import {
   barWidths,
   computeBounds,
   plainSummary,
+  practiceBadge,
   ratioDisplay,
   ratioQualifier,
   regionYearCounts,
@@ -49,6 +55,7 @@ import {
   formatYearTotal,
   telHref,
 } from "@/lib/format";
+import { homeHref } from "@/lib/search-params";
 import type { RegionSummary, SurgeonProfile, YearlyRow } from "@/lib/types";
 
 type Params = Promise<{ npi: string }>;
@@ -101,6 +108,8 @@ export default async function SurgeonPage({ params }: { params: Params }) {
     cervical: computeBounds(regionYearCounts(profile.yearly, "cervical")),
   };
 
+  const isRed = BADGE_REGIONS.some((region) => practiceBadge(bounds[region]).kind === "fusion_heavy");
+
   return (
     <article>
       <h1>{s.full_name}</h1>
@@ -119,6 +128,16 @@ export default async function SurgeonPage({ params }: { params: Params }) {
             <PracticeBadge key={region} region={region} bounds={bounds[region]} as="li" />
           ))}
         </ul>
+        {isRed ? (
+          <p className="note next-step" data-testid="next-step">
+            <strong>{RED_NEXT_STEP_LABEL}</strong>{" "}
+            <MarkedText
+              text={RED_NEXT_STEP_TEXT}
+              bold={RED_NEXT_STEP_BOLD}
+              link={{ phrase: RED_NEXT_STEP_TAB, href: homeHref("zip") }}
+            />
+          </p>
+        ) : null}
         <p className="hint">{BADGES_NOTE}</p>
       </section>
 

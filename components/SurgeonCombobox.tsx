@@ -120,7 +120,7 @@ export function SurgeonCombobox({ initialQuery }: { initialQuery: string }) {
     <div className="field">
       <label htmlFor={`${baseId}-input`}>Surgeon name</label>
       <p className="hint" id={`${baseId}-hint`}>
-        Type at least two letters of a first or last name. For example: Ferree.
+        Type at least two letters of a first or last name. For example: Harpring.
       </p>
       <div className="combo">
         <input

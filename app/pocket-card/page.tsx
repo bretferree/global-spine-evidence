@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MarkedText } from "@/components/MarkedText";
 import { PrintButton } from "@/components/PrintButton";
 import {
   CHECKLIST_COLUMNS,
@@ -37,7 +38,7 @@ export default function PocketCardPage() {
             <h2 id={`pocket-step-${i + 1}`}>{step.title}</h2>
             {step.items.map((item) => (
               <p key={item.label}>
-                <strong>{item.label}:</strong> {item.body}
+                <strong>{item.label}:</strong> <MarkedText text={item.body} bold={item.bold} />
               </p>
             ))}
           </section>

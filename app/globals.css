@@ -210,12 +210,26 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
   padding: 1rem 1.25rem;
   margin: 1.5rem 0;
 }
-/* The homepage skill and judgment box (December 20, 2026): set apart from the How to Use box below it. */
+/* The homepage guide box above the search tabs. */
 .callout-key {
   border-width: 4px;
   border-left-width: 12px;
   background: #fff;
 }
+.home-guide h2 { font-size: 1.3rem; margin: 1.25rem 0 0.4rem; }
+.home-guide h2:first-child { margin-top: 0; }
+.home-guide li { margin-bottom: 0.5rem; }
+.home-guide p:last-child { margin-bottom: 0; }
+/* How We Calculate, on the homepage tabs: the heading opens and closes the text. */
+.how-toggle > summary { display: flex; align-items: flex-start; gap: 0.75rem; min-height: 56px; padding: 0.6rem 0; cursor: pointer; color: var(--color-brand); list-style: none; }
+.how-toggle > summary::-webkit-details-marker { display: none; }
+/* The arrow: points right when closed, down when open. */
+.how-toggle > summary::before { content: ""; flex: none; margin-top: 0.3rem; border: solid transparent; border-width: 0.5rem 0 0.5rem 0.8rem; border-left-color: currentColor; }
+.how-toggle[open] > summary::before { margin-top: 0.45rem; border-width: 0.8rem 0.5rem 0; border-color: currentColor transparent transparent; }
+.how-toggle > summary h2 { margin: 0; font-size: 1.3rem; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.how-toggle > summary:hover h2 { text-decoration-thickness: 4px; }
+@media (max-width: 40rem) { .how-toggle > summary h2 { font-size: 1.15rem; } }
+.how-toggle-body { margin-top: 1rem; }
 .note {
   border-left: 8px solid var(--color-brand);
   background: var(--color-note);
@@ -341,6 +355,12 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .facts dd { margin: 0; font-weight: 700; font-size: 1.15rem; overflow-wrap: break-word; }
 .fact-sub { display: block; font-size: 0.9rem; font-weight: 500; color: var(--color-muted); margin-top: 0.1rem; }
 .badge-summary { margin: 1rem 0 0.75rem; }
+.card-line { margin: 0 0 0.25rem; }
+.card-count { margin: 0.75rem 0 0.25rem; }
+.card-count dt { font-size: 0.9rem; color: var(--color-muted); font-weight: 600; }
+.card-count dd { margin: 0; }
+.card-count-number { font-weight: 700; font-size: 1.6rem; line-height: 1.25; }
+.card-profile-link { display: inline-flex; align-items: center; min-height: 56px; max-width: 100%; padding: 0.4rem 0; font-weight: 700; }
 /* The surgeon page's summary figures: one tile each, so the row reads as one set. On screen only; print is unchanged. */
 @media screen {
   .facts-tiles { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 0.75rem; }
@@ -378,10 +398,11 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .badge-low_volume, .badge-unclassified { background: #f3f4f6; border-color: #4b5563; }
 .badge-low_volume .badge-dot, .badge-unclassified .badge-dot { background: #6b7280; }
 
-/* Color badge legend under How to Read These Numbers: each line repeats its badge's tint, border and dot. */
+/* Color badge legend under How We Calculate Surgical Judgment & Medicare Counts: each line repeats its badge's tint, border and dot. */
 .legend-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
 .legend-item { display: flex; align-items: flex-start; gap: 0.6rem; border: 3px solid var(--color-line); border-left-width: 10px; border-radius: 8px; padding: 0.6rem 0.9rem; }
 .legend-item .badge-dot { margin-top: 0.3rem; }
+.legend-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 
 .balance { margin: 0 0 1rem; }
 .bars { margin: 0.75rem 0; display: grid; gap: 0.6rem; }

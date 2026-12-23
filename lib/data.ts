@@ -82,7 +82,7 @@ export async function searchTab3(args: {
 
 /**
  * Every row of one Tab 3 database search (all pages), for lists the page sorts itself: the neck list of
- * Find Motion-Preserving Surgeons Near You and the single-code procedure choices. Fails if the full
+ * Surgical Judgment Near You and the single-code procedure choices. Fails if the full
  * reported count cannot be loaded.
  */
 export async function searchTab3All(args: { zip5: string; radius: number; procedure: string }): Promise<Tab3Row[]> {

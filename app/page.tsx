@@ -1,6 +1,5 @@
 import { MISSION, SEARCH_TABS } from "@/content/site";
-import { HowToUse } from "@/components/HowToUse";
-import { SkillJudgment } from "@/components/SkillJudgment";
+import { HomeGuide } from "@/components/HomeGuide";
 import { TabList } from "@/components/TabList";
 import { NameTab } from "@/components/search/NameTab";
 import { ZipTab } from "@/components/search/ZipTab";
@@ -21,8 +20,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {MISSION}
       </p>
 
-      <SkillJudgment />
-      <HowToUse />
+      <HomeGuide />
       <TabList active={tab} />
       <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="tabpanel">
         <h2 style={{ marginTop: 0 }}>{activeLabel}</h2>

@@ -3,7 +3,9 @@
 // with the two Milestone 5 edits he confirmed on December 18, 2026: the Data & Methodology CPT
 // list updated to match what the database counts (adding 63005, 63017, 63001, 63015 and 22554,
 // removing 63081) and "patients under age 65" changed to "most patients under age 65". Only the
-// full stop at the end of "Educational Purpose Only" was added. The page stays strictly
+// full stop at the end of "Educational Purpose Only" was added. The fellowship sentence and the
+// Transparency & Conflict-of-Interest Disclosure are from his Phase 5 list (December 23, 2026); the
+// words before "Dr. Ferree completed" were kept from the earlier sentence. The page stays strictly
 // educational, with no patient scheduling or referral links and no office phone numbers (his
 // instruction of December 16, 2026).
 
@@ -40,7 +42,7 @@ export const ABOUT_METHODOLOGY_ITEMS: readonly LabelledParagraph[] = [
 export const ABOUT_ADVISORY_TITLE = "Clinical Advisory & Educational Video Production";
 
 export const ABOUT_ADVISORY_PARAGRAPHS: readonly string[] = [
-  "Bret A. Ferree, MD serves as Senior Clinical Advisor and Lead Video Educator for Global Spine Evidence. A board-certified orthopedic spine surgeon with 40 years of clinical experience, Dr. Ferree completed advanced clinical spine fellowships at Harvard University and Tufts University, has treated more than 25,000 patients with complex neck and lower back disorders, and has performed over 7,000 spinal microsurgeries.",
+  "Bret A. Ferree, MD serves as Senior Clinical Advisor and Lead Video Educator for Global Spine Evidence. A board-certified orthopedic spine surgeon with 40 years of clinical experience, Dr. Ferree completed a spine fellowship at Tufts University with orthopedic and neurosurgical clinical faculty from both Harvard University and Tufts University, has treated more than 25,000 patients with complex neck and lower back disorders, and has performed over 7,000 spinal microsurgeries.",
   "Dr. Ferree contributed the clinical CPT methodology for the Medicare database and produced the initiative's educational video series to translate complex randomized trials, international registry findings, and surgical volume data into clear, accessible guidance for patients and families.",
 ];
 
@@ -63,4 +65,5 @@ export const ABOUT_INDEPENDENCE_ITEMS: readonly LabelledParagraph[] = [
   { label: "Zero Commercial Influence", body: "Global Spine Evidence accepts no funding, sponsorship, or advertising from hospitals, surgical practices, medical device manufacturers, pharmaceutical companies, or health insurers." },
   { label: "No Paid Placements or Rankings", body: "Surgeons cannot pay to be listed, removed, or featured on GlobalSpineEvidence.org. Every clinician in the database appears solely on the basis of public CMS Medicare claims records." },
   { label: "Educational Purpose Only", body: "All data, summaries, and videos on this site are provided strictly for public education and shared decision-making. They do not constitute medical advice, clinical ratings, or endorsements of any individual surgeon or institution." },
+  { label: "Transparency & Conflict-of-Interest Disclosure", body: "All surgeon profiles on GlobalSpineEvidence.org are generated automatically from public CMS Medicare claims files without manual curation or alteration. Senior Clinical Advisor Bret A. Ferree, MD appears in the dataset solely on the basis of his public Medicare claims records. Global Spine Evidence receives zero financial benefit from patient consultations or clinical referrals to any surgeon listed on this site." },
 ];

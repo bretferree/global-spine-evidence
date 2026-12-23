@@ -3,7 +3,7 @@
 // - Surgeons With High Procedure Counts, single-code choices (63030, 63047): the surgeons its group's
 //   search returns (Lumbar Decompression Without Fusion), each with the published count of that one
 //   code added up over the years CMS published it, highest first, then distance.
-// - Find Motion-Preserving Surgeons Near You, neck: every surgeon within the distance with a published
+// - Surgical Judgment Near You, neck: every surgeon within the distance with a published
 //   posterior cervical decompression count (63020, 63045, 63001, 63015) or cervical disc replacement
 //   count (22856), by the two counts added together, highest first, then distance.
 

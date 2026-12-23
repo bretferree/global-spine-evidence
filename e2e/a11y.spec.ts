@@ -23,7 +23,8 @@ test.afterAll(async () => {
 });
 
 const PAGES: Array<[string, string]> = [
-  ["home, name tab", "/"],
+  ["home, as it opens (Surgical Judgment Near You)", "/"],
+  ["home, name tab", "/?tab=name"],
   ["home, name tab with results", "/?tab=name&q=ferree"],
   ["home, name tab with no match", "/?tab=name&q=zzzzqx"],
   ["home, zip tab, empty form", "/?tab=zip"],
@@ -44,7 +45,7 @@ const PAGES: Array<[string, string]> = [
   ["tab 3 zip code not in the zip table", "/?tab=procedure&zip=00001&radius=50&procedure=acdf"],
   ["tab 3 invalid zip", "/?tab=procedure&zip=&radius=50&procedure=acdf"],
   ["surgeon page", "/surgeon/1548601461"],
-  ["surgeon page, hidden counts in both regions", "/surgeon/1144482746"],
+  ["surgeon page, red badge with the Next Step, hidden counts in both regions", "/surgeon/1144482746"],
   ["videos", "/videos"],
   ["pocket card", "/pocket-card"],
   ["evidence library", "/evidence"],
@@ -63,6 +64,16 @@ for (const [name, url] of PAGES) {
     await expectNoAxeViolations(page, `${name} (${url})`);
   });
 }
+
+test("axe: How We Calculate opened on the homepage and under search results", async ({ page }) => {
+  for (const url of ["/", "/?tab=name", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"]) {
+    await open(page, url);
+    const box = page.getByTestId("how-to-read");
+    await box.locator("summary").click();
+    await expect(box.getByTestId("badge-legend")).toBeVisible();
+    await expectNoAxeViolations(page, `How We Calculate open (${url})`);
+  }
+});
 
 test("axe: phone menu open", async ({ page }, info) => {
   for (const url of ["/", "/surgeon/1548601461"]) {

@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, open, tabTo, test } from "./helpers";
 
 // Keyboard-only paths. Focus is moved with Tab, arrow keys, Enter and Space only.
@@ -47,8 +48,8 @@ test("body text is at least 20px and controls are at least 56px tall", async ({ 
   }
 });
 
-test("Tab 1: type ferree, arrow to Bret Ferree, Enter opens the profile", async ({ page }) => {
-  await open(page, "/");
+test("Name tab: type ferree, arrow to Bret Ferree, Enter opens the profile", async ({ page }) => {
+  await open(page, "/?tab=name");
   const combo = page.getByRole("combobox", { name: "Surgeon name" });
   await tabTo(page, combo);
   await page.keyboard.type("ferree", { delay: 40 });
@@ -156,8 +157,8 @@ test("menu: with scripts off a phone shows every link and no Menu button", async
   await context.close();
 });
 
-test("Tab 1: the active suggestion stays in view while the arrow keys move through a full list", async ({ page }) => {
-  await open(page, "/");
+test("Name tab: the active suggestion stays in view while the arrow keys move through a full list", async ({ page }) => {
+  await open(page, "/?tab=name");
   const combo = page.getByRole("combobox", { name: "Surgeon name" });
   await tabTo(page, combo);
   await page.keyboard.type("smith", { delay: 40 });
@@ -180,8 +181,8 @@ test("Tab 1: the active suggestion stays in view while the arrow keys move throu
   await expect(active).toBeInViewport();
 });
 
-test("Tab 1: suggestions for old text are cleared at once, and a late answer does not reopen the list", async ({ page }) => {
-  await open(page, "/");
+test("Name tab: suggestions for old text are cleared at once, and a late answer does not reopen the list", async ({ page }) => {
+  await open(page, "/?tab=name");
   const combo = page.getByRole("combobox", { name: "Surgeon name" });
   const list = page.getByRole("listbox", { name: "Surgeon suggestions" });
   await tabTo(page, combo);
@@ -205,8 +206,8 @@ test("Tab 1: suggestions for old text are cleared at once, and a late answer doe
   await expect(combo).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Tab 1: Escape closes the list, then clears the box", async ({ page }) => {
-  await open(page, "/");
+test("Name tab: Escape closes the list, then clears the box", async ({ page }) => {
+  await open(page, "/?tab=name");
   const combo = page.getByRole("combobox", { name: "Surgeon name" });
   await tabTo(page, combo);
   await page.keyboard.type("ferree", { delay: 40 });
@@ -218,8 +219,8 @@ test("Tab 1: Escape closes the list, then clears the box", async ({ page }) => {
   await expect(combo).toHaveValue("");
 });
 
-test("Tab 1 works as a plain form too: Enter without choosing lists matches", async ({ page }) => {
-  await open(page, "/");
+test("Name tab works as a plain form too: Enter without choosing lists matches", async ({ page }) => {
+  await open(page, "/?tab=name");
   const combo = page.getByRole("combobox", { name: "Surgeon name" });
   await tabTo(page, combo);
   await page.keyboard.type("ferree", { delay: 40 });
@@ -228,6 +229,9 @@ test("Tab 1 works as a plain form too: Enter without choosing lists matches", as
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/tab=name&q=ferree/);
   await expect(page.getByTestId("name-result").filter({ hasText: "Bret Ferree" })).toBeVisible();
+  for (const link of await page.getByTestId("name-result").getByRole("link").all()) {
+    expect((await link.boundingBox())?.height ?? 0, "name result link height >= 44px").toBeGreaterThanOrEqual(44);
+  }
   await expect(page.getByTestId("live-status")).toContainText(/\d+ results?/);
 });
 
@@ -249,23 +253,52 @@ test("after a search focus is on the results heading, with no focus box; the nex
   expect(await box.evaluate((el) => [el.matches(":focus-visible"), getComputedStyle(el).outlineStyle])).toEqual([true, "solid"]);
 });
 
-test("tabs: arrow keys move between tabs, Enter opens one, the URL keeps the state", async ({ page }) => {
+test("tabs: the homepage opens Surgical Judgment Near You; arrow keys move between tabs, Enter opens one, the URL keeps the state", async ({ page }) => {
   await open(page, "/");
-  const first = page.getByRole("tab", { name: "Look Up a Surgeon by Name" });
-  await tabTo(page, first);
+  await expect(page.getByRole("tab")).toHaveText([
+    "Surgical Judgment Near You",
+    "Surgeons With High Procedure Counts",
+    "Look Up a Surgeon by Name",
+  ]);
+  const first = page.getByRole("tab", { name: "Surgical Judgment Near You" });
   await expect(first).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel").getByRole("heading", { level: 2, name: "Surgical Judgment Near You" })).toBeVisible();
+  await expect(page.getByLabel("ZIP code", { exact: true })).toBeVisible();
+  await tabTo(page, first);
   await page.keyboard.press("ArrowRight");
-  const second = page.getByRole("tab", { name: "Find Motion-Preserving Surgeons Near You" });
+  const second = page.getByRole("tab", { name: "Surgeons With High Procedure Counts" });
   await expect(second).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/tab=zip/);
+  await expect(page).toHaveURL(/tab=procedure/);
   await expect(second).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toBeVisible();
+  const last = page.getByRole("tab", { name: "Look Up a Surgeon by Name" });
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: "Surgeons With High Procedure Counts" })).toBeFocused();
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/tab=name/);
+  await expect(page.getByText("For example: Harpring.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("For example: Ferree.");
   await page.keyboard.press("Home");
   await expect(first).toBeFocused();
 });
+
+/** What Dr. Ferree took off the search cards on December 23, 2026: ratios, "<11" ranges, fusion counts, street address and phone. */
+async function expectOnlyTheListedLines(card: Locator): Promise<void> {
+  const text = (await card.textContent()) ?? "";
+  expect(text).not.toMatch(/\d\s*:\s*1|<11|0 to 10|\bfusions\b|Phone|Active Medicare years|Not calculated/);
+  await expect(card.locator("a[href^='tel:']")).toHaveCount(0);
+  await expect(card.locator(".badge-sub")).toHaveCount(0);
+  await expect(card.getByTestId("card-place")).toHaveText(/^.+, [A-Z]{2} \(\d[\d,]*\.\d miles? away\)$/);
+  await expect(card.locator(".card-count dt")).toHaveText("Procedure Experience Count");
+  await expect(card.getByTestId("card-count")).toHaveText(/^[\d,]+$/);
+  // Two links, the name and the profile link, both to the surgeon's page.
+  const links = card.getByRole("link");
+  await expect(links).toHaveCount(2);
+  await expect(links.nth(1)).toContainText("View Full Medicare Data & Ratio Breakdown");
+  expect(await links.nth(1).getAttribute("href")).toBe(await links.nth(0).getAttribute("href"));
+  expect((await links.nth(1).boundingBox())?.height ?? 0, "profile link height").toBeGreaterThanOrEqual(56);
+}
 
 test("Tab 2: ZIP 45202, 50 miles, lumbar: Motion-Preserving Focus first, then balanced and mixed, cards match profiles", async ({ page }) => {
   await open(page, "/?tab=zip");
@@ -289,7 +322,7 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: Motion-Preserving Focus first, then ba
   await expect(page.getByTestId("live-status")).toContainText(/\d+ results? within 50 miles of 45202/);
   await expect(results.getByTestId("badge-summary")).toContainText("Motion-Preserving Focus");
 
-  // Badge tier order: Motion-Preserving Focus -> Balanced / Mixed Practice -> Mixed / Unclassified Volume.
+  // Badge tier order: Motion-Preserving Focus -> Balanced / Mixed Practice -> Partial Data.
   const badges = await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-badge") ?? ""));
   expect(badges.length).toBeGreaterThan(3);
   expect(badges[0]).toBe("motion_preserving");
@@ -300,25 +333,24 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: Motion-Preserving Focus first, then ba
     );
   }
 
-  // Dr. Ferree's card matches his profile page (Motion-Preserving Focus, At least 3.2 : 1, 194, <11 every year).
+  // Dr. Ferree's card: his badge by name only and his published decompression count, 194.
   const ferreeCard = results.getByTestId("result-row").filter({ hasText: "Bret Ferree" });
-  const ferreeLinkBox = await ferreeCard.getByRole("link", { name: /Bret Ferree/ }).boundingBox();
+  const ferreeLinkBox = await ferreeCard.getByRole("link", { name: "Bret Ferree, MD", exact: true }).boundingBox();
   expect(ferreeLinkBox?.height ?? 0, "Tab 2 surgeon link height >= 44px").toBeGreaterThanOrEqual(44);
   await expect(ferreeCard).toHaveAttribute("data-badge", "motion_preserving");
   await expect(ferreeCard.getByTestId("card-badge")).toContainText("Motion-Preserving Focus");
-  await expect(ferreeCard.getByTestId("card-badge")).toContainText("Ratio ≥ 3.0 : 1");
-  await expect(ferreeCard.getByTestId("card-ratio")).toHaveText("At least 3.2 : 1");
-  await expect(ferreeCard).toContainText("194");
-  await expect(ferreeCard).toContainText("<11 every year (0 to 10 per year)");
-  await expect(ferreeCard.getByTestId("coverage-note")).toContainText("Active Medicare years: 2019 to 2024");
+  await expect(ferreeCard.getByTestId("card-badge").locator(".badge-region")).toHaveText("Surgical Judgment:");
+  await expect(ferreeCard.getByTestId("card-count")).toHaveText("194");
+  await expect(ferreeCard).toContainText("Low back decompressions without fusion");
+  for (const card of (await results.getByTestId("result-row").all()).slice(0, 5)) await expectOnlyTheListedLines(card);
+  await expect(results).not.toContainText(/\d : 1|<11/);
 
-  // Pick a balanced/mixed card and verify exact parity with its individual profile page.
+  // Pick a balanced card and check its badge and count against its individual profile page.
   const balancedCard = results.locator("[data-badge=balanced]").first();
   const balancedHref = await balancedCard.getByRole("link").first().getAttribute("href");
-  const balancedBadgeText = (await balancedCard.getByTestId("card-badge").textContent())?.trim();
-  const balancedRatioText = (await balancedCard.getByTestId("card-ratio").textContent())?.trim();
+  const balancedBadgeTitle = (await balancedCard.getByTestId("card-badge").locator(".badge-title").textContent())?.trim();
+  const balancedCount = (await balancedCard.getByTestId("card-count").textContent())?.trim();
   expect(balancedHref).toMatch(/^\/surgeon\/\d{10}$/);
-  await expect(balancedCard.getByRole("link", { name: /^\(\d{3}\) \d{3}-\d{4}$/ })).toHaveAttribute("href", /^tel:\+1\d{10}$/);
 
   // An old address with numeric=1 (the removed checkbox) shows the whole list, the
   // decompression-focused surgeons included, in the same order.
@@ -330,10 +362,15 @@ test("Tab 2: ZIP 45202, 50 miles, lumbar: Motion-Preserving Focus first, then ba
   expect(await page.locator("[data-group=decompression_focused]").count()).toBeGreaterThan(0);
   await expect(page.getByLabel("Show only surgeons with published fusion counts")).toHaveCount(0);
 
-  // Open the balanced surgeon's profile page and verify 100% badge + ratio match.
+  // The profile page has the same badge and count, and keeps what the card no longer shows:
+  // the line under the badge, the ratio, the phone number and the bars.
   await open(page, balancedHref!);
-  await expect(page.getByTestId("lumbar-badge")).toHaveText(balancedBadgeText!);
-  await expect(page.getByTestId("lumbar-ratio")).toContainText(balancedRatioText!);
+  await expect(page.getByTestId("lumbar-badge").locator(".badge-title")).toHaveText(balancedBadgeTitle!);
+  await expect(page.getByTestId("lumbar-badge").locator(".badge-sub")).toBeVisible();
+  await expect(page.getByTestId("lumbar-section").locator(".facts-tiles > div", { hasText: /^Decompression-Only/ }).locator("dd")).toHaveText(balancedCount!);
+  await expect(page.getByTestId("lumbar-ratio")).toContainText(/\d : 1/);
+  await expect(page.getByTestId("lumbar-balance").locator(".bar-text")).toHaveCount(2);
+  await expect(page.locator("main a[href^='tel:']")).toHaveCount(1);
 });
 
 test("Tab 2: neck lists surgeons by combined posterior cervical decompression and disc replacement counts, then distance, each with the low back badge", async ({ page }) => {
@@ -344,7 +381,7 @@ test("Tab 2: neck lists surgeons by combined posterior cervical decompression an
   await expect(results.getByTestId("cervical-note")).toContainText("65 and older");
   // Dr. Ferree's note sits right under the About the neck numbers note (December 20, 2026).
   const lowBackNote = results.getByTestId("low-back-note");
-  await expect(lowBackNote).toContainText("Why we show each surgeon's Low Back Practice Badge here:");
+  await expect(lowBackNote).toContainText("Why we show each surgeon's Low Back Surgical Judgment Badge here:");
   await expect(lowBackNote).toContainText("a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.");
   expect(await results.getByTestId("cervical-note").evaluate((el) => el.nextElementSibling?.getAttribute("data-testid"))).toBe("low-back-note");
   await expect(results).toContainText("The badges and numbers on this page describe public Medicare counts.");
@@ -356,31 +393,29 @@ test("Tab 2: neck lists surgeons by combined posterior cervical decompression an
     els.map((e) => `${e.getAttribute("data-badge-region")}|${e.querySelector(".badge-region")?.textContent}`),
   );
   expect(new Set(labels.map((l) => l.replace(/\|.*/, "")))).toEqual(new Set(["lumbar"]));
-  expect(new Set(labels.map((l) => l.replace(/^[^|]*\|/, "")))).toEqual(new Set(["Low Back Practice Pattern:"]));
+  expect(new Set(labels.map((l) => l.replace(/^[^|]*\|/, "")))).toEqual(new Set(["Low Back Surgical Judgment:"]));
   // The neck cards show the badge name only, without the line under it (Dr. Ferree, December 20, 2026).
   await expect(results.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
-  const combined =(await rows.evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-combined"))))) as number[];
+  const combined = (await rows.evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-combined"))))) as number[];
   for (let i = 1; i < combined.length; i++) expect(combined[i]).toBeLessThanOrEqual(combined[i - 1]);
-  // Each card shows both counts and their sum.
+  // Each card shows the combined count and what it adds up, and only the lines Dr. Ferree listed.
   const first = rows.first();
-  await expect(first).toContainText("Posterior cervical decompressions (63020, 63045, 63001, 63015)");
-  await expect(first).toContainText("Cervical disc replacements (22856)");
-  const pcf = (await first.getByTestId("card-pcf").textContent())?.trim() ?? "";
-  const cdr = (await first.getByTestId("card-cdr").textContent())?.trim() ?? "";
-  const num = (t: string) => (/^[\d,]+$/.test(t) ? Number(t.replace(/,/g, "")) : 0);
-  expect(num(pcf) + num(cdr)).toBe(combined[0]);
-  // The card's decompression count and ratio match the surgeon's page, which has no neck badge,
-  // and its low back badge is the profile's low back badge, by name only: the profile keeps the
-  // line under the badge name.
+  await expect(first.getByTestId("card-count")).toHaveText(combined[0].toLocaleString("en-US"));
+  await expect(first).toContainText("Posterior cervical decompressions and cervical disc replacements combined");
+  for (const card of (await rows.all()).slice(0, 5)) await expectOnlyTheListedLines(card);
+  // The surgeon's page has the two counts the card adds up. It has no neck badge, and its low back
+  // badge is the card's, with the line under the badge name that the card leaves out.
   const href = await first.getByRole("link").first().getAttribute("href");
-  const cardRatio = (await first.getByTestId("card-ratio").textContent())?.trim();
   const cardBadgeKind = await first.getByTestId("card-badge").getAttribute("data-badge");
   const cardBadgeTitle = (await first.getByTestId("card-badge").locator(".badge-title").textContent())?.trim();
-  await expect(first.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
   await open(page, href!);
   await expect(page.getByTestId("cervical-badge")).toHaveCount(0);
-  await expect(page.getByTestId("cervical-ratio")).toContainText(cardRatio!);
-  if (num(pcf) > 0) await expect(page.getByTestId("cervical-balance")).toContainText(pcf);
+  const tile = async (label: string) => {
+    const box = page.getByTestId("cervical-section").locator(".facts-tiles > div").filter({ has: page.getByText(label, { exact: true }) });
+    const text = await box.locator("dd").textContent();
+    return /^[\d,]+$/.test(text ?? "") ? Number(text!.replace(/,/g, "")) : 0;
+  };
+  expect((await tile("Decompression-Only")) + (await tile("Cervical Disc Replacement (22856)"))).toBe(combined[0]);
   await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", cardBadgeKind!);
   await expect(page.getByTestId("lumbar-badge").locator(".badge-title")).toHaveText(cardBadgeTitle!);
   await expect(page.getByTestId("lumbar-badge").locator(".badge-sub")).toBeVisible();
@@ -398,7 +433,7 @@ test("Tab 2: a neck surgeon with no published low back count shows the gray Low 
   await open(page, "/?tab=zip&zip=45226&radius=300&region=cervical");
   const gray = page.getByTestId("tab2-results").locator('[data-testid="result-row"][data-badge="low_volume"]').first();
   await expect(gray).toBeVisible();
-  await expect(gray.getByTestId("card-badge")).toContainText("Low Back Practice Pattern:");
+  await expect(gray.getByTestId("card-badge")).toContainText("Low Back Surgical Judgment:");
   await expect(gray.getByTestId("card-badge")).toContainText("Low Medicare Volume");
   // Badge name only on the neck card; the surgeon page keeps the line under it.
   await expect(gray.getByTestId("card-badge")).not.toContainText("Too few Original Medicare cases to determine a ratio.");
@@ -486,48 +521,50 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   expect(volumes.length).toBeGreaterThan(3);
   for (let i = 1; i < volumes.length; i++) expect(volumes[i]).toBeLessThanOrEqual(volumes[i - 1]);
   const first = results.getByTestId("result-row").first();
-  await expect(first).toContainText("Distance");
-  await expect(first).toContainText("Overall cervical ratio");
+  await expect(first.getByTestId("card-count")).toHaveText(volumes[0].toLocaleString("en-US"));
+  await expect(first.locator(".card-count")).toContainText("ACDF Neck Fusion");
+  for (const card of (await results.getByTestId("result-row").all()).slice(0, 5)) await expectOnlyTheListedLines(card);
   // Neck procedures show no neck badge (December 19, 2026), but each card shows the surgeon's
-  // low back badge after "Low Back Practice Pattern:", with Dr. Ferree's note above the cards (December 20, 2026).
+  // low back badge after "Low Back Surgical Judgment:", with Dr. Ferree's note above the cards (December 20, 2026).
   expect(await results.getByTestId("card-badge").count()).toBe(volumes.length);
-  await expect(first.getByTestId("card-badge")).toContainText("Low Back Practice Pattern:");
+  await expect(first.getByTestId("card-badge")).toContainText("Low Back Surgical Judgment:");
   await expect(first.getByTestId("card-badge")).toHaveAttribute("data-badge-region", "lumbar");
   // Badge name only, without the line under it (Dr. Ferree, December 20, 2026).
   await expect(results.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
-  await expect(results.getByTestId("low-back-note")).toContainText("Why we show each surgeon's Low Back Practice Badge here:");
+  await expect(results.getByTestId("low-back-note")).toContainText("Why we show each surgeon's Low Back Surgical Judgment Badge here:");
   await expect(results).toContainText("The badges and numbers on this page describe public Medicare counts.");
-  await expect(first.getByTestId("coverage-note")).toContainText("Active Medicare years:");
-  // Tab 3 card matches the surgeon's individual profile page (cervical ratio, no badge there either).
+  // The card matches the surgeon's individual profile page (same count and low back badge, no neck badge).
   const firstLink = first.getByRole("link").first();
   const firstLinkBox = await firstLink.boundingBox();
   expect(firstLinkBox?.height ?? 0, "Tab 3 surgeon link height >= 44px").toBeGreaterThanOrEqual(44);
   const firstHref = await firstLink.getAttribute("href");
-  const firstRatio = (await first.getByTestId("card-ratio").textContent())?.trim();
   const firstBadgeKind = await first.getByTestId("card-badge").getAttribute("data-badge");
   await open(page, firstHref!);
   await expect(page.getByTestId("cervical-badge")).toHaveCount(0);
-  await expect(page.getByTestId("cervical-ratio")).toContainText(firstRatio!);
+  await expect(page.getByTestId("cervical-section").locator(".facts-tiles > div", { hasText: "ACDF Neck Fusion (22551)" }).locator("dd")).toHaveText(
+    volumes[0].toLocaleString("en-US"),
+  );
   await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", firstBadgeKind!);
 
-  // Lumbar procedure on Tab 3: Dr. DiNapoli's card matches his profile page exactly.
+  // A low back procedure: Dr. DiNapoli's card has his red badge by name and the count of the chosen
+  // procedure; his ratio and ranges are on his profile page only.
   await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=lumbar_fusion");
   const dinapoliCard = page.getByTestId("tab3-results").getByTestId("result-row").filter({ hasText: "Dinapoli" });
   await expect(dinapoliCard).toHaveAttribute("data-badge", "fusion_heavy");
   await expect(dinapoliCard.getByTestId("card-badge")).toContainText("Fusion-Heavy Practice");
-  await expect(dinapoliCard.getByTestId("card-ratio")).toHaveText("0.45 : 1 to 0.57 : 1");
-  await expect(dinapoliCard).toContainText("63 to 73");
-  await expect(dinapoliCard).toContainText("130 to 140");
+  await expect(dinapoliCard.getByTestId("card-badge").locator(".badge-region")).toHaveText("Surgical Judgment:");
+  await expect(dinapoliCard.getByTestId("card-count")).toHaveText("130");
+  await expect(dinapoliCard.locator(".card-count")).toContainText("Lumbar Spinal Fusion");
+  await expectOnlyTheListedLines(dinapoliCard);
 
   // Cervical disc replacement on Tab 3: a surgeon with no published cervical decompression or fusion
-  // counts shows no neck badge, the same "Not calculated" ratio as his profile page, and his
-  // profile's low back badge.
+  // counts shows no neck badge and his profile's low back badge.
   await open(page, "/?tab=procedure&zip=65201&radius=50&procedure=cervical_cdr");
   const cdrCard = page.getByTestId("tab3-results").getByTestId("result-row").filter({ hasText: "John Miles" });
   await expect(cdrCard.getByTestId("card-badge")).toHaveCount(1);
-  await expect(cdrCard.getByTestId("card-badge")).toContainText("Low Back Practice Pattern:");
+  await expect(cdrCard.getByTestId("card-badge")).toContainText("Low Back Surgical Judgment:");
   await expect(cdrCard.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
-  await expect(cdrCard.getByTestId("card-ratio")).toHaveText("Not calculated (<11 in both categories)");
+  await expectOnlyTheListedLines(cdrCard);
   const cdrBadgeText = (await cdrCard.getByTestId("card-badge").locator(".badge-title").textContent())?.trim();
   const cdrHref = await cdrCard.getByRole("link").first().getAttribute("href");
   await open(page, cdrHref!);
@@ -536,7 +573,7 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   await expect(page.getByTestId("lumbar-badge").locator(".badge-title")).toHaveText(cdrBadgeText!);
 
   // Posterior cervical foraminotomy / decompression on Tab 3: every card shows one low back badge,
-  // labelled "Low Back Practice Pattern:", with the badge name only (Dr. Ferree, December 20, 2026).
+  // labelled "Low Back Surgical Judgment:", with the badge name only (Dr. Ferree, December 20, 2026).
   await open(page, "/?tab=procedure&zip=45202&radius=50&procedure=cervical_decomp");
   const decomp = page.getByTestId("tab3-results");
   await expect(decomp).toBeVisible();
@@ -545,7 +582,7 @@ test("Tab 3: ZIP 45202, ACDF: rows sorted by procedure volume, highest first", a
   expect(decompRows).toBeGreaterThan(0);
   expect(await decomp.getByTestId("card-badge").count()).toBe(decompRows);
   const decompLabels = await decomp.getByTestId("card-badge").locator(".badge-region").allTextContents();
-  expect(decompLabels.map((l) => l.trim())).toEqual(Array(decompRows).fill("Low Back Practice Pattern:"));
+  expect(decompLabels.map((l) => l.trim())).toEqual(Array(decompRows).fill("Low Back Surgical Judgment:"));
   await expect(decomp.getByTestId("card-badge").first()).toHaveAttribute("data-badge-region", "lumbar");
   await expect(decomp.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
 });
@@ -570,11 +607,11 @@ test("Tab 3: 63030 and 63047 are choices of their own; cards show that code's co
     const volumes = (await results.getByTestId("result-row").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-volume"))))) as number[];
     expect(volumes.length).toBeGreaterThan(0);
     for (let i = 1; i < volumes.length; i++) expect(volumes[i]).toBeLessThanOrEqual(volumes[i - 1]);
-    // Low back cards keep their practice pattern badge and the line under its name, with no
-    // "Low Back Practice Pattern:" label or neck note.
-    await expect(results.getByTestId("result-row").first().getByTestId("card-badge")).toBeVisible();
-    await expect(results.getByTestId("result-row").first().getByTestId("card-badge")).toContainText("Lumbar (low back)");
-    await expect(results.getByTestId("result-row").first().getByTestId("card-badge").locator(".badge-sub")).toBeVisible();
+    // Low back cards label the badge "Surgical Judgment:" and show its name only, with no neck note.
+    await expect(results.getByTestId("card-badge").first().locator(".badge-region")).toHaveText("Surgical Judgment:");
+    await expect(results.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
+    await expect(results.getByTestId("result-row").first().locator(".card-count")).toContainText(label);
+    await expect(results.getByTestId("card-count").first()).toHaveText(volumes[0].toLocaleString("en-US"));
     await expect(results.getByTestId("low-back-note")).toHaveCount(0);
     // The first card's count is the same as that code's line in the surgeon's Top Procedures.
     const first = results.getByTestId("result-row").first();
@@ -611,34 +648,49 @@ test("Tab 3: on a phone the whole name of the chosen procedure is written out un
   await expect(page.getByTestId("procedure-chosen")).toHaveText("Your choice: Lumbar Microdiscectomy / Laminotomy (63030)");
 });
 
-test("homepage: Dr. Ferree's skill and judgment box sits directly between the subheadline and the How to Use This Site box", async ({ page }) => {
-  for (const url of ["/", "/?tab=zip", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"]) {
+test("homepage: Dr. Ferree's one guide box sits between the subheadline and the three search tabs, in place of the two old boxes", async ({ page }) => {
+  for (const url of ["/", "/?tab=name", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"]) {
     await open(page, url);
-    const box = page.getByTestId("skill-judgment");
-    await expect(box.getByRole("heading", { level: 2, name: "How to Spot Technical Skill + Conservative Surgical Judgment" })).toBeVisible();
-    await expect(box.getByRole("listitem")).toHaveCount(3);
-    await expect(box.getByTestId("skill-judgment-counts")).toHaveText("High Procedure Counts = Technical Expertise: Published surgical research consistently links higher procedure counts with lower complication rates and refined technical execution. On this site, high procedure counts are a data-based measure of surgical experience—not an assembly-line practice.");
-    await expect(box.getByTestId("skill-judgment-badge")).toHaveText("Green Motion-Preserving Badge = Sound Judgment: Some spine operations preserve natural motion (decompression alone), while others permanently lock spinal joints (fusion). Surgeons who favor motion-preserving procedures—performing at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)—earn a green Motion-Preserving Focus badge.");
-    await expect(box.getByTestId("skill-judgment-combination")).toHaveText("The Best Combination: Look for surgeons with high procedure counts in your specific operation, particularly paired with a green motion-preserving badge.");
-    // Before it, the subheadline; after it, the How to Use This Site box.
+    const box = page.getByTestId("home-guide");
+    await expect(box.getByRole("heading", { level: 2 })).toHaveText(["Two Simple Rules", "How to Search", "Second-Opinion Rule of Thumb"]);
+    await expect(box.getByRole("listitem")).toHaveText([
+      "Conservative Surgical Judgment = a Green (Motion-Preserving Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
+      "Technical Experience = higher procedure counts in your specific operation.",
+    ]);
+    await expect(box.getByTestId("guide-search")).toHaveText(
+      "Start with Surgical Judgment Near You to see local surgeons who favor motion preservation. If you don't see your surgeon near the top of that list, select Look Up a Surgeon by Name to check their record.",
+    );
+    await expect(box.getByTestId("guide-second-opinion")).toContainText("patients have 1 to 13 Green-badge surgeons within 50 miles of the city center.");
     expect(await box.evaluate((el) => el.previousElementSibling?.textContent?.startsWith("Global Spine Evidence is a free, independent"))).toBe(true);
-    expect(await box.evaluate((el) => el.nextElementSibling?.getAttribute("data-testid"))).toBe("how-to-use");
+    expect(await box.evaluate((el) => el.nextElementSibling?.getAttribute("role"))).toBe("tablist");
+    await expect(page.locator("main")).not.toContainText("How to Spot Technical Skill");
+    await expect(page.locator("main")).not.toContainText("How to Use This Site");
   }
 });
 
-test("homepage: How to Use This Site box with Dr. Ferree's three bullets sits directly above the three search tabs", async ({ page }) => {
-  for (const url of ["/", "/?tab=zip", "/?tab=procedure&zip=45202&radius=50&procedure=acdf"]) {
-    await open(page, url);
-    const box = page.getByTestId("how-to-use");
-    await expect(box.getByRole("heading", { level: 2, name: "How to Use This Site" })).toBeVisible();
-    await expect(box.getByRole("listitem")).toHaveCount(3);
-    await expect(box.getByTestId("how-to-use-name")).toContainText("Look Up a Surgeon by Name: Choose this tab to check a specific surgeon's Medicare track record or open multiple surgeon profiles one after another to compare them.");
-    await expect(box.getByTestId("how-to-use-zip")).toContainText("look for surgeons who perform substantially more decompressions alone than fusions (≥ 3.0 : 1).");
-    await expect(box.getByTestId("how-to-use-procedure")).toContainText("Surgeons With High Procedure Counts: Choose this tab if you want a surgeon highly skilled in a specific procedure—for example, if you have been told you need surgery for a herniated disc or spinal stenosis, check Lumbar Microdiscectomy, Lumbar Laminectomy, ACDF, or Posterior Cervical Foraminotomy (PCF). Look for high procedure counts—and for low back procedures, look for a green motion-preserving badge.");
-    // Directly above the tabs: the next element after the box is the tab list.
-    const nextRole = await box.evaluate((el) => el.nextElementSibling?.getAttribute("role"));
-    expect(nextRole).toBe("tablist");
-  }
+test("surgeon page: a red badge has the Next Step right under it, whose link opens Surgical Judgment Near You; other badges have none", async ({ page }) => {
+  await open(page, "/surgeon/1144482746");
+  const badges = page.getByTestId("practice-badges");
+  await expect(badges.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "fusion_heavy");
+  const next = badges.getByTestId("next-step");
+  await expect(next).toHaveText(
+    "Next Step: If a surgeon with a Fusion-Heavy Practice badge has recommended a spinal fusion—and you do not have spinal trauma, a tumor, or severe deformity—we strongly recommend getting an independent second opinion from a surgeon with a green Motion-Preserving Focus badge using the Surgical Judgment Near You tab.",
+  );
+  await expect(next.locator("strong")).toHaveText([
+    "Next Step:",
+    "Fusion-Heavy Practice",
+    "second opinion from a surgeon with a green Motion-Preserving Focus badge",
+  ]);
+  expect(await next.evaluate((el) => el.previousElementSibling?.className)).toBe("badge-list");
+  const link = next.getByRole("link", { name: "Surgical Judgment Near You" });
+  await tabTo(page, link);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/\?tab=zip$/);
+  await expect(page.getByRole("tab", { name: "Surgical Judgment Near You" })).toHaveAttribute("aria-selected", "true");
+  // Green, and gray with no published low back count.
+  await open(page, "/surgeon/1548601461");
+  await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "motion_preserving");
+  await expect(page.getByTestId("next-step")).toHaveCount(0);
 });
 
 test("Print Results button exists on tabs with results and print view keeps inputs and results", async ({ page }) => {
@@ -655,28 +707,47 @@ test("Print Results button exists on tabs with results and print view keeps inpu
   await expect(page.getByRole("button", { name: "Print Results" })).toBeVisible();
 });
 
-test("every tab shows the How to Read These Numbers callout with the Scandinavian benchmarks and without the volume and ratio bullet", async ({ page }) => {
-  for (const url of ["/", "/?tab=zip", "/?tab=procedure", "/surgeon/1548601461"]) {
+test("How We Calculate Surgical Judgment & Medicare Counts opens and closes on the homepage tabs and is always open on a surgeon page", async ({ page }) => {
+  for (const url of ["/", "/?tab=name", "/?tab=procedure", "/?tab=zip&zip=45202&radius=50&region=lumbar", "/surgeon/1548601461"]) {
     await open(page, url);
     const callout = page.getByTestId("how-to-read");
-    await expect(callout.getByRole("heading", { name: "How to Read These Numbers" })).toBeVisible();
+    await expect(callout.getByRole("heading", { level: 2, name: "How We Calculate Surgical Judgment & Medicare Counts" })).toBeVisible();
+    const legend = callout.getByTestId("badge-legend");
+    if (url.startsWith("/surgeon/")) {
+      await expect(callout.locator("details, summary")).toHaveCount(0);
+    } else {
+      // Closed at first: none of the detailed math shows. The keyboard opens it.
+      const summary = callout.locator("summary");
+      await expect(legend).toBeHidden();
+      await expect(page.getByText("4x to 5x more spinal fusions per capita overall")).toBeHidden();
+      expect((await summary.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(56);
+      await tabTo(page, summary);
+      await page.keyboard.press("Enter");
+    }
+    await expect(legend).toBeVisible();
     await expect(callout).toContainText("4x to 5x more spinal fusions per capita overall");
     await expect(callout).toContainText("only 7% of patients (a ~13:1 decompression-to-fusion ratio)");
-    // The volume and ratio bullet came out when the skill and judgment box took its place (December 20, 2026).
-    await expect(callout).not.toContainText("How procedure volume and ratio work together");
-    await expect(callout.locator("ul.bullets > li")).toHaveCount(4);
     await expect(callout).toContainText("fewer than 11");
     await expect(callout).toContainText("Original Medicare Part B");
     await expect(callout).toContainText("trauma, tumor, or deformity");
-    // The color badge legend sits under the callout's notes.
-    const legend = callout.getByTestId("badge-legend");
     await expect(legend.getByRole("heading", { name: "Color Badge Legend" })).toBeVisible();
     await expect(legend.getByTestId("legend-green")).toContainText("Green — Motion-Preserving Focus: Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)");
     await expect(legend.getByTestId("legend-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.");
     await expect(legend.getByTestId("legend-red")).toContainText("Red — Fusion-Heavy Practice: Performs fewer than 1.5 decompressions alone for every 1 fusion");
-    await expect(legend.getByTestId("legend-gray")).toContainText("Gray: Low Medicare Volume or Mixed / Unclassified Volume. Too few Original Medicare cases");
+    await expect(legend.getByTestId("legend-gray")).toContainText("Gray: Low Medicare Volume or Partial Data. Too few Original Medicare cases");
     // The house-drafted gray line, as shown, has no em or en dash.
     expect(await legend.getByTestId("legend-gray").textContent()).not.toMatch(/[\u2013\u2014]/);
+    // The exact rules behind the badges, one line for each badge.
+    const rules = callout.getByTestId("badge-rules");
+    await expect(rules).toContainText("If CMS hid either low back count in one of those years, that count is taken as 0 to 10");
+    await expect(rules).toContainText("the first one that fits sets the badge");
+    await expect(rules.getByRole("listitem").first()).toHaveText("Low Medicare Volume: CMS published no low back decompression or fusion count in any year.");
+    await expect(rules.getByRole("listitem")).toHaveCount(5);
+    await expect(rules).toContainText("at least 60 published decompressions, no published fusion count in any year and a lowest possible ratio of at least 2.0 : 1");
+    if (!url.startsWith("/surgeon/")) {
+      await page.keyboard.press("Enter");
+      await expect(legend).toBeHidden();
+    }
   }
 });
 
@@ -799,7 +870,11 @@ test("indexing: production allows globalspineevidence.org and blocks vercel.app,
 test("with JavaScript off the three tabs still work as plain forms", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
-  await page.goto("/?tab=zip");
+  await page.goto("/");
+  // The How We Calculate section opens and closes without scripts too.
+  await expect(page.getByTestId("badge-legend")).toBeHidden();
+  await page.getByTestId("how-to-read").locator("summary").click();
+  await expect(page.getByTestId("badge-legend")).toBeVisible();
   await page.getByLabel("ZIP code", { exact: true }).fill("45202");
   await page.getByRole("button", { name: "Find surgeons" }).click();
   await expect(page).toHaveURL(/zip=45202/);
@@ -890,6 +965,8 @@ test("about page is About Global Spine Evidence, with educational YouTube/Linked
   await expect(li).toHaveAttribute("href", "https://www.linkedin.com/in/bret-ferree-8509b5126/");
   await expect(li).toHaveAttribute("target", "_blank");
   await expect(page.getByTestId("about-independence")).toContainText("endorsements of any individual surgeon or institution.");
+  await expect(page.getByTestId("about-advisory")).toContainText("Dr. Ferree completed a spine fellowship at Tufts University with orthopedic and neurosurgical clinical faculty");
+  await expect(page.getByTestId("about-independence")).toContainText("Transparency & Conflict-of-Interest Disclosure: All surgeon profiles on GlobalSpineEvidence.org are generated automatically");
   await expect(page.locator("main a[href^='tel:']")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

@@ -1,14 +1,14 @@
 // Multi-year bounds, ratio wording and practice pattern badges shared by the surgeon profile
 // page and both search tabs (Phase 2 specification, Dr. Ferree, December 17, 2026; bounds at
 // 10 for each hidden year, December 18, 2026; search card alignment, Milestone 5, December 18,
-// 2026). Pure functions: no database, no React, so the unit tests can run them.
+// 2026; since December 23, 2026 the cards show the badge name only). Pure functions: no database, no React, so the unit tests can run them.
 //
 // An active year is a year in which CMS published any spine count for the surgeon (a row in
 // surgeon_yearly_metrics). In an active year a category with no published count is "<11":
 // it adds 0 to the minimum and 10 to the maximum. Each spine region is worked out on its own.
 
 import { BADGE_SUBLABELS, type BadgeKind } from "@/content/profile";
-import { formatYears, PRIVACY_SENTENCE } from "@/lib/format";
+import { formatYears } from "@/lib/format";
 import type { CptYearRow, YearlyRow } from "@/lib/types";
 
 export type Region = "lumbar" | "cervical";
@@ -220,7 +220,7 @@ export const BADGE_SORT_RANK: Record<BadgeKind, number> = {
 
 /**
  * Tab 2 sort comparator: badge tier first (Motion-Preserving Focus, Balanced / Mixed Practice,
- * Mixed / Unclassified Volume), then highest minimum ratio calculated under the
+ * Partial Data), then highest minimum ratio calculated under the
  * 10-per-hidden-year rule (D_min / F_max), then shortest distance, then highest published
  * decompression count, then NPI.
  */
@@ -238,51 +238,6 @@ export function compareTab2Entries(
   if (distA !== distB) return distA - distB;
   if (a.bounds.dMin !== b.bounds.dMin) return b.bounds.dMin - a.bounds.dMin;
   return a.npi.localeCompare(b.npi);
-}
-
-/** True when at least one active year had a hidden decompression or fusion count. */
-export function hasHiddenYears(b: Bounds): boolean {
-  return b.dHidden.length > 0 || b.fHidden.length > 0;
-}
-
-/**
- * Concise bounds count for a search card: "194", "63 to 73", or "<11 every year (0 to 10 per year)".
- * Matches the profile page's Surgical Balance bounds without repeating the per-year list.
- */
-export function boundsCountText(b: Bounds, which: "decomp" | "fusion"): string {
-  const min = which === "decomp" ? b.dMin : b.fMin;
-  const max = which === "decomp" ? b.dMax : b.fMax;
-  if (b.years.length === 0) return "No Medicare years";
-  if (min === 0) {
-    if (b.years.length === 1) return "<11 (0 to 10)";
-    return yearsContiguous(b)
-      ? "<11 every year (0 to 10 per year)"
-      : `<11 in each of the ${b.years.length} years (0 to 10 per year)`;
-  }
-  return totalText(min, max);
-}
-
-/**
- * Coverage and bounds note at the bottom of a search card: names the active Medicare years
- * and which years CMS published each count, and notes the 0-to-10 hidden-year rule whenever
- * any year was suppressed.
- */
-export function cardBoundsNote(b: Bounds): string {
-  if (b.years.length === 0) return PRIVACY_SENTENCE;
-  const span = yearSpan(b);
-  if (b.dHidden.length === 0 && b.fHidden.length === 0) {
-    return `Active Medicare years: ${span} (CMS published decompression and fusion counts for each active year).`;
-  }
-  const hiddenAllPhrase =
-    b.years.length === 1 ? "that year" : yearsContiguous(b) ? "every year" : `in each of those ${b.years.length} years`;
-  const dPub = b.rows.filter((r) => known(r.decomp)).map((r) => r.year);
-  const fPub = b.rows.filter((r) => known(r.fusion)).map((r) => r.year);
-  if (dPub.length === 0 && fPub.length === 0) {
-    return `Active Medicare years: ${span} (both counts <11 ${hiddenAllPhrase}). ${PRIVACY_SENTENCE}`;
-  }
-  const dPart = dPub.length > 0 ? `decompressions published ${formatYears(dPub)}` : `decompressions <11 ${hiddenAllPhrase}`;
-  const fPart = fPub.length > 0 ? `fusions published ${formatYears(fPub)}` : `fusions <11 ${hiddenAllPhrase}`;
-  return `Active Medicare years: ${span} (${dPart}; ${fPart}). Each hidden year (<11) is counted as 0 to 10.`;
 }
 
 // ---------------------------------------------------------------- bars
