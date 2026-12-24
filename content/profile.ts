@@ -146,7 +146,7 @@ export const NECK_SORT_TEXT =
 // Procedure Counts that line is the chosen procedure's name.
 export const CARD_COUNT_LABEL = "Procedure Experience Count";
 export const CARD_COUNT_LOW_BACK = "Low back decompressions without fusion";
-export const CARD_COUNT_NECK = "Posterior cervical decompressions and cervical disc replacements combined";
+export const CARD_COUNT_NECK = "Neck decompressions without fusion";
 export const CARD_PROFILE_LINK = "View Full Medicare Data & Ratio Breakdown";
 
 /** Under the bars on the surgeon page when a count was hidden in at least one year. */

@@ -398,6 +398,8 @@ describe("Neck badges (Milestone 9, December 24, 2026)", () => {
       unclassified: "Partial Data",
     });
     expect(`${profile.TDR_BADGE_LABEL} 39 ${profile.TDR_BADGE_UNIT}`).toBe("Cervical Disc Replacement (TDR): 39 Published Cases");
+    // The count on the neck cards of Surgical Judgment Near You leaves disc replacements to that badge.
+    expect(profile.CARD_COUNT_NECK).toBe("Neck decompressions without fusion");
   });
 
   it("the neck legend and exact rules cover every badge once, in the colours of the low back legend", () => {

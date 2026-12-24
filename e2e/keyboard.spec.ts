@@ -291,7 +291,7 @@ async function expectOnlyTheListedLines(card: Locator): Promise<void> {
   await expect(card.locator(".badge-sub")).toHaveCount(0);
   await expect(card.getByTestId("card-place")).toHaveText(/^.+, [A-Z]{2} \(\d[\d,]*\.\d miles? away\)$/);
   await expect(card.locator(".card-count dt")).toHaveText("Procedure Experience Count");
-  await expect(card.getByTestId("card-count")).toHaveText(/^[\d,]+$/);
+  await expect(card.getByTestId("card-count")).toHaveText(/^([\d,]+|Not published by CMS)$/);
   // Two links, the name and the profile link, both to the surgeon's page.
   const links = card.getByRole("link");
   await expect(links).toHaveCount(2);
@@ -406,14 +406,14 @@ test("Tab 2: neck lists green, yellow, then Partial Data surgeons with the Cervi
   expect(labels).toEqual(Array(badges.length).fill("cervical|Cervical Decompression Badge:"));
   await expect(results.getByTestId("card-badge").locator(".badge-sub")).toHaveCount(0);
 
-  // Each card shows the combined count and what it adds up, the lines Dr. Ferree listed, and on its
+  // Each card shows the decompression count and what it counts, the lines Dr. Ferree listed, and on its
   // profile link where the low back badge is.
   const first = rows.first();
-  await expect(first).toContainText("Posterior cervical decompressions and cervical disc replacements combined");
+  await expect(rows.locator(".card-count .fact-sub")).toHaveText(Array(badges.length).fill("Neck decompressions without fusion"));
   await expect(first.getByTestId("card-profile-link")).toContainText("Also shows the Low Back Surgical Judgment badge");
   for (const card of (await rows.all()).slice(0, 5)) await expectOnlyTheListedLines(card);
 
-  // The surgeon's page has the same neck badge, the two counts the card adds up, and the low back badge.
+  // The surgeon's page has the same neck badge, the same decompression count, and the low back badge.
   const href = await first.getByRole("link").first().getAttribute("href");
   const count = Number(await first.getAttribute("data-count"));
   await expect(first.getByTestId("card-count")).toHaveText(count.toLocaleString("en-US"));
@@ -422,12 +422,8 @@ test("Tab 2: neck lists green, yellow, then Partial Data surgeons with the Cervi
   await expect(page.getByTestId("cervical-badge").locator(".badge-title")).toContainText("Cervical Decompression Focus");
   await expect(page.getByTestId("cervical-badge").locator(".badge-sub")).toHaveText("The lowest estimated decompression share is at least 40%");
   await expect(page.getByTestId("lumbar-badge")).toBeVisible();
-  const tile = async (label: string) => {
-    const box = page.getByTestId("cervical-section").locator(".facts-tiles > div").filter({ has: page.getByText(label, { exact: true }) });
-    const text = await box.locator("dd").textContent();
-    return /^[\d,]+$/.test(text ?? "") ? Number(text!.replace(/,/g, "")) : 0;
-  };
-  expect((await tile("Decompression-Only")) + (await tile("Cervical Disc Replacement (22856)"))).toBe(count);
+  const tile = page.getByTestId("cervical-section").locator(".facts-tiles > div").filter({ has: page.getByText("Decompression-Only", { exact: true }) });
+  await expect(tile.locator("dd")).toHaveText(count.toLocaleString("en-US"));
 
   // An old address with numeric=1 (the removed checkbox) shows the same list.
   await open(page, "/?tab=zip&zip=45202&radius=300&region=cervical&numeric=1");
@@ -438,7 +434,7 @@ test("Tab 2: neck lists green, yellow, then Partial Data surgeons with the Cervi
 test("Tab 2: the whole neck order holds across both pages, with disc replacements alone at the end", async ({ page }) => {
   // More than 100 surgeons around New York City, so the list has a second page.
   const url = "/?tab=zip&zip=10007&radius=300&region=cervical";
-  const cards: { href: string; badge: string; count: number; tdr: number; miles: number }[] = [];
+  const cards: { href: string; badge: string; count: string; tdr: number; miles: number }[] = [];
   await open(page, url);
   const total = Number((await page.locator("#results-heading").textContent())!.match(/^\d+/)![0]);
   expect(total).toBeGreaterThan(100);
@@ -450,7 +446,7 @@ test("Tab 2: the whole neck order holds across both pages, with disc replacement
         els.map((el) => ({
           href: el.querySelector("a")!.getAttribute("href")!,
           badge: el.getAttribute("data-badge")!,
-          count: Number(el.getAttribute("data-count")),
+          count: el.querySelector("[data-testid=card-count]")!.textContent!.trim(),
           tdr: Number(el.querySelector("[data-testid=tdr-badge] .badge-title")?.textContent?.match(/\d+/)?.[0] ?? 0),
           miles: Number(el.querySelector("[data-testid=card-place]")!.textContent!.match(/([\d.]+) miles? away/)![1]),
         })),
@@ -471,7 +467,8 @@ test("Tab 2: the whole neck order holds across both pages, with disc replacement
   const share = new Map(yearly.map((y) => [`/surgeon/${y.npi}`, { d: y.d, share: y.d / (y.d + y.f_max) }]));
   const keys = cards.map((c) => {
     const { d, share: s } = share.get(c.href)!;
-    expect(c.count).toBe(d + c.tdr);
+    // Decompressions alone on the card, also for a surgeon with a disc replacement badge.
+    expect(c.count, c.href).toBe(d > 0 ? d.toLocaleString("en-US") : "Not published by CMS");
     const group = BADGE_ORDER.indexOf(c.badge as (typeof BADGE_ORDER)[number]);
     return d > 0 ? [group, 0, -s, c.miles, -d] : [group, 1, -c.tdr, c.miles, 0];
   });
@@ -480,6 +477,27 @@ test("Tab 2: the whole neck order holds across both pages, with disc replacement
     if (k >= 0) expect(keys[i][k], `${cards[i - 1].href} before ${cards[i].href}`).toBeGreaterThan(keys[i - 1][k]);
   }
   expect(keys.filter((k) => k[1] === 1).length).toBeGreaterThan(1);
+});
+
+test("Tab 2: the neck count is decompressions alone, and disc replacements are in their own badge", async ({ page }) => {
+  await open(page, "/?tab=zip&zip=90211&radius=10&region=cervical");
+  const rows = page.getByTestId("tab2-results").getByTestId("result-row");
+  // Both counts published: the card has the decompression count, the badge the disc replacements.
+  const both = rows.filter({ hasText: "Terrence Kim" });
+  await expect(both.getByTestId("card-count")).toHaveText("39");
+  await expect(both.getByTestId("tdr-badge")).toHaveText("Cervical Disc Replacement (TDR): 14 Published Cases");
+  await expect(both.locator(".card-count .fact-sub")).toHaveText("Neck decompressions without fusion");
+  await expectOnlyTheListedLines(both);
+  // Disc replacements alone: no published decompression count, and the badge still has its number.
+  const discOnly = rows.filter({ hasText: "Alexandre Rasouli" });
+  await expect(discOnly.getByTestId("card-count")).toHaveText("Not published by CMS");
+  await expect(discOnly.getByTestId("tdr-badge")).toHaveText("Cervical Disc Replacement (TDR): 163 Published Cases");
+  await expectOnlyTheListedLines(discOnly);
+  // Surgeons With High Procedure Counts still counts the procedure the visitor chose.
+  await open(page, "/?tab=procedure&zip=90211&radius=10&procedure=cervical_cdr");
+  const chosen = page.getByTestId("tab3-results").getByTestId("result-row").filter({ hasText: "Alexandre Rasouli" });
+  await expect(chosen.getByTestId("card-count")).toHaveText("163");
+  await expect(chosen.locator(".card-count .fact-sub")).toHaveText("Cervical Disc Replacement");
 });
 
 test("Tab 2: where the only neck surgeon nearby has a red badge, the list says so and offers a wider search", async ({ page }) => {

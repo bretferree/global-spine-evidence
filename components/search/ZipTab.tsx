@@ -93,14 +93,15 @@ async function lowBackList(zip5: string, radius: number): Promise<BadgedSurgeon[
 /**
  * Neck: every surgeon with a published posterior cervical decompression or disc replacement count,
  * without the red neck badges, by badge, lowest possible decompression share, distance and count; those
- * with disc replacements alone come last, by disc replacement count (Dr. Ferree, December 24, 2026).
+ * with disc replacements alone come last, by disc replacement count. The count on the card is the
+ * published decompressions alone; disc replacements are in their own badge (Dr. Ferree, December 24, 2026).
  */
 async function neckList(zip5: string, radius: number): Promise<BadgedSurgeon[]> {
   const [decompRows, discRows] = await Promise.all([
     searchTab3All({ zip5, radius, procedure: "cervical_decomp" }),
     searchTab3All({ zip5, radius, procedure: "cervical_cdr" }),
   ]);
-  const found = combineNeckRows(decompRows, discRows).map((e) => ({ row: e.row, count: e.combined }));
+  const found = combineNeckRows(decompRows, discRows).map((e) => ({ row: e.row, count: e.pcf }));
   const surgeons = await withRegionBadges(found, "cervical");
   return surgeons
     .filter((s) => s.badge.badge.kind !== "fusion_heavy")

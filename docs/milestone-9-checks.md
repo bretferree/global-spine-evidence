@@ -26,7 +26,7 @@ Every profile page has the low back badge and the neck badge side by side (one a
 
 Neck cards show the neck badge and, where there is one, the TDR badge. That applies to Surgical Judgment Near You and to the three neck procedures in Surgeons With High Procedure Counts. The low back badge and your explanation of it are off those cards. A line above the results reads "Open any surgeon's full profile page to also see their Low Back Surgical Judgment badge." and the profile link on each card adds "Also shows the Low Back Surgical Judgment badge".
 
-The count on the neck cards in Surgical Judgment Near You is still decompressions and disc replacements combined, as it was before.
+The count on the neck cards in Surgical Judgment Near You was still decompressions and disc replacements combined when I sent you this note. After your reply later on December 24 I changed it to published decompressions alone. Surgeons who are in the list only for disc replacements now read "Not published by CMS", with their number in the TDR badge.
 
 ## The neck list in Surgical Judgment Near You
 

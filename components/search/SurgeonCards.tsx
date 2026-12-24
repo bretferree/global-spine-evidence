@@ -77,8 +77,9 @@ function SurgeonCard({
 }
 
 /**
- * A card on Surgical Judgment Near You. The count is the published low back decompressions, or on the
- * neck the published posterior cervical decompressions and cervical disc replacements added together.
+ * A card on Surgical Judgment Near You. The count is the published decompressions without fusion of the
+ * card's region. A neck surgeon listed for disc replacements alone has none, so the count reads "Not
+ * published by CMS" and the disc replacement badge has the number (Dr. Ferree, December 24, 2026).
  */
 export function NearYouCard({ surgeon }: { surgeon: BadgedSurgeon }) {
   return (

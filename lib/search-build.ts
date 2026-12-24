@@ -75,7 +75,6 @@ export interface NeckEntry {
   pcf: number | null;
   /** Published cervical disc replacements (22856), or null when CMS published none. */
   cdr: number | null;
-  combined: number;
 }
 
 /**
@@ -86,13 +85,12 @@ export interface NeckEntry {
 export function combineNeckRows(pcfRows: readonly Tab3Row[], cdrRows: readonly Tab3Row[]): NeckEntry[] {
   const byNpi = new Map<string, NeckEntry>();
   for (const r of pcfRows) {
-    byNpi.set(r.npi, { row: r, pcf: r.procedure_volume ?? null, cdr: null, combined: 0 });
+    byNpi.set(r.npi, { row: r, pcf: r.procedure_volume || null, cdr: null });
   }
   for (const r of cdrRows) {
     const e = byNpi.get(r.npi);
-    if (e) e.cdr = r.procedure_volume ?? null;
-    else byNpi.set(r.npi, { row: r, pcf: null, cdr: r.procedure_volume ?? null, combined: 0 });
+    if (e) e.cdr = r.procedure_volume || null;
+    else byNpi.set(r.npi, { row: r, pcf: null, cdr: r.procedure_volume || null });
   }
-  for (const e of byNpi.values()) e.combined = (e.pcf ?? 0) + (e.cdr ?? 0);
-  return [...byNpi.values()].filter((e) => e.combined > 0);
+  return [...byNpi.values()].filter((e) => e.pcf !== null || e.cdr !== null);
 }

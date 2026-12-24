@@ -77,13 +77,17 @@ describe("combineNeckRows", () => {
     row("3", 15, 1, { spine_region: "cervical", overall_fusion_years_reported: 2 }),
     row("4", 60, 30, { spine_region: "cervical", overall_fusion_years_reported: 1 }),
   ];
-  it("lists each surgeon once, with both counts and their sum", () => {
+  it("lists each surgeon once and keeps the two counts apart, null where CMS published none", () => {
     const out = combineNeckRows(pcf, cdr);
-    expect(out.map((e) => [e.row.npi, e.pcf, e.cdr, e.combined])).toEqual([
-      ["1", 50, null, 50],
-      ["2", 20, 40, 60],
-      ["3", null, 15, 15],
-      ["4", null, 60, 60],
+    expect(out.map((e) => [e.row.npi, e.pcf, e.cdr])).toEqual([
+      ["1", 50, null],
+      ["2", 20, 40],
+      ["3", null, 15],
+      ["4", null, 60],
     ]);
+  });
+  it("a count of 0 is no published count: null beside another count, and not in the list on its own", () => {
+    const out = combineNeckRows([row("5", 0, 2), row("6", 0, 4)], [row("5", 12, 2)]);
+    expect(out.map((e) => [e.row.npi, e.pcf, e.cdr])).toEqual([["5", null, 12]]);
   });
 });
