@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Announcer } from "@/components/Announcer";
 import { HowToRead } from "@/components/HowToRead";
 import { PrintButton } from "@/components/PrintButton";
-import { BADGE_REGIONS, LOW_BACK_NOTE, LOW_BACK_NOTE_TITLE, SEARCH_BADGES_NOTE, SEARCH_COUNTS_NOTE } from "@/content/profile";
+import { LOW_BACK_ON_PROFILE_NOTE, SEARCH_BADGES_NOTE, SEARCH_COUNTS_NOTE } from "@/content/profile";
 import {
   PAGE_SIZE,
   PROCEDURE_OPTIONS,
@@ -11,8 +11,7 @@ import {
   SINGLE_CODE_PROCEDURES,
   type ProcedureKey,
 } from "@/content/site";
-import { computeBounds, practiceBadge, regionYearCounts } from "@/lib/bounds";
-import { getCodeTotalsByNpi, getYearlyMetricsByNpi, searchTab3, searchTab3All, zipIsKnown } from "@/lib/data";
+import { getCodeTotalsByNpi, searchTab3, searchTab3All, withRegionBadges, zipIsKnown } from "@/lib/data";
 import { buildSingleCodeRows } from "@/lib/search-build";
 import { resultCountText } from "@/lib/format";
 import { homeHref } from "@/lib/search-params";
@@ -21,7 +20,7 @@ import { nextRadius, parseZip5 } from "@/lib/zip";
 import { RadiusField, ZipField } from "./Fields";
 import { Pager } from "./Pager";
 import { ProcedureField } from "./ProcedureField";
-import { Tab3Card, type LowBack } from "./SurgeonCards";
+import { ProcedureCard, type BadgedSurgeon } from "./SurgeonCards";
 
 export interface ProcedureTabProps {
   submitted: boolean;
@@ -31,12 +30,6 @@ export interface ProcedureTabProps {
   page: number;
 }
 
-interface Tab3Entry {
-  row: Tab3Row;
-  /** The surgeon's low back bounds and badge: on every card, low back or neck. */
-  lowBack: LowBack;
-}
-
 export async function ProcedureTab({ submitted, zip, radius, procedure, page }: ProcedureTabProps) {
   const zip5 = parseZip5(zip);
   const zipError = submitted && !zip5 ? "Enter a 5 digit ZIP code, for example 45202." : undefined;
@@ -44,9 +37,8 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
 
   const params = { zip: zip5 ?? zip, radius, procedure };
   const region = PROCEDURE_REGIONS[procedure];
-  const showBadges = BADGE_REGIONS.includes(region);
   const singleCode = SINGLE_CODE_PROCEDURES[procedure];
-  let entries: Tab3Entry[] = [];
+  let entries: BadgedSurgeon<Tab3Row>[] = [];
   let failed = false;
   let lastPage: number | null = null;
   let unknownZip = false;
@@ -71,17 +63,8 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
           if (count > 0) lastPage = Math.ceil(count / PAGE_SIZE);
         }
       }
-      if (rows.length > 0) {
-        const yearlyByNpi = await getYearlyMetricsByNpi(rows.map((r) => r.npi));
-        entries = rows.map((row) => {
-          const yearly = yearlyByNpi.get(row.npi);
-          if (!yearly || yearly.length === 0) {
-            throw new Error(`Missing yearly metrics for surgeon ${row.npi}.`);
-          }
-          const bounds = computeBounds(regionYearCounts(yearly, "lumbar"));
-          return { row, lowBack: { bounds, badge: practiceBadge(bounds) } };
-        });
-      }
+      // Each card has the badge of its own region: low back or neck.
+      entries = await withRegionBadges(rows.map((row) => ({ row, count: row.procedure_volume })), region);
     } catch {
       failed = true;
     }
@@ -164,20 +147,17 @@ export async function ProcedureTab({ submitted, zip, radius, procedure, page }: 
                 {total > entries.length ? ` This printout shows results ${firstShown} to ${lastShown} of ${total}.` : ""}
               </p>
               <PrintButton />
-              {showBadges ? null : (
-                <div className="note" data-testid="low-back-note">
-                  <p style={{ marginBottom: "0.25rem" }}>
-                    <strong>{LOW_BACK_NOTE_TITLE}</strong>
-                  </p>
-                  <p style={{ marginBottom: 0 }}>{LOW_BACK_NOTE}</p>
-                </div>
-              )}
+              {region === "cervical" ? (
+                <p className="note" data-testid="low-back-note">
+                  {LOW_BACK_ON_PROFILE_NOTE}
+                </p>
+              ) : null}
               <p className="hint" style={{ marginTop: "0.75rem" }}>
                 {SEARCH_COUNTS_NOTE} {SEARCH_BADGES_NOTE}
               </p>
               <ul className="result-list" style={{ marginTop: "1.5rem" }}>
-                {entries.map((e) => (
-                  <Tab3Card key={e.row.npi} row={e.row} lowBack={e.lowBack} procedureLabel={procedureLabel} />
+                {entries.map((s) => (
+                  <ProcedureCard key={s.row.npi} surgeon={s} procedureLabel={procedureLabel} />
                 ))}
               </ul>
               <Pager tab="procedure" params={params} page={page} total={total} />

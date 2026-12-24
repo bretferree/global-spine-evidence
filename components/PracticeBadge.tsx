@@ -1,5 +1,5 @@
-import { BADGE_COLOURS, BADGE_TITLES, REGION_TITLES } from "@/content/profile";
-import { practiceBadge, type Badge, type Bounds, type Region } from "@/lib/bounds";
+import { BADGE_COLOURS, REGION_BADGE_TITLES, REGION_TITLES, TDR_BADGE_LABEL, TDR_BADGE_UNIT } from "@/content/profile";
+import type { RegionBadge } from "@/lib/bounds";
 
 /**
  * One region's practice pattern badge: colour dot, screen-reader colour label, badge title
@@ -9,34 +9,41 @@ import { practiceBadge, type Badge, type Bounds, type Region } from "@/lib/bound
  * label and shows the badge name only (Dr. Ferree, December 23, 2026).
  */
 export function PracticeBadge({
-  region,
-  bounds,
-  badge: precomputed,
-  as = "div",
+  value: { region, badge },
   testId,
   label,
   showSub = true,
 }: {
-  region: Region;
-  bounds: Bounds;
-  badge?: Badge;
-  as?: "li" | "div";
+  value: RegionBadge;
   testId?: string;
   label?: string;
   showSub?: boolean;
 }) {
-  const badge = precomputed ?? practiceBadge(bounds);
-  const Tag = as;
-  const className = as === "li" ? `badge badge-${badge.kind}` : `badge badge-card badge-${badge.kind}`;
   return (
-    <Tag className={className} data-testid={testId ?? `${region}-badge`} data-badge={badge.kind} data-badge-region={region}>
+    <div className={`badge badge-${badge.kind}`} data-testid={testId ?? `${region}-badge`} data-badge={badge.kind} data-badge-region={region}>
       <span className="badge-region">{label ?? REGION_TITLES[region]}</span>
       <span className="badge-title">
         <span className="badge-dot" aria-hidden="true" />
         <span className="sr-only">{BADGE_COLOURS[badge.kind]} badge: </span>
-        {BADGE_TITLES[badge.kind]}
+        {REGION_BADGE_TITLES[region][badge.kind]}
       </span>
       {showSub ? <span className="badge-sub">{badge.sublabel}</span> : null}
-    </Tag>
+    </div>
+  );
+}
+
+/**
+ * The separate informational badge with the published cervical disc replacement count (22856), for the
+ * surgeons who have one (Dr. Ferree, December 24, 2026). It has no rating colour and no dot.
+ */
+export function TdrBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <div className="badge badge-tdr" data-testid="tdr-badge">
+      <span className="badge-region">{TDR_BADGE_LABEL}</span>{" "}
+      <span className="badge-title">
+        {count.toLocaleString("en-US")} {TDR_BADGE_UNIT}
+      </span>
+    </div>
   );
 }

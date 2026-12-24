@@ -5,7 +5,7 @@
 //   code added up over the years CMS published it, highest first, then distance.
 // - Surgical Judgment Near You, neck: every surgeon within the distance with a published
 //   posterior cervical decompression count (63020, 63045, 63001, 63015) or cervical disc replacement
-//   count (22856), by the two counts added together, highest first, then distance.
+//   count (22856). The page adds each one's neck badge, leaves out red and sorts (compareNeckEntries).
 
 import type { CptCodeYearRow, Tab3Row } from "@/lib/types";
 
@@ -81,14 +81,9 @@ export interface NeckEntry {
 /**
  * The neck list from the two procedure searches (Posterior Cervical Foraminotomy / Decompression and
  * Cervical Disc Replacement) for the same ZIP code and distance: one entry per surgeon, both counts,
- * sorted by the combined count, highest first, then distance. With numericOnly, only surgeons with a
- * published cervical fusion count in at least one year are kept. The website always passes false.
+ * in no set order.
  */
-export function combineNeckRows(
-  pcfRows: readonly Tab3Row[],
-  cdrRows: readonly Tab3Row[],
-  numericOnly: boolean,
-): NeckEntry[] {
+export function combineNeckRows(pcfRows: readonly Tab3Row[], cdrRows: readonly Tab3Row[]): NeckEntry[] {
   const byNpi = new Map<string, NeckEntry>();
   for (const r of pcfRows) {
     byNpi.set(r.npi, { row: r, pcf: r.procedure_volume ?? null, cdr: null, combined: 0 });
@@ -98,18 +93,6 @@ export function combineNeckRows(
     if (e) e.cdr = r.procedure_volume ?? null;
     else byNpi.set(r.npi, { row: r, pcf: null, cdr: r.procedure_volume ?? null, combined: 0 });
   }
-  const out: NeckEntry[] = [];
-  for (const e of byNpi.values()) {
-    e.combined = (e.pcf ?? 0) + (e.cdr ?? 0);
-    if (e.combined <= 0) continue;
-    if (numericOnly && !((e.row.overall_fusion_years_reported ?? 0) > 0)) continue;
-    out.push(e);
-  }
-  out.sort((a, b) =>
-    compareVolumeThenDistance(
-      { volume: a.combined, distance_miles: a.row.distance_miles, npi: a.row.npi },
-      { volume: b.combined, distance_miles: b.row.distance_miles, npi: b.row.npi },
-    ),
-  );
-  return out;
+  for (const e of byNpi.values()) e.combined = (e.pcf ?? 0) + (e.cdr ?? 0);
+  return [...byNpi.values()].filter((e) => e.combined > 0);
 }

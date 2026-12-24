@@ -15,6 +15,23 @@ export const BADGE_TITLES = {
 
 export type BadgeKind = keyof typeof BADGE_TITLES;
 
+/**
+ * The Cervical Decompression Badge's names, in Dr. Ferree's words (December 24, 2026). It has the same
+ * five kinds as the low back badge: the kind sets the colour and the place in a list, the region the name.
+ */
+export const NECK_BADGE_TITLES: Record<BadgeKind, string> = {
+  low_volume: "Low Medicare Volume",
+  motion_preserving: "Cervical Decompression Focus",
+  balanced: "Balanced / Selective Cervical Practice",
+  fusion_heavy: "Fusion-Predominant Cervical Practice",
+  unclassified: "Partial Data",
+};
+
+export const REGION_BADGE_TITLES: Record<"lumbar" | "cervical", Record<BadgeKind, string>> = {
+  lumbar: BADGE_TITLES,
+  cervical: NECK_BADGE_TITLES,
+};
+
 /** The colour each badge is named by, for its screen-reader text (as in the color badge legend, December 19, 2026). */
 export const BADGE_COLOURS: Record<BadgeKind, string> = {
   low_volume: "gray",
@@ -35,6 +52,21 @@ export const BADGE_SUBLABELS = {
   unclassified: "Partial CMS suppression — review year-by-year table.",
 } as const;
 
+/**
+ * Under the neck badge on the surgeon page (house-drafted from Dr. Ferree's rules, December 24, 2026).
+ * Partial Data has its own line: a neck surgeon can also land there with every count published but
+ * fewer than 15 decompressions. "Estimated" because each hidden year counts as 0 to 10 for the whole
+ * group: where CMS hid several codes, the actual share can fall outside the two limits.
+ */
+export const NECK_BADGE_SUBLABELS = {
+  low_volume: BADGE_SUBLABELS.low_volume,
+  motion_preserving: "The lowest estimated decompression share is at least 40%",
+  balanced_share: "The lowest estimated decompression share is at least 25% and under 40%",
+  balanced_fewer_cases: "The lowest estimated decompression share is at least 40%, with 15 to 29 published decompressions",
+  fusion_heavy: "The highest estimated decompression share is under 25%. Ask about clinical focus (e.g., trauma, tumor, deformity)",
+  unclassified: "Hidden counts, or fewer than 15 published decompressions. Review the year-by-year table.",
+} as const;
+
 export const SURGICAL_BALANCE_TITLE = "Surgical Balance";
 export const PLAIN_SUMMARY_LABEL = "Plain-English Summary:";
 export const BAR_DECOMP_LABEL = "Decompression Without Fusion";
@@ -52,46 +84,62 @@ export const RED_NEXT_STEP_BOLD: readonly string[] = [
 ];
 export const RED_NEXT_STEP_TAB = "Surgical Judgment Near You";
 
-/** Under the low back badge at the top of the surgeon page. */
+/**
+ * The same under a red neck badge (Dr. Ferree's points, December 24, 2026; house-drafted to match the
+ * line above). The link opens the tab with Cervical (neck) chosen. The wider search is in it because
+ * many red neck surgeons have no green or yellow one close by.
+ */
+export const NECK_NEXT_STEP_TEXT =
+  "If a surgeon with a Fusion-Predominant Cervical Practice badge has recommended a cervical (neck) fusion, and you do not have spinal trauma, a tumor, or severe deformity, consider getting a second opinion from a surgeon with a Green or Yellow neck badge (Cervical Decompression Focus or Balanced / Selective Cervical Practice). Choose Cervical (neck) in the Surgical Judgment Near You tab, and open the surgeon's profile page to check their low back badge as well. If no surgeon with a Green or Yellow neck badge comes up nearby, search again with a larger travel radius.";
+export const NECK_NEXT_STEP_BOLD: readonly string[] = [
+  "Fusion-Predominant Cervical Practice",
+  "second opinion from a surgeon with a Green or Yellow neck badge",
+];
+
+/** Under the badges at the top of the surgeon page. */
 export const BADGES_NOTE =
-  "The badge and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
+  "The badges and numbers on this page describe public Medicare counts. They are not a rating of this surgeon.";
 
 /** Above search results that show practice pattern badges (every search result since December 20, 2026). */
 export const SEARCH_BADGES_NOTE =
   "The badges and numbers on this page describe public Medicare counts. They are not a rating of any surgeon.";
 
-/** The spine regions that show a practice pattern badge: the low back only (Dr. Ferree, December 19, 2026). */
-export const BADGE_REGIONS: readonly ("lumbar" | "cervical")[] = ["lumbar"];
+/** The spine regions with a badge, in the order the surgeon page shows them (the neck since December 24, 2026). */
+export const BADGE_REGIONS: readonly ("lumbar" | "cervical")[] = ["lumbar", "cervical"];
 
 /** On low back search cards, the label before the badge name (Phase 5, December 23, 2026). */
 export const CARD_BADGE_LABEL = "Surgical Judgment:";
 
+/** On neck search cards, the label before the neck badge's name (Dr. Ferree's name for it, December 24, 2026). */
+export const NECK_BADGE_LABEL = "Cervical Decompression Badge:";
+
 /**
- * On neck search cards, the label before the surgeon's low back badge, so it is not taken for a
- * neck badge (Dr. Ferree, December 20, 2026; his new label, December 23, 2026).
+ * The separate informational badge for surgeons with a published 22856 count, in Dr. Ferree's words
+ * (December 24, 2026): "Cervical Disc Replacement (TDR): [X] Published Cases".
  */
-export const LOW_BACK_BADGE_LABEL = "Low Back Surgical Judgment:";
+export const TDR_BADGE_LABEL = "Cervical Disc Replacement (TDR):";
+export const TDR_BADGE_UNIT = "Published Cases";
 
-// Under the "About the neck numbers" note on the neck results of Surgical Judgment Near You, and
-// above the neck results of Surgeons With High Procedure Counts: why the low back badge is shown on
-// neck cards. Dr. Ferree's words (December 20, 2026), with the badge called by the new label he gave
-// it on December 23, 2026 (it was "Low Back Practice Badge" and "Low Back Practice Pattern badge").
-export const LOW_BACK_NOTE_TITLE = "Why we show each surgeon's Low Back Surgical Judgment Badge here:";
+// The low back badge came off the neck cards when the neck got its own (Dr. Ferree, December 24, 2026).
+// This note above the neck results, and the line on each neck card's profile link, say where it is.
+export const LOW_BACK_ON_PROFILE_NOTE =
+  "Open any surgeon's full profile page to also see their Low Back Surgical Judgment badge.";
+export const CARD_PROFILE_LINK_NECK = "Also shows the Low Back Surgical Judgment badge";
 
-export const LOW_BACK_NOTE =
-  "Because almost all U.S. and Scandinavian surgeons perform more ACDFs than motion-preserving neck procedures in patients 65 and older, neck counts alone do not separate conservative practices from fusion-heavy ones. Showing each surgeon's Low Back Surgical Judgment badge helps you identify surgeons who consistently favor motion preservation in the lumbar spine—a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.";
-
-// The short cervical note under the neck section of the surgeon page and above the neck results of
-// Surgical Judgment Near You. House-drafted from Dr. Ferree's points (December 19, 2026),
-// for him to reword at review.
+// The note under the neck section heading of the surgeon page and above the neck results of Surgical
+// Judgment Near You, one paragraph each. House-drafted from Dr. Ferree's points (December 19 and 24, 2026).
+// The 355 and 4 are fixed text, counted on December 24, 2026: count them again after each yearly update.
 export const CERVICAL_NOTE_TITLE = "About the neck numbers";
 
-export const CERVICAL_NOTE =
-  "In patients 65 and older, almost all U.S. and Scandinavian surgeons perform more ACDFs (anterior cervical discectomy and fusion) than motion-preserving neck procedures, because cervical disc replacement is mainly used in younger patients under 65. For that reason, Surgical Judgment badges are shown for the low back only. In Medicare data, the combined count of posterior cervical decompressions (foraminotomy and laminectomy: 63020, 63045, 63001 and 63015) and cervical disc replacements (22856) is the clearest sign of a surgeon's experience with motion-preserving neck surgery.";
+export const CERVICAL_NOTE: readonly string[] = [
+  "The Cervical Decompression Badge compares a surgeon's published neck decompressions without fusion (63020, 63045, 63001 and 63015) with the same surgeon's neck fusions (22551, 22554 and 22600). In patients 65 and older, almost all U.S. and Scandinavian surgeons perform more ACDFs (anterior cervical discectomy and fusion) than motion-preserving neck procedures.",
+  "In Medicare data, the decompression counts mostly reflect posterior laminectomy (63045). For 2019 to 2024, 355 surgeons have a published count for it, and only 4 have one for posterior foraminotomy (63020). CMS hides any yearly count under 11, which can leave smaller foraminotomy numbers out.",
+  "Cervical Disc Replacement (TDR) is a separate badge, for information only. It lists a surgeon's published disc replacements (22856), which are not part of the decompression share. Few surgeons have one, because cervical disc replacement is mainly used in younger patients under 65.",
+];
 
-/** Above the neck results of Surgical Judgment Near You (December 19, 2026). */
+/** Above the neck results of Surgical Judgment Near You, after the groups are named (Dr. Ferree's order, December 24, 2026; compareNeckEntries in lib/bounds.ts). */
 export const NECK_SORT_TEXT =
-  "Sorted by the combined published count of posterior cervical decompressions and cervical disc replacements, highest first, then by distance.";
+  "Within each group, surgeons with the highest minimum share of decompressions come first. If the shares are equal, the closer surgeon comes first, and at the same distance the one with more published decompressions. Surgeons with published disc replacements but no published decompressions are at the end of Partial Data, those with the most disc replacements first. Surgeons with a red neck badge are not in this list.";
 
 // The search cards (Phase 5, December 23, 2026): the count's label and the link are Dr. Ferree's
 // words; the line under each count, which says what it counts, is house-drafted. On Surgeons With High
@@ -128,6 +176,16 @@ export const BADGE_GROUP_INTROS: Record<BadgeKind, string> = {
     "CMS hid some of these surgeons' yearly counts, so the published numbers are too incomplete to place them in a color group. Open a surgeon's page to read the year-by-year table.",
   fusion_heavy: "Ask about clinical focus such as trauma, tumor, or deformity.",
   low_volume: "CMS published no low back decompression or fusion counts for these surgeons in any year.",
+};
+
+/** The same on the neck results. Red and Low Medicare Volume are never in that list. */
+export const NECK_BADGE_GROUP_INTROS: Partial<Record<BadgeKind, string>> = {
+  motion_preserving:
+    "In their published Medicare counts, a large share of these surgeons' neck procedures are decompressions without fusion.",
+  balanced:
+    "These surgeons perform a fair share of neck decompressions without fusion, but fall outside the Cervical Decompression Focus group.",
+  unclassified:
+    "CMS hid some of these surgeons' yearly counts, or published too few neck decompressions to place them in a color group. Open a surgeon's page to read the year-by-year table.",
 };
 
 // Top procedures list under the visual summary (Phase 2 specification: "Keep the top specific

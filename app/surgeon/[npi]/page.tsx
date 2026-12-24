@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CervicalNote } from "@/components/CervicalNote";
 import { HowToRead } from "@/components/HowToRead";
 import { MarkedText } from "@/components/MarkedText";
-import { PracticeBadge } from "@/components/PracticeBadge";
+import { PracticeBadge, TdrBadge } from "@/components/PracticeBadge";
 import { PrintButton } from "@/components/PrintButton";
 import { CONTACT_CAVEAT, SUPPRESSED_EXPLANATION } from "@/content/site";
 import {
   BADGE_REGIONS,
   BADGES_NOTE,
   BAR_DECOMP_LABEL,
-  CERVICAL_NOTE,
-  CERVICAL_NOTE_TITLE,
   BAR_FUSION_LABEL,
   BOUNDS_NOTE,
   CPT_GROUP_KINDS,
   CPT_NAMES,
+  NECK_NEXT_STEP_BOLD,
+  NECK_NEXT_STEP_TEXT,
   PLAIN_SUMMARY_LABEL,
   RATIO_LABEL,
   RED_NEXT_STEP_BOLD,
@@ -30,12 +31,10 @@ import {
 import {
   barText,
   barWidths,
-  computeBounds,
   plainSummary,
-  practiceBadge,
   ratioDisplay,
   ratioQualifier,
-  regionYearCounts,
+  regionBadge,
   surgeonRef,
   topProcedures,
   yearRatioText,
@@ -103,12 +102,10 @@ export default async function SurgeonPage({ params }: { params: Params }) {
   const yearly = new Map(profile.yearly.map((y) => [y.data_year, y]));
   const place = [s.city, s.state_code].filter(Boolean).join(", ");
   const who = surgeonRef(s.last_name);
-  const bounds: Record<Region, Bounds> = {
-    lumbar: computeBounds(regionYearCounts(profile.yearly, "lumbar")),
-    cervical: computeBounds(regionYearCounts(profile.yearly, "cervical")),
+  const badges = {
+    lumbar: regionBadge(profile.yearly, "lumbar"),
+    cervical: regionBadge(profile.yearly, "cervical"),
   };
-
-  const isRed = BADGE_REGIONS.some((region) => practiceBadge(bounds[region]).kind === "fusion_heavy");
 
   return (
     <article>
@@ -125,19 +122,13 @@ export default async function SurgeonPage({ params }: { params: Params }) {
         </h2>
         <ul className="badge-list">
           {BADGE_REGIONS.map((region) => (
-            <PracticeBadge key={region} region={region} bounds={bounds[region]} as="li" />
+            <li key={region}>
+              <PracticeBadge value={badges[region]} />
+              {badges[region].badge.kind === "fusion_heavy" ? <NextStep region={region} /> : null}
+              <TdrBadge count={badges[region].tdr} />
+            </li>
           ))}
         </ul>
-        {isRed ? (
-          <p className="note next-step" data-testid="next-step">
-            <strong>{RED_NEXT_STEP_LABEL}</strong>{" "}
-            <MarkedText
-              text={RED_NEXT_STEP_TEXT}
-              bold={RED_NEXT_STEP_BOLD}
-              link={{ phrase: RED_NEXT_STEP_TAB, href: homeHref("zip") }}
-            />
-          </p>
-        ) : null}
         <p className="hint">{BADGES_NOTE}</p>
       </section>
 
@@ -156,7 +147,7 @@ export default async function SurgeonPage({ params }: { params: Params }) {
         profile={profile}
         years={years}
         yearly={yearly}
-        bounds={bounds.lumbar}
+        bounds={badges.lumbar.bounds}
         who={who}
       />
       <RegionSection
@@ -164,12 +155,27 @@ export default async function SurgeonPage({ params }: { params: Params }) {
         profile={profile}
         years={years}
         yearly={yearly}
-        bounds={bounds.cervical}
+        bounds={badges.cervical.bounds}
         who={who}
       />
 
       <HowToRead />
     </article>
+  );
+}
+
+/** Under a red badge: Dr. Ferree's second-opinion advice for that region, with a link to its search. */
+function NextStep({ region }: { region: Region }) {
+  const neck = region === "cervical";
+  return (
+    <p className="note" data-testid={`${region}-next-step`}>
+      <strong>{RED_NEXT_STEP_LABEL}</strong>{" "}
+      <MarkedText
+        text={neck ? NECK_NEXT_STEP_TEXT : RED_NEXT_STEP_TEXT}
+        bold={neck ? NECK_NEXT_STEP_BOLD : RED_NEXT_STEP_BOLD}
+        link={{ phrase: RED_NEXT_STEP_TAB, href: homeHref("zip", neck ? { region } : {}) }}
+      />
+    </p>
   );
 }
 
@@ -278,14 +284,7 @@ function RegionSection({
   return (
     <section aria-labelledby={headingId} data-testid={`${region}-section`}>
       <h2 id={headingId}>{title}</h2>
-      {region === "cervical" ? (
-        <div className="note" data-testid="cervical-note">
-          <p style={{ marginBottom: "0.25rem" }}>
-            <strong>{CERVICAL_NOTE_TITLE}</strong>
-          </p>
-          <p style={{ marginBottom: 0 }}>{CERVICAL_NOTE}</p>
-        </div>
-      ) : null}
+      {region === "cervical" ? <CervicalNote /> : null}
       <SurgicalBalance region={region} bounds={bounds} who={who} />
       <TopProcedures region={region} profile={profile} bounds={bounds} />
       <h3>Multi-Year Combined Summary</h3>
@@ -346,7 +345,7 @@ function RegionSection({
               <th scope="col" className="num">Decompression-Only</th>
               <th scope="col" className="num">Fusion</th>
               <th scope="col" className="num">Published Total</th>
-              <th scope="col" className="num">Ratio</th>
+              <th scope="col" className="num col-ratio">Ratio</th>
               <th scope="col" className="num">% Decompression-Only</th>
               {region === "cervical" ? <th scope="col" className="num">Disc Replacement (22856)</th> : null}
             </tr>

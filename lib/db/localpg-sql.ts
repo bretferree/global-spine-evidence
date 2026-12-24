@@ -84,7 +84,7 @@ export function buildYearlyMetricsQuery(npis: readonly string[]): RpcCall {
   const valid = normalizeNpis(npis);
   return {
     text:
-      "SELECT npi, data_year, lumbar_decomp, lumbar_fusion, cervical_decomp, cervical_fusion " +
+      "SELECT npi, data_year, lumbar_decomp, lumbar_fusion, cervical_decomp, cervical_fusion, cervical_cdr " +
       "FROM public.surgeon_yearly_metrics " +
       "WHERE npi = ANY($1::varchar(10)[]) " +
       "ORDER BY npi ASC, data_year ASC",

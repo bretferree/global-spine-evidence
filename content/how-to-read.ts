@@ -8,9 +8,10 @@
 // with the red line's first sentence as he confirmed it that day, the yellow line's second
 // and third sentences added with his approval on December 20, 2026, and the yellow line's first
 // sentence as he updated it later that day; the gray line, the legend's title and its first
-// sentence are house-drafted.
+// sentence are house-drafted. The neck badge's names, colours and rules are Dr. Ferree's (December 24, 2026);
+// the sentences that explain them are house-drafted.
 
-import { BADGE_TITLES, type BadgeKind } from "@/content/profile";
+import { BADGE_TITLES, NECK_BADGE_TITLES, type BadgeKind } from "@/content/profile";
 
 export const HOW_TO_READ_TITLE = "How We Calculate Surgical Judgment & Medicare Counts";
 
@@ -50,7 +51,14 @@ export const HOW_TO_READ_FOOTNOTE =
 
 export const BADGE_LEGEND_TITLE = "Color Badge Legend";
 
-export const BADGE_LEGEND_LEAD = "Surgical Judgment badges are shown for the low back (lumbar) only.";
+export const BADGE_LEGEND_LEAD =
+  "Each surgeon's page has two color badges, one for the low back and one for the neck. They use the same colors but different rules, so a surgeon can have a different color for each.";
+
+/** The headings over the low back and neck parts of the legend and of the exact rules. */
+export const BADGE_REGION_HEADINGS = {
+  lumbar: "Low back: Surgical Judgment badge",
+  cervical: "Neck: Cervical Decompression Badge",
+} as const;
 
 export interface BadgeLegendItem {
   /** The badge kinds this line explains; the first sets the colour of its dot. */
@@ -59,6 +67,7 @@ export interface BadgeLegendItem {
   /** The badge name or names after the colour. */
   title: string;
   text: string;
+  /** The line is Dr. Ferree's (on the neck lines: its colour and name, not the explanation) and keeps his dash. */
   fromClient?: boolean;
 }
 
@@ -92,6 +101,44 @@ export const BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
   },
 ];
 
+export const NECK_BADGE_LEGEND_LEAD =
+  "The neck badge goes by the decompression share: out of a surgeon's neck decompressions and fusions together, how many were decompressions without fusion. When CMS published no count for one of the two in a year, we estimate it as 0 to 10 for that year. CMS hides each procedure code separately, so where it hid several, the actual share can fall outside our estimates.";
+
+export const NECK_BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
+  {
+    kinds: ["motion_preserving"],
+    colour: "Green",
+    title: NECK_BADGE_TITLES.motion_preserving,
+    text: "At least 30 published decompressions and a lowest estimated decompression share of at least 40%.",
+    fromClient: true,
+  },
+  {
+    kinds: ["balanced"],
+    colour: "Yellow",
+    title: NECK_BADGE_TITLES.balanced,
+    text: "At least 15 published decompressions and a lowest estimated decompression share of at least 25%, but not enough for green.",
+    fromClient: true,
+  },
+  {
+    kinds: ["fusion_heavy"],
+    colour: "Red",
+    title: NECK_BADGE_TITLES.fusion_heavy,
+    text: "Even the highest estimated decompression share is under 25%. (Surgeons treating trauma, tumors, or severe deformity may legitimately perform more fusions. Ask about their clinical focus.)",
+    fromClient: true,
+  },
+  {
+    kinds: ["low_volume", "unclassified"],
+    colour: "Gray",
+    title: `${NECK_BADGE_TITLES.low_volume} or ${NECK_BADGE_TITLES.unclassified}`,
+    text: "Too few Original Medicare cases to calculate a share (Low Medicare Volume), or too much is hidden, or too few decompressions are published, to place the surgeon in a color group (Partial Data).",
+  },
+];
+
+/** After the neck lines, next to a sample of the badge's own style. */
+export const TDR_LEGEND_TITLE = "Cervical Disc Replacement (TDR)";
+export const TDR_LEGEND_TEXT =
+  "A separate badge for information only, shown when CMS published a count for cervical disc replacement (22856). It lists the number of published cases. Disc replacements are not part of the decompression share.";
+
 // ---------------------------------------------------------------- exact badge rules
 
 // The rules lib/bounds.ts applies (practiceBadge), in the order it applies them. Until December 23, 2026
@@ -113,4 +160,28 @@ export const BADGE_RULES: ReadonlyArray<{ kind: BadgeKind; text: string }> = [
   },
   { kind: "fusion_heavy", text: "Even the highest possible ratio is below 1.5 : 1." },
   { kind: "unclassified", text: "None of the rules above applies, because CMS hid some of the yearly counts." },
+];
+
+export const NECK_BADGE_RULES_LEAD =
+  "This badge compares a surgeon's neck decompressions without fusion (63020, 63045, 63001 and 63015) with the same surgeon's neck fusions (22551, 22554 and 22600). The decompression share is the decompressions divided by the decompressions and fusions together. The years used, and the 0 to 10 for each hidden count, are the same as for the low back badge, so a surgeon can have a lowest possible and a highest possible share. Both are limits under that estimate: where CMS hid several procedure codes, the actual share can fall outside them. The rules are checked in this order, and the first one that fits sets the badge.";
+
+// neckBadge in lib/bounds.ts, in the order it applies them.
+export const NECK_BADGE_RULES: ReadonlyArray<{ kind: BadgeKind; text: string }> = [
+  { kind: "low_volume", text: "CMS published no neck decompression, fusion or disc replacement count in any year." },
+  {
+    kind: "motion_preserving",
+    text: "The lowest possible share is at least 40%, with at least 30 published decompressions.",
+  },
+  {
+    kind: "balanced",
+    text: "The lowest possible share is at least 25% and under 40%, with at least 15 published decompressions. Surgeons also qualify with a lowest possible share of at least 40% and 15 to 29 published decompressions.",
+  },
+  {
+    kind: "fusion_heavy",
+    text: "CMS published a neck fusion count in at least one year, and even the highest possible share is under 25%.",
+  },
+  {
+    kind: "unclassified",
+    text: "None of the rules above applies, because CMS hid some of the yearly counts or published fewer than 15 decompressions.",
+  },
 ];

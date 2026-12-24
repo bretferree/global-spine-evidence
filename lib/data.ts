@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { fetchCptCodeRows, fetchYearlyMetrics, rpc } from "@/lib/db";
+import { regionBadge, type Region, type RegionBadge } from "@/lib/bounds";
 import { collectAllTab2Pages, groupAndVerifyYearlyMetrics } from "@/lib/search-fetch";
 import { sumCodeTotals, type CodeTotal } from "@/lib/search-build";
 import { FALLBACK_YEARS_TEXT } from "@/content/site";
@@ -121,6 +122,22 @@ export async function getYearlyMetricsByNpi(
   if (npis.length === 0) return new Map<string, SurgeonYearlyMetricsRow[]>();
   const rows = await fetchYearlyMetrics(npis);
   return groupAndVerifyYearlyMetrics(npis, rows);
+}
+
+/**
+ * Each surgeon with their badge for one spine region, worked out from the same yearly rows as the
+ * surgeon page. Fails when a surgeon's yearly rows are missing, so no card can show a wrong badge.
+ */
+export async function withRegionBadges<T extends { row: { npi: string } }>(
+  surgeons: readonly T[],
+  region: Region,
+): Promise<(T & { badge: RegionBadge })[]> {
+  const yearlyByNpi = await getYearlyMetricsByNpi(surgeons.map((s) => s.row.npi));
+  return surgeons.map((s) => {
+    const yearly = yearlyByNpi.get(s.row.npi);
+    if (!yearly || yearly.length === 0) throw new Error(`Missing yearly metrics for surgeon ${s.row.npi}.`);
+    return { ...s, badge: regionBadge(yearly, region) };
+  });
 }
 
 /** Never throws: the footer must still render if the database is slow or unreachable. */

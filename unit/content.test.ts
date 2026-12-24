@@ -32,6 +32,14 @@ const houseDrafted = [
   howToRead.BADGE_RULES_TITLE,
   howToRead.BADGE_RULES_LEAD,
   howToRead.BADGE_RULES.map((rule) => rule.text),
+  howToRead.BADGE_REGION_HEADINGS,
+  howToRead.NECK_BADGE_LEGEND_LEAD,
+  // On the neck's green, yellow and red lines only the colour, dash and name are Dr. Ferree's.
+  howToRead.NECK_BADGE_LEGEND_ITEMS.map((item) => [item.colour, item.title, item.text]),
+  howToRead.TDR_LEGEND_TITLE,
+  howToRead.TDR_LEGEND_TEXT,
+  howToRead.NECK_BADGE_RULES_LEAD,
+  howToRead.NECK_BADGE_RULES.map((rule) => rule.text),
   pocket.CHECKLIST_COLUMNS,
   evidence.EVIDENCE_TITLE,
   evidence.EVIDENCE_INTRO,
@@ -43,6 +51,11 @@ const houseDrafted = [
   profile.CERVICAL_NOTE_TITLE,
   profile.CERVICAL_NOTE,
   profile.NECK_SORT_TEXT,
+  ...Object.values(profile.NECK_BADGE_SUBLABELS),
+  ...Object.values(profile.NECK_BADGE_GROUP_INTROS),
+  profile.NECK_NEXT_STEP_TEXT,
+  profile.LOW_BACK_ON_PROFILE_NOTE,
+  profile.CARD_PROFILE_LINK_NECK,
   profile.CARD_BADGE_LABEL,
   profile.CARD_COUNT_LOW_BACK,
   profile.CARD_COUNT_NECK,
@@ -269,10 +282,10 @@ describe("Phase 3 (December 19, 2026)", () => {
     for (const p of site.PROCEDURE_OPTIONS) expect(site.PROCEDURE_REGIONS[p.key]).toMatch(/^(lumbar|cervical)$/);
   });
 
-  it("practice pattern badges are shown for the low back only, and the cervical note names the five codes", () => {
-    expect(profile.BADGE_REGIONS).toEqual(["lumbar"]);
-    for (const code of ["63020", "63045", "63001", "63015", "22856"]) expect(profile.CERVICAL_NOTE).toContain(code);
-    expect(profile.CERVICAL_NOTE).toContain("65 and older");
+  it("the cervical note names the codes on both sides of the badge and the disc replacement code", () => {
+    const note = profile.CERVICAL_NOTE.join(" ");
+    for (const code of ["63020", "63045", "63001", "63015", "22551", "22554", "22600", "22856"]) expect(note).toContain(code);
+    expect(note).toContain("65 and older");
   });
 });
 
@@ -280,15 +293,6 @@ describe("Phase 4 (December 20, 2026)", () => {
   it("the procedure tab is called Surgeons With High Procedure Counts, and the old name is gone from the site's text", () => {
     expect(site.SEARCH_TABS.find((t) => t.key === "procedure")?.label).toBe("Surgeons With High Procedure Counts");
     expect(allText()).not.toMatch(/highest-volume/i);
-  });
-
-  it("neck cards label the low back badge, and Dr. Ferree's note says why it is shown (the badge's name as of December 23, 2026)", () => {
-    expect(profile.LOW_BACK_BADGE_LABEL).toBe("Low Back Surgical Judgment:");
-    expect(`${profile.LOW_BACK_NOTE_TITLE} ${profile.LOW_BACK_NOTE}`).toBe(
-      "Why we show each surgeon's Low Back Surgical Judgment Badge here: Because almost all U.S. and Scandinavian surgeons perform more ACDFs than motion-preserving neck procedures in patients 65 and older, neck counts alone do not separate conservative practices from fusion-heavy ones. Showing each surgeon's Low Back Surgical Judgment badge helps you identify surgeons who consistently favor motion preservation in the lumbar spine—a strong indicator of conservative, evidence-based surgical judgment across their entire spine practice.",
-    );
-    // The badge itself is still the low back's only.
-    expect(profile.BADGE_REGIONS).toEqual(["lumbar"]);
   });
 });
 
@@ -304,7 +308,7 @@ describe("Phase 5 (December 23, 2026)", () => {
     for (const t of site.SEARCH_TABS) expect(parseTab(t.key)).toBe(t.key);
   });
 
-  it("the homepage guide box has Dr. Ferree's words", () => {
+  it("the homepage guide box has Dr. Ferree's words, with the low back named in the second-opinion rule (December 24, 2026)", () => {
     expect(site.GUIDE_RULES_TITLE).toBe("Two Simple Rules");
     expect(site.GUIDE_RULES.map((r) => `${r.heading} = ${r.body}`)).toEqual([
       "Conservative Surgical Judgment = a Green (Motion-Preserving Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
@@ -314,7 +318,7 @@ describe("Phase 5 (December 23, 2026)", () => {
       "How to Search: Start with Surgical Judgment Near You to see local surgeons who favor motion preservation. If you don't see your surgeon near the top of that list, select Look Up a Surgeon by Name to check their record.",
     );
     expect(`${site.GUIDE_SECOND_OPINION_TITLE}: ${site.GUIDE_SECOND_OPINION_TEXT}`).toBe(
-      "Second-Opinion Rule of Thumb: If a surgeon with a Red (Fusion-Heavy) badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 13 Green-badge surgeons within 50 miles of the city center.",
+      "Second-Opinion Rule of Thumb: If a surgeon with a Red (Fusion-Heavy) low back badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) low back badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 13 Green-badge low back surgeons within 50 miles of the city center.",
     );
     // The box names two of the tabs; they must be the tabs' names.
     for (const key of ["zip", "name"]) {
@@ -333,6 +337,8 @@ describe("Phase 5 (December 23, 2026)", () => {
       "How to Use This Site",
       "How to Spot Technical Skill",
       "Low Back Practice",
+      "Why we show each surgeon's Low Back",
+      "badges are shown for the low back",
     ]) {
       expect(allText()).not.toContain(old);
     }
@@ -345,6 +351,8 @@ describe("Phase 5 (December 23, 2026)", () => {
     expect(howToRead.BADGE_RULES.map((r) => r.kind).sort()).toEqual(Object.keys(profile.BADGE_TITLES).sort());
     const results = [
       ...Object.values(profile.BADGE_GROUP_INTROS),
+      ...Object.values(profile.NECK_BADGE_GROUP_INTROS),
+      profile.LOW_BACK_ON_PROFILE_NOTE,
       profile.SEARCH_COUNTS_NOTE,
       profile.SEARCH_BADGES_NOTE,
       profile.NECK_SORT_TEXT,
@@ -376,5 +384,66 @@ describe("Phase 5 (December 23, 2026)", () => {
     expect(`${disclosure.label}: ${disclosure.body}`).toBe(
       "Transparency & Conflict-of-Interest Disclosure: All surgeon profiles on GlobalSpineEvidence.org are generated automatically from public CMS Medicare claims files without manual curation or alteration. Senior Clinical Advisor Bret A. Ferree, MD appears in the dataset solely on the basis of his public Medicare claims records. Global Spine Evidence receives zero financial benefit from patient consultations or clinical referrals to any surgeon listed on this site.",
     );
+  });
+});
+
+describe("Neck badges (Milestone 9, December 24, 2026)", () => {
+  it("both regions have a badge, and the neck badge has Dr. Ferree's names", () => {
+    expect(profile.BADGE_REGIONS).toEqual(["lumbar", "cervical"]);
+    expect(profile.NECK_BADGE_TITLES).toEqual({
+      low_volume: "Low Medicare Volume",
+      motion_preserving: "Cervical Decompression Focus",
+      balanced: "Balanced / Selective Cervical Practice",
+      fusion_heavy: "Fusion-Predominant Cervical Practice",
+      unclassified: "Partial Data",
+    });
+    expect(`${profile.TDR_BADGE_LABEL} 39 ${profile.TDR_BADGE_UNIT}`).toBe("Cervical Disc Replacement (TDR): 39 Published Cases");
+  });
+
+  it("the neck legend and exact rules cover every badge once, in the colours of the low back legend", () => {
+    const kinds = Object.keys(profile.NECK_BADGE_TITLES).sort();
+    expect(howToRead.NECK_BADGE_LEGEND_ITEMS.flatMap((i) => i.kinds).sort()).toEqual(kinds);
+    expect(howToRead.NECK_BADGE_RULES.map((r) => r.kind).sort()).toEqual(kinds);
+    // The same order as the low back rules, which is the order lib/bounds.ts checks them in.
+    expect(howToRead.NECK_BADGE_RULES.map((r) => r.kind)).toEqual(howToRead.BADGE_RULES.map((r) => r.kind));
+    for (const item of howToRead.NECK_BADGE_LEGEND_ITEMS) {
+      for (const kind of item.kinds) expect(profile.BADGE_COLOURS[kind]).toBe(item.colour.toLowerCase());
+    }
+  });
+
+  it("the neck badge's limits read as estimates, and the texts say the actual share can fall outside them", () => {
+    const { motion_preserving, balanced_share, balanced_fewer_cases, fusion_heavy } = profile.NECK_BADGE_SUBLABELS;
+    const lines = [motion_preserving, balanced_share, balanced_fewer_cases, fusion_heavy, ...howToRead.NECK_BADGE_LEGEND_ITEMS.slice(0, 3).map((i) => i.text)];
+    for (const text of lines) expect(text).toMatch(/(lowest|highest) estimated decompression share/);
+    for (const text of [howToRead.NECK_BADGE_LEGEND_LEAD, howToRead.NECK_BADGE_RULES_LEAD]) expect(text).toMatch(/hid several.*the actual share can fall outside/);
+  });
+
+  it("the neck note says what the counts mostly are, what CMS hides, and what the disc replacement badge is", () => {
+    const note = profile.CERVICAL_NOTE.join(" ");
+    expect(note).toContain("mostly reflect posterior laminectomy (63045)");
+    expect(note).toContain("355 surgeons have a published count for it, and only 4 have one for posterior foraminotomy (63020)");
+    expect(note).toContain("CMS hides any yearly count under 11, which can leave smaller foraminotomy numbers out.");
+    expect(note).toContain("Cervical Disc Replacement (TDR) is a separate badge, for information only.");
+  });
+
+  it("the Next Step under a red neck badge covers every point Dr. Ferree gave and points to the tab by name", () => {
+    const text = profile.NECK_NEXT_STEP_TEXT;
+    for (const phrase of [
+      ...profile.NECK_NEXT_STEP_BOLD,
+      profile.RED_NEXT_STEP_TAB,
+      profile.NECK_BADGE_TITLES.motion_preserving,
+      profile.NECK_BADGE_TITLES.balanced,
+      "you do not have spinal trauma, a tumor, or severe deformity",
+      "check their low back badge as well",
+      "search again with a larger travel radius",
+    ]) {
+      expect(text).toContain(phrase);
+    }
+  });
+
+  it("the note above the neck results and the profile link both name the low back badge", () => {
+    for (const text of [profile.LOW_BACK_ON_PROFILE_NOTE, profile.CARD_PROFILE_LINK_NECK]) {
+      expect(text).toContain("Low Back Surgical Judgment badge");
+    }
   });
 });

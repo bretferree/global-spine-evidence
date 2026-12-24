@@ -86,6 +86,7 @@ export interface SurgeonYearlyMetricsRow {
   lumbar_fusion: number | null;
   cervical_decomp: number | null;
   cervical_fusion: number | null;
+  cervical_cdr: number | null;
 }
 
 export interface RegionSummary {

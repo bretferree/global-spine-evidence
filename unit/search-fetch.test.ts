@@ -89,6 +89,7 @@ describe("groupAndVerifyYearlyMetrics", () => {
     lumbar_fusion: null,
     cervical_decomp: null,
     cervical_fusion: null,
+    cervical_cdr: 12,
   });
 
   it("groups rows by NPI oldest year first and verifies all requested NPIs are present", () => {
@@ -99,6 +100,8 @@ describe("groupAndVerifyYearlyMetrics", () => {
     expect(map.size).toBe(2);
     expect(map.get("1548601461")?.map((r) => r.data_year)).toEqual([2019, 2024]);
     expect(map.get("1144482746")?.map((r) => r.data_year)).toEqual([2021]);
+    // Every column a badge needs is kept, the disc replacement count too.
+    expect(map.get("1144482746")?.[0]).toEqual(row("1144482746", 2021, 15));
   });
 
   it("throws when any requested NPI is missing from the fetched yearly metrics", () => {

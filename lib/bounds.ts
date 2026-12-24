@@ -7,7 +7,7 @@
 // surgeon_yearly_metrics). In an active year a category with no published count is "<11":
 // it adds 0 to the minimum and 10 to the maximum. Each spine region is worked out on its own.
 
-import { BADGE_SUBLABELS, type BadgeKind } from "@/content/profile";
+import { BADGE_SUBLABELS, NECK_BADGE_SUBLABELS, type BadgeKind } from "@/content/profile";
 import { formatYears } from "@/lib/format";
 import type { CptYearRow, YearlyRow } from "@/lib/types";
 
@@ -41,7 +41,7 @@ const known = (v: number | null | undefined): v is number => typeof v === "numbe
 /** Minimum fields needed from a surgeon_yearly_metrics row to compute regional bounds. */
 export type YearlyMetricsInput = Pick<
   YearlyRow,
-  "data_year" | "lumbar_decomp" | "lumbar_fusion" | "cervical_decomp" | "cervical_fusion"
+  "data_year" | "lumbar_decomp" | "lumbar_fusion" | "cervical_decomp" | "cervical_fusion" | "cervical_cdr"
 >;
 
 /** The region's counts from a surgeon's yearly rows, oldest first. Every row is an active year. */
@@ -177,7 +177,7 @@ export interface Badge {
   sublabel: string;
 }
 
-/** The practice pattern badge, rules evaluated top to bottom as the specification lists them. */
+/** The low back badge, rules evaluated top to bottom as the specification lists them. */
 export function practiceBadge(b: Bounds): Badge {
   const { dMin, dMax, fMin, fMax } = b;
   const floor = fMax > 0 ? dMin / fMax : null;
@@ -201,7 +201,53 @@ export function practiceBadge(b: Bounds): Badge {
   return { kind: "unclassified", sublabel: BADGE_SUBLABELS.unclassified };
 }
 
-/** Badge display and sort order for Tab 2: Motion-Preserving Focus first, then balanced and mixed practices. */
+/** The lowest possible share of decompressions among neck decompressions and fusions, D_min / (D_min + F_max). */
+export function minDecompShare(b: Bounds): number {
+  const total = b.dMin + b.fMax;
+  return total > 0 ? b.dMin / total : 0;
+}
+
+/** The highest possible share, D_max / (D_max + F_min). */
+export function maxDecompShare(b: Bounds): number {
+  const total = b.dMax + b.fMin;
+  return total > 0 ? b.dMax / total : 0;
+}
+
+/**
+ * The Cervical Decompression Badge (Dr. Ferree, December 24, 2026), rules evaluated top to bottom.
+ * Decompressions are 63020, 63045, 63001 and 63015; fusions are 22551, 22554 and 22600. `tdr` is the
+ * published disc replacement total (22856): it only keeps a surgeon out of Low Medicare Volume.
+ * Red works like the low back badge: even the highest possible share must be under 25%.
+ */
+export function neckBadge(b: Bounds, tdr: number): Badge {
+  const { dMin, fMin } = b;
+  const share = minDecompShare(b);
+  if (dMin === 0 && fMin === 0 && tdr === 0) return { kind: "low_volume", sublabel: NECK_BADGE_SUBLABELS.low_volume };
+  if (share >= 0.4 && dMin >= 30) return { kind: "motion_preserving", sublabel: NECK_BADGE_SUBLABELS.motion_preserving };
+  if (share >= 0.4 && dMin >= 15) return { kind: "balanced", sublabel: NECK_BADGE_SUBLABELS.balanced_fewer_cases };
+  if (share >= 0.25 && dMin >= 15) return { kind: "balanced", sublabel: NECK_BADGE_SUBLABELS.balanced_share };
+  if (fMin > 0 && maxDecompShare(b) < 0.25) return { kind: "fusion_heavy", sublabel: NECK_BADGE_SUBLABELS.fusion_heavy };
+  return { kind: "unclassified", sublabel: NECK_BADGE_SUBLABELS.unclassified };
+}
+
+/** A surgeon's badge for one spine region, with the bounds it was worked out from. */
+export interface RegionBadge {
+  region: Region;
+  bounds: Bounds;
+  badge: Badge;
+  /** Published cervical disc replacements (22856) over all years; 0 when CMS published none, and for the low back. */
+  tdr: number;
+}
+
+/** The one way every page gets a badge from a surgeon's yearly rows, so a card always matches the surgeon page. */
+export function regionBadge(yearly: readonly YearlyMetricsInput[], region: Region): RegionBadge {
+  const bounds = computeBounds(regionYearCounts(yearly, region));
+  if (region === "lumbar") return { region, bounds, badge: practiceBadge(bounds), tdr: 0 };
+  const tdr = yearly.reduce((sum, y) => sum + (known(y.cervical_cdr) ? y.cervical_cdr : 0), 0);
+  return { region, bounds, badge: neckBadge(bounds, tdr), tdr };
+}
+
+/** Badge display and sort order for Tab 2, low back and neck: green, yellow, Partial Data. */
 export const BADGE_SORT_ORDER: readonly BadgeKind[] = [
   "motion_preserving",
   "balanced",
@@ -218,26 +264,52 @@ export const BADGE_SORT_RANK: Record<BadgeKind, number> = {
   low_volume: 4,
 };
 
+/** A surgeon on Surgical Judgment Near You, as the two sort orders below need it. */
+export interface RankedSurgeon {
+  badge: Badge;
+  bounds: Bounds;
+  distance_miles: number | null;
+  npi: string;
+}
+
+/** On the neck list, with the published disc replacement total (22856), 0 when there is none. */
+export interface RankedNeckSurgeon extends RankedSurgeon {
+  tdr: number;
+}
+
 /**
- * Tab 2 sort comparator: badge tier first (Motion-Preserving Focus, Balanced / Mixed Practice,
- * Partial Data), then highest minimum ratio calculated under the
- * 10-per-hidden-year rule (D_min / F_max), then shortest distance, then highest published
+ * Badge tier first, then the highest `floor`, then shortest distance, then highest published
  * decompression count, then NPI.
  */
-export function compareTab2Entries(
-  a: { badge: Badge; bounds: Bounds; distance_miles: number | null; npi: string },
-  b: { badge: Badge; bounds: Bounds; distance_miles: number | null; npi: string },
-): number {
+function compareRanked(a: RankedSurgeon, b: RankedSurgeon, floor: (bounds: Bounds) => number): number {
   const rankDiff = BADGE_SORT_RANK[a.badge.kind] - BADGE_SORT_RANK[b.badge.kind];
   if (rankDiff !== 0) return rankDiff;
-  const floorA = a.bounds.fMax > 0 ? a.bounds.dMin / a.bounds.fMax : -1;
-  const floorB = b.bounds.fMax > 0 ? b.bounds.dMin / b.bounds.fMax : -1;
+  const floorA = floor(a.bounds);
+  const floorB = floor(b.bounds);
   if (floorA !== floorB) return floorB - floorA;
   const distA = a.distance_miles ?? Number.POSITIVE_INFINITY;
   const distB = b.distance_miles ?? Number.POSITIVE_INFINITY;
   if (distA !== distB) return distA - distB;
   if (a.bounds.dMin !== b.bounds.dMin) return b.bounds.dMin - a.bounds.dMin;
   return a.npi.localeCompare(b.npi);
+}
+
+/** Low back order: within a tier, by the lowest possible ratio under the 10-per-hidden-year rule (D_min / F_max). */
+export function compareTab2Entries(a: RankedSurgeon, b: RankedSurgeon): number {
+  return compareRanked(a, b, (x) => (x.fMax > 0 ? x.dMin / x.fMax : -1));
+}
+
+/** A surgeon in the neck list for disc replacements alone: a published 22856 count, no published decompressions. */
+const discOnly = (s: RankedNeckSurgeon) => s.badge.kind === "unclassified" && s.bounds.dMin === 0 && s.tdr > 0;
+
+/**
+ * Neck order (Dr. Ferree, December 24, 2026): the same, by the lowest possible decompression share. Partial
+ * Data surgeons with disc replacements but no published decompressions have a share of 0, so they come last;
+ * among them the highest disc replacement count is first, then the shortest distance.
+ */
+export function compareNeckEntries(a: RankedNeckSurgeon, b: RankedNeckSurgeon): number {
+  if (discOnly(a) && discOnly(b) && a.tdr !== b.tdr) return b.tdr - a.tdr;
+  return compareRanked(a, b, minDecompShare);
 }
 
 // ---------------------------------------------------------------- bars

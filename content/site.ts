@@ -87,7 +87,8 @@ export const PROCEDURE_REGIONS: Record<ProcedureKey, "lumbar" | "cervical"> = {
 // words (Phase 5, December 23, 2026), in place of the skill and judgment box and the "How to Use
 // This Site" box. The space between "(Motion-Preserving Focus)" and "badge" was put back in the
 // first rule, and the metro line has the 1 to 13 he gave later that morning, checked against the
-// site's data before it went live (docs/phase-5-checks.md).
+// site's data before it went live (docs/phase-5-checks.md). "low back" was added to the second-opinion
+// rule on December 24, 2026, when the neck got its own badge.
 /** The box's name for screen readers; it is not shown. */
 export const HOME_GUIDE_LABEL = "How to choose a surgeon on this site";
 
@@ -114,7 +115,7 @@ export const GUIDE_SEARCH_TEXT =
 export const GUIDE_SECOND_OPINION_TITLE = "Second-Opinion Rule of Thumb";
 
 export const GUIDE_SECOND_OPINION_TEXT =
-  "If a surgeon with a Red (Fusion-Heavy) badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 13 Green-badge surgeons within 50 miles of the city center.";
+  "If a surgeon with a Red (Fusion-Heavy) low back badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) low back badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 13 Green-badge low back surgeons within 50 miles of the city center.";
 
 export const EVIDENCE_TYPES = [
   { key: "trial", label: "Clinical trial" },

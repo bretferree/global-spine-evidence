@@ -80,7 +80,7 @@ export async function supabaseYearlyMetrics(npis: readonly string[]): Promise<Su
       collectAllYearlyMetricPages<SurgeonYearlyMetricsRow>(async (offset, pageSize) => {
         const { data, error, count } = await client
           .from("surgeon_yearly_metrics")
-          .select("npi,data_year,lumbar_decomp,lumbar_fusion,cervical_decomp,cervical_fusion", { count: "exact" })
+          .select("npi,data_year,lumbar_decomp,lumbar_fusion,cervical_decomp,cervical_fusion,cervical_cdr", { count: "exact" })
           .in("npi", chunk)
           .order("npi", { ascending: true })
           .order("data_year", { ascending: true })

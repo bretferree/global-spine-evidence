@@ -133,6 +133,7 @@ export function groupAndVerifyYearlyMetrics(
       lumbar_fusion: r.lumbar_fusion == null ? null : Number(r.lumbar_fusion),
       cervical_decomp: r.cervical_decomp == null ? null : Number(r.cervical_decomp),
       cervical_fusion: r.cervical_fusion == null ? null : Number(r.cervical_fusion),
+      cervical_cdr: r.cervical_cdr == null ? null : Number(r.cervical_cdr),
     });
     byNpi.set(r.npi, list);
   }

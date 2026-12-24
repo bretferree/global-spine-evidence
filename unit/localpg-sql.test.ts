@@ -73,7 +73,7 @@ describe("buildYearlyMetricsQuery", () => {
   it("validates, deduplicates, and parameterizes 10-digit NPIs", () => {
     expect(normalizeNpis([" 1548601461 ", "1144482746", "1548601461"])).toEqual(["1548601461", "1144482746"]);
     const q = buildYearlyMetricsQuery(["1548601461", "1144482746"]);
-    expect(q.text).toContain("FROM public.surgeon_yearly_metrics");
+    expect(q.text).toContain("lumbar_decomp, lumbar_fusion, cervical_decomp, cervical_fusion, cervical_cdr FROM public.surgeon_yearly_metrics");
     expect(q.text).toContain("WHERE npi = ANY($1::varchar(10)[])");
     expect(q.values).toEqual([["1548601461", "1144482746"]]);
   });

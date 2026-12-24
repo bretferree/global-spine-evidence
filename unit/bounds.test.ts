@@ -2,17 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   barText,
   barWidths,
+  compareNeckEntries,
   compareTab2Entries,
   computeBounds,
   formatRatioValue,
+  maxDecompShare,
+  minDecompShare,
   plainSummary,
   practiceBadge,
   ratioDisplay,
+  regionBadge,
   regionYearCounts,
   surgeonRef,
   topProcedures,
-  yearRatioText,
   type YearCounts,
+  yearRatioText,
 } from "@/lib/bounds";
 import type { CptYearRow, SurgeonYearlyMetricsRow, YearlyRow } from "@/lib/types";
 
@@ -232,11 +236,11 @@ describe("top procedures (published counts for each CPT code)", () => {
 describe("search card badges and Tab 2 badge sorting (Milestone 5)", () => {
   it("computes identical bounds and badges from SurgeonYearlyMetricsRow and YearlyRow", () => {
     const searchRows: SurgeonYearlyMetricsRow[] = [
-      { npi: "1144482746", data_year: 2020, lumbar_decomp: null, lumbar_fusion: 25, cervical_decomp: null, cervical_fusion: null },
-      { npi: "1144482746", data_year: 2021, lumbar_decomp: 15, lumbar_fusion: 29, cervical_decomp: null, cervical_fusion: null },
-      { npi: "1144482746", data_year: 2022, lumbar_decomp: 13, lumbar_fusion: null, cervical_decomp: null, cervical_fusion: 12 },
-      { npi: "1144482746", data_year: 2023, lumbar_decomp: 20, lumbar_fusion: 39, cervical_decomp: null, cervical_fusion: null },
-      { npi: "1144482746", data_year: 2024, lumbar_decomp: 15, lumbar_fusion: 37, cervical_decomp: null, cervical_fusion: null },
+      { npi: "1144482746", data_year: 2020, lumbar_decomp: null, lumbar_fusion: 25, cervical_decomp: null, cervical_fusion: null, cervical_cdr: null },
+      { npi: "1144482746", data_year: 2021, lumbar_decomp: 15, lumbar_fusion: 29, cervical_decomp: null, cervical_fusion: null, cervical_cdr: null },
+      { npi: "1144482746", data_year: 2022, lumbar_decomp: 13, lumbar_fusion: null, cervical_decomp: null, cervical_fusion: 12, cervical_cdr: null },
+      { npi: "1144482746", data_year: 2023, lumbar_decomp: 20, lumbar_fusion: 39, cervical_decomp: null, cervical_fusion: null, cervical_cdr: null },
+      { npi: "1144482746", data_year: 2024, lumbar_decomp: 15, lumbar_fusion: 37, cervical_decomp: null, cervical_fusion: null, cervical_cdr: null },
     ];
     const b = computeBounds(regionYearCounts(searchRows, "lumbar"));
     expect(b).toEqual(computeBounds(dinapoliLive));
@@ -269,6 +273,99 @@ describe("search card badges and Tab 2 badge sorting (Milestone 5)", () => {
       ["0000000005", "balanced"],
       ["0000000006", "balanced"],
       ["0000000007", "unclassified"],
+    ]);
+  });
+});
+
+describe("Cervical Decompression Badge (December 24, 2026)", () => {
+  /** Yearly rows with the neck counts; the low back is hidden in every year. */
+  const neck = (decomp: (number | null)[], fusion: (number | null)[], cdr: (number | null)[] = []) =>
+    decomp.map((d, i) => ({
+      data_year: 2019 + i,
+      lumbar_decomp: null,
+      lumbar_fusion: null,
+      cervical_decomp: d,
+      cervical_fusion: fusion[i],
+      cervical_cdr: cdr[i] ?? null,
+    }));
+  const kind = (...args: Parameters<typeof neck>) => regionBadge(neck(...args), "cervical").badge.kind;
+
+  it("Low Medicare Volume only when CMS published no decompression, fusion or disc replacement count", () => {
+    expect(kind([H, H], [H, H])).toBe("low_volume");
+    expect(kind([H, H], [H, H], [H, 11])).toBe("unclassified");
+  });
+
+  it("green: lowest possible share of at least 40% and at least 30 published decompressions", () => {
+    expect(kind([40], [60])).toBe("motion_preserving"); // exactly 40%
+    expect(kind([40], [61])).toBe("balanced"); // just under 40%
+    expect(kind([30], [45])).toBe("motion_preserving"); // exactly 40% and exactly 30
+    expect(kind([15, 15], [H, H])).toBe("motion_preserving"); // 30 / (30 + 20) = 60%
+    expect(kind([29], [15])).toBe("balanced"); // 66%, one decompression short
+  });
+
+  it("yellow: at least 25% with 15 or more, or at least 40% with 15 to 29", () => {
+    expect(kind([15], [45])).toBe("balanced"); // exactly 25% and exactly 15
+    expect(kind([15], [46])).toBe("fusion_heavy"); // just under 25%, nothing hidden
+    expect(kind([15], [12])).toBe("balanced");
+    expect(kind([14], [12])).toBe("unclassified"); // over 40%, one decompression short
+    expect(kind([200], [600])).toBe("balanced"); // no upper limit on cases from 25% to 40%
+  });
+
+  it("red only when even the highest possible share is under 25%", () => {
+    expect(kind([H], [30])).toBe("unclassified"); // up to 10 / 40, exactly 25%
+    expect(kind([H], [31])).toBe("fusion_heavy"); // up to 10 / 41
+    expect(kind([H, H], [H, H], [20, 20])).toBe("unclassified"); // never red without a published fusion count
+    expect(kind([H], [60], [40])).toBe("fusion_heavy"); // disc replacements do not count toward the share
+  });
+
+  it("Dr. Harpring's counts, the homepage's search example, are Partial Data, as Dr. Ferree was told", () => {
+    const value = regionBadge(neck([13, 15, H, H, H, H], [26, 34, 26, 28, 11, 11]), "cervical");
+    expect([value.bounds.dMin, value.bounds.fMin]).toEqual([28, 136]);
+    expect(value.badge.kind).toBe("unclassified");
+    expect(Math.round(minDecompShare(value.bounds) * 100)).toBe(17);
+    expect(maxDecompShare(value.bounds)).toBeGreaterThan(0.25);
+  });
+
+  it("adds up the disc replacements over the years CMS published them, for the neck only", () => {
+    const yearly = neck([H, H, H], [H, H, H], [13, H, 12]);
+    expect(regionBadge(yearly, "cervical").tdr).toBe(25);
+    expect(regionBadge(yearly, "lumbar").tdr).toBe(0);
+    expect(regionBadge(yearly, "lumbar").badge).toEqual(practiceBadge(computeBounds(regionYearCounts(yearly, "lumbar"))));
+  });
+
+  it("sorts the neck list green, yellow, Partial Data, then by lowest possible share, distance and decompressions, with disc replacements alone last", () => {
+    const mk = (npi: string, distance_miles: number, ...counts: Parameters<typeof neck>) => ({
+      ...regionBadge(neck(...counts), "cervical"),
+      npi,
+      distance_miles,
+    });
+    const list = [
+      mk("disc-11-near", 2, [H], [H], [11]),
+      mk("disc-50-far", 9, [H], [H], [50]),
+      mk("disc-50-near", 3, [H, H], [H, H], [H, 50]),
+      mk("disc-163-fusions", 90, [H], [30], [163]),
+      mk("partial-14", 40, [14], [12]),
+      mk("partial-11-with-disc", 200, [11], [20], [12]),
+      mk("yellow-25", 1, [15], [45]),
+      mk("yellow-50", 80, [20], [20]),
+      mk("green-40-near", 5, [40], [60]),
+      mk("green-40-far-less", 9, [40], [60]),
+      mk("green-40-far-more", 9, [80], [120]),
+      mk("green-60", 90, [60], [40]),
+    ];
+    expect([...list].sort(compareNeckEntries).map((s) => s.npi)).toEqual([
+      "green-60",
+      "green-40-near",
+      "green-40-far-more",
+      "green-40-far-less",
+      "yellow-50",
+      "yellow-25",
+      "partial-14",
+      "partial-11-with-disc",
+      "disc-163-fusions",
+      "disc-50-near",
+      "disc-50-far",
+      "disc-11-near",
     ]);
   });
 });

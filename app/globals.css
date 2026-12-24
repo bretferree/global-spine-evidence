@@ -236,6 +236,8 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
   padding: 0.75rem 1rem;
   margin: 1rem 0;
 }
+div.note > p { margin: 0 0 0.6rem; }
+div.note > p:last-child { margin-bottom: 0; }
 .error-box {
   border: 3px solid var(--color-danger);
   background: var(--color-danger-tint);
@@ -360,6 +362,7 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .card-count dt { font-size: 0.9rem; color: var(--color-muted); font-weight: 600; }
 .card-count dd { margin: 0; }
 .card-count-number { font-weight: 700; font-size: 1.6rem; line-height: 1.25; }
+.card-profile-link-sub { display: block; font-size: 0.9rem; font-weight: 500; }
 .card-profile-link { display: inline-flex; align-items: center; min-height: 56px; max-width: 100%; padding: 0.4rem 0; font-weight: 700; }
 /* The surgeon page's summary figures: one tile each, so the row reads as one set. On screen only; print is unchanged. */
 @media screen {
@@ -378,15 +381,19 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .data-table tbody th { font-weight: 700; }
 .data-table .num { text-align: right; white-space: nowrap; }
 
-/* Surgeon page: practice pattern badges (one per spine region) and the surgical balance bars.
+/* Practice pattern badges (on the surgeon page one column per spine region, each with its own Next Step) and the surgical balance bars.
    Badge text is ink or muted on a light tint (at least 9:1); the coloured dot and border are graphics
    (at least 3:1 on the tint). The badge's words carry its meaning, never the colour alone. */
 .badge-list { list-style: none; margin: 1rem 0 0.5rem; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
 @media (min-width: 48rem) { .badge-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.badge-list > li { display: grid; gap: 0.75rem; align-content: start; }
+.badge-list .note { margin: 0; }
 .badge { border: 3px solid var(--color-line); border-left-width: 10px; border-radius: 8px; padding: 0.6rem 0.9rem; background: #f3f4f6; }
-.badge-card { margin: 0.5rem 0 0.75rem; }
+.card .badge { margin: 0.5rem 0 0.75rem; }
 .badge-region { display: block; font-size: 0.9rem; font-weight: 600; color: var(--color-muted); }
 .badge-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.15rem; font-weight: 800; color: var(--color-ink); }
+/* The narrowest screens (and 400% zoom): room for "Decompression" in a neck badge's name on a card. */
+@media (max-width: 22rem) { .badge { padding-inline: 0.5rem; } .badge-title { font-size: 1rem; gap: 0.35rem; } }
 .badge-dot { flex: none; width: 1rem; height: 1rem; border-radius: 50%; background: #4b5563; }
 .badge-sub { display: block; font-size: 0.9rem; color: var(--color-muted); margin-top: 0.15rem; }
 .badge-motion_preserving { background: #e7f5ec; border-color: #0f4d24; }
@@ -397,6 +404,8 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .badge-fusion_heavy .badge-dot { background: #b42318; }
 .badge-low_volume, .badge-unclassified { background: #f3f4f6; border-color: #4b5563; }
 .badge-low_volume .badge-dot, .badge-unclassified .badge-dot { background: #6b7280; }
+/* The disc replacement badge is information only: the site's blue, no rating colour and no dot. */
+.badge-tdr { background: var(--color-paper); border-color: var(--color-brand); }
 
 /* Color badge legend under How We Calculate Surgical Judgment & Medicare Counts: each line repeats its badge's tint, border and dot. */
 .legend-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
@@ -457,7 +466,7 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
 .checklist-table thead th { background: var(--color-paper); }
 .pocket-footnote { color: var(--color-muted); font-size: 0.9rem; margin: 0; }
 
-/* Print: search inputs and results only; the pocket card as one Letter page. */
+/* Print: search inputs and results, surgeon pages; the pocket card as one Letter page. */
 @page { size: letter; margin: 0.45in; }
 @media print {
   html { font-size: 12pt; }
@@ -477,6 +486,30 @@ h2#results-heading:focus-visible { outline: none; box-shadow: none; }
   .badge { break-inside: avoid; }
   a { color: #000; text-decoration: none; }
   .wrap { max-width: none; padding: 0; }
+
+  /* Every printed page but the Pocket Card: no text under 13.5pt, the 18px of the screen, with tighter spacing.
+     The yearly tables wrap their headings so the neck table's seven columns fit the paper; a table wider than
+     the page makes the browser shrink everything on it. */
+  html:not(:has(.pocket-page)) {
+    font-size: 13.5pt;
+    body { line-height: 1.4; }
+    .hint, .badge-region, .badge-sub, .facts dt, .fact-sub, .card-count dt, .card-profile-link-sub { font-size: 1rem; }
+    h1, h2, h3, h4, h3 + p { break-after: avoid; }
+    h2 { margin: 1.1rem 0 0.4rem; }
+    h3 { margin: 0.8rem 0 0.3rem; }
+    p, ul, ol, dl { margin-bottom: 0.55rem; }
+    .note { margin: 0.6rem 0; padding: 0.4rem 0.7rem; }
+    .badge-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .badge-list .note { margin: 0; }
+    .badge { padding: 0.4rem 0.6rem; }
+    .card { padding: 0.5rem 0.8rem; }
+    .card-name-link, .card-profile-link { min-height: 0; padding: 0; }
+    .bar-row, .table-scroll { break-inside: avoid; }
+    .data-table th, .data-table td { padding: 0.2rem; }
+    .data-table caption { padding: 0.4rem 0.2rem; }
+    .data-table .num { white-space: normal; text-wrap: balance; }
+    .data-table thead .num:not(.col-ratio) { width: 1%; }
+  }
 
   /* The Pocket Card's own compact print layout: the whole card on one US Letter page. */
   .pocket-page h1 { font-size: 15pt; margin: 0; }

@@ -88,6 +88,28 @@ test("pocket card prints to exactly one US Letter page, black on white", async (
   expect(look.pSize).toBeGreaterThanOrEqual(10.6);
 });
 
+test("surgeon pages and search results print in the screen's 18px or larger, and the yearly tables fit the paper", async ({ page }) => {
+  // Letter paper less the two 0.45in margins. A page wider than this is shrunk by the browser to fit.
+  await page.setViewportSize({ width: 730, height: 965 });
+  await page.emulateMedia({ media: "print" });
+  for (const url of ["/surgeon/1043227630", "/surgeon/1548601461", "/surgeon/1861438517", "/?tab=zip&zip=45226&radius=100&region=cervical", "/?tab=procedure&zip=20910&radius=25&procedure=acdf"]) {
+    await open(page, url);
+    const print = await page.evaluate(() => {
+      const small: string[] = [];
+      const walk = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const el = n.parentElement!;
+        if (!n.textContent!.trim() || !el.checkVisibility() || el.closest(".sr-only")) continue;
+        if (parseFloat(getComputedStyle(el).fontSize) < 17.99) small.push(n.textContent!.trim().slice(0, 40));
+      }
+      return { small, width: document.documentElement.scrollWidth, tables: [...document.querySelectorAll(".data-table")].map((t) => t.getBoundingClientRect().right) };
+    });
+    expect(print.small, url).toEqual([]);
+    expect(print.width, url).toBeLessThanOrEqual(730);
+    for (const right of print.tables) expect(right, url).toBeLessThanOrEqual(730);
+  }
+});
+
 test("the page counter really sees more than one page for a long page", async ({ page }) => {
   await open(page, "/disclaimer");
   const pdf = await page.pdf({ format: "Letter" });
