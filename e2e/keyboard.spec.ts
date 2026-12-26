@@ -1029,7 +1029,7 @@ test("with JavaScript off the three tabs still work as plain forms", async ({ br
   await context.close();
 });
 
-test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links for Parts 1-3 and release dates for Parts 4-7", async ({ page }) => {
+test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links for Parts 1-4 and release dates for Parts 5-7", async ({ page }) => {
   await open(page, "/videos");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText('The 7-Part "Spinal Fusion Myths" Video Series');
   const episodes = page.getByTestId("series-episode");
@@ -1044,7 +1044,13 @@ test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links
   await expect(part3.locator("img.thumb")).toHaveAttribute("src", /VGciQyrAHM8/);
   await expect(part3).not.toContainText("Releasing December 19, 2026");
   await expect(page.locator("main")).not.toContainText("Releasing December 19, 2026");
-  await expect(episodes.nth(3)).toContainText("Releasing December 26, 2026");
+  const part4 = episodes.nth(3);
+  await expect(part4).toContainText("Part 4");
+  await expect(part4.getByRole("heading", { level: 3 })).toHaveText("Why U.S. Spine Surgeons Resist Changing: Training, Bias & Pay");
+  await expect(part4.getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/xsCflZlPV8c");
+  await expect(part4.getByRole("button", { name: "Play here (loads YouTube player)" })).toBeVisible();
+  await expect(part4.locator("img.thumb")).toHaveAttribute("src", /xsCflZlPV8c/);
+  await expect(page.locator("main")).not.toContainText("Releasing December 26, 2026");
   await expect(episodes.nth(4)).toContainText("Releasing January 2, 2027");
   await expect(episodes.nth(5)).toContainText("Releasing January 9, 2027");
   await expect(episodes.nth(6)).toContainText("Part 7 (Series Finale)");
