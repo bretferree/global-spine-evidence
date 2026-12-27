@@ -119,6 +119,7 @@ describe("content requirements", () => {
     expect(parseYouTubeId(videos.SERIES_EPISODES[3].youtubeUrl)).toBe("xsCflZlPV8c");
     expect(videos.SERIES_EPISODES[3].title).toBe("Why U.S. Spine Surgeons Resist Changing: Training, Bias & Pay");
     expect(videos.SERIES_EPISODES[3].releaseStatus).toBeUndefined();
+    expect(videos.SERIES_EPISODES[3].summary).toContain("surgeon recall bias, and the $286K annual pay gap plus implant royalties.");
     expect(videos.SERIES_EPISODES.slice(4).map((ep) => ep.releaseStatus)).toEqual([
       "Releasing January 2, 2027",
       "Releasing January 9, 2027",

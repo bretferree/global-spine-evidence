@@ -3,7 +3,7 @@
 // are Dr. Ferree's wording (December 16, 2026). Part 7's goal says "unnecessary" spinal fusions,
 // as on the About page (Phase 2, December 17, 2026). Part 3's YouTube link replaced its release
 // date on December 20, 2026, and Part 4's on December 26, 2026, each from the link Dr. Ferree
-// sent that day.
+// sent that day. He gave the $286K figure in Part 4's description on December 26, 2026.
 
 export interface SeriesEpisode {
   partLabel: string;
@@ -55,7 +55,7 @@ export const SERIES_EPISODES: readonly SeriesEpisode[] = [
     episodeNumber: 4,
     title: "Why U.S. Spine Surgeons Resist Changing: Training, Bias & Pay",
     summary:
-      "Even though the New England Journal of Medicine is one of the world's most rigorous U.S.-based medical journals, why haven't U.S. spine surgeons adopted its findings? Breaking down the five real reasons—including training habits, surgeon recall bias, and the ~$287,000 annual pay gap plus implant royalties.",
+      "Even though the New England Journal of Medicine is one of the world's most rigorous U.S.-based medical journals, why haven't U.S. spine surgeons adopted its findings? Breaking down the five real reasons—including training habits, surgeon recall bias, and the $286K annual pay gap plus implant royalties.",
     youtubeId: "xsCflZlPV8c",
     youtubeUrl: "https://youtu.be/xsCflZlPV8c",
   },

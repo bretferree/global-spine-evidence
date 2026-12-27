@@ -1050,6 +1050,7 @@ test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links
   await expect(part4.getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", "https://youtu.be/xsCflZlPV8c");
   await expect(part4.getByRole("button", { name: "Play here (loads YouTube player)" })).toBeVisible();
   await expect(part4.locator("img.thumb")).toHaveAttribute("src", /xsCflZlPV8c/);
+  await expect(part4).toContainText("the $286K annual pay gap plus implant royalties.");
   await expect(page.locator("main")).not.toContainText("Releasing December 26, 2026");
   await expect(episodes.nth(4)).toContainText("Releasing January 2, 2027");
   await expect(episodes.nth(5)).toContainText("Releasing January 9, 2027");
