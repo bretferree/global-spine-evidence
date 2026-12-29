@@ -3,7 +3,8 @@
 // are Dr. Ferree's wording (December 16, 2026). Part 7's goal says "unnecessary" spinal fusions,
 // as on the About page (Phase 2, December 17, 2026). Part 3's YouTube link replaced its release
 // date on December 20, 2026, and Part 4's on December 26, 2026, each from the link Dr. Ferree
-// sent that day. He gave the $286K figure in Part 4's description on December 26, 2026.
+// sent that day. He gave the $286K figure in Part 4's description on December 26, 2026, and
+// changed the case log in Part 6's description from 2-year to 1-year on December 29, 2026.
 
 export interface SeriesEpisode {
   partLabel: string;
@@ -72,7 +73,7 @@ export const SERIES_EPISODES: readonly SeriesEpisode[] = [
     episodeNumber: 6,
     title: "How to Find the Best Spine Surgeon: Case Logs, Medicare Data & Ratios",
     summary:
-      "Why referrals from primary care doctors and physical therapists often rely on short-term 3-month recovery rather than 5- to 10-year outcomes, how to request a surgeon's HIPAA-compliant 2-year hospital recertification case log, and how to use GlobalSpineEvidence.org and Medicare.gov.",
+      "Why referrals from primary care doctors and physical therapists often rely on short-term 3-month recovery rather than 5- to 10-year outcomes, how to request a surgeon's HIPAA-compliant 1-year hospital recertification case log, and how to use GlobalSpineEvidence.org and Medicare.gov.",
     releaseStatus: "Releasing January 7, 2027",
   },
   {

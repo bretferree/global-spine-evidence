@@ -1088,6 +1088,7 @@ test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links
   await expect(page.locator("main")).not.toContainText("Releasing December 26, 2026");
   await expect(episodes.nth(4)).toContainText("Releasing January 2, 2027");
   await expect(episodes.nth(5)).toContainText("Releasing January 7, 2027");
+  await expect(episodes.nth(5)).toContainText("HIPAA-compliant 1-year hospital recertification case log");
   await expect(episodes.nth(6)).toContainText("Part 7 (Series Finale)");
   await expect(episodes.nth(6)).toContainText("Releasing January 16, 2027");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

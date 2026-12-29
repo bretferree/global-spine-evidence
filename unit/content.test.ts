@@ -120,6 +120,7 @@ describe("content requirements", () => {
     expect(videos.SERIES_EPISODES[3].title).toBe("Why U.S. Spine Surgeons Resist Changing: Training, Bias & Pay");
     expect(videos.SERIES_EPISODES[3].releaseStatus).toBeUndefined();
     expect(videos.SERIES_EPISODES[3].summary).toContain("surgeon recall bias, and the $286K annual pay gap plus implant royalties.");
+    expect(videos.SERIES_EPISODES[5].summary).toContain("how to request a surgeon's HIPAA-compliant 1-year hospital recertification case log, and how to use");
     expect(videos.SERIES_EPISODES.slice(4).map((ep) => ep.releaseStatus)).toEqual([
       "Releasing January 2, 2027",
       "Releasing January 7, 2027",
