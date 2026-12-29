@@ -116,6 +116,25 @@ describe("practice pattern badges, top to bottom", () => {
     expect(practiceBadge(computeBounds(dinapoliAsWritten)).kind).toBe("fusion_heavy");
     expect(practiceBadge(computeBounds(dinapoliLive)).kind).toBe("fusion_heavy");
   });
+  it("green from 30 published decompressions, with a floor of 2.0 and a published fusion count in no more than one year (December 29, 2026)", () => {
+    const badge = (d: (number | null)[], f: (number | null)[]) => practiceBadge(computeBounds(rows(2019, d, f)));
+    // Dr. Jacquemin's yearly counts: 182 / (12 + 50) = 2.93.
+    expect(badge([46, 35, 30, 25, 15, 31], [12, H, H, H, H, H])).toEqual({
+      kind: "motion_preserving",
+      sublabel: "At least 2.93 : 1 floor — published fusion count in only one year",
+    });
+    // Every count published, in one year: the exact ratio.
+    expect(badge([30], [14])).toEqual({ kind: "motion_preserving", sublabel: "Ratio 2.1 : 1 — published fusion count in only one year" });
+    // No published fusion count: 30 decompressions are enough, 29 are not, and the floor must reach 2.0.
+    expect(badge([15, 15], [H, H]).kind).toBe("balanced"); // 30 / 20 = 1.5
+    expect(badge([20, 20], [H, H])).toEqual({ kind: "motion_preserving", sublabel: "At least 2.0 : 1 floor — consistently avoids fusion" });
+    expect(badge([29], [12]).kind).toBe("balanced"); // 2.42, but 29 decompressions
+    expect(badge([30], [12]).kind).toBe("motion_preserving"); // 2.5
+    expect(badge([30], [16]).kind).toBe("balanced"); // 1.88
+    // Two published fusion years stay yellow under 3.0 and green from 3.0.
+    expect(badge([40, 40], [12, 18]).kind).toBe("balanced"); // 2.67
+    expect(badge([45, 45], [12, 18])).toEqual({ kind: "motion_preserving", sublabel: "Ratio ≥ 3.0 : 1" });
+  });
   it("low Medicare volume when both are <11 every year", () => {
     expect(practiceBadge(computeBounds(rows(2019, [H, H, H], [H, H, H]))).kind).toBe("low_volume");
   });

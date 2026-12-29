@@ -177,17 +177,25 @@ export interface Badge {
   sublabel: string;
 }
 
-/** The low back badge, rules evaluated top to bottom as the specification lists them. */
+/**
+ * The low back badge, rules evaluated top to bottom as the specification lists them. The second green rule is the one
+ * Dr. Ferree chose on December 29, 2026: at least 30 published decompressions, a lowest possible ratio of at least
+ * 2.0 : 1, and a published fusion count in no more than one year (it was 60, with no published fusion count in any year).
+ */
 export function practiceBadge(b: Bounds): Badge {
   const { dMin, dMax, fMin, fMax } = b;
+  const fusionYears = b.years.length - b.fHidden.length;
   const floor = fMax > 0 ? dMin / fMax : null;
   const exact = dMin === dMax && fMin === fMax;
   if (dMin === 0 && fMin === 0) return { kind: "low_volume", sublabel: BADGE_SUBLABELS.low_volume };
   if (floor !== null && floor >= 3.0) {
     return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_ratio };
   }
-  if (floor !== null && dMin >= 60 && fMin === 0 && floor >= 2.0) {
-    return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_floor(floorText(b)) };
+  if (floor !== null && dMin >= 30 && fusionYears <= 1 && floor >= 2.0) {
+    if (fMin === 0) return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_floor(floorText(b)) };
+    // One published fusion year: the same number as the ratio line further down the page shows.
+    const ratio = exact ? `Ratio ${formatRatioValue(floor, 1)}` : `At least ${formatRatioValue(floor, 2, "down")}`;
+    return { kind: "motion_preserving", sublabel: BADGE_SUBLABELS.motion_preserving_one_fusion_year(ratio, exact) };
   }
   if (floor !== null && floor >= 1.5) {
     return { kind: "balanced", sublabel: exact ? BADGE_SUBLABELS.balanced_ratio : BADGE_SUBLABELS.balanced_ratio_bounded };

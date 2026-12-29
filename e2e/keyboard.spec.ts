@@ -745,18 +745,52 @@ test("homepage: Dr. Ferree's one guide box sits between the subheadline and the 
     const box = page.getByTestId("home-guide");
     await expect(box.getByRole("heading", { level: 2 })).toHaveText(["Two Simple Rules", "How to Search", "Second-Opinion Rule of Thumb"]);
     await expect(box.getByRole("listitem")).toHaveText([
-      "Conservative Surgical Judgment = a Green (Motion-Preserving Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
-      "Technical Experience = higher procedure counts in your specific operation.",
+      "Conservative Surgical Judgment = a Green low back (Motion-Preserving Focus) or neck (Cervical Decompression Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
+      "Technical Experience = Look for higher procedure counts in your specific operation, because decades of surgical research link higher procedure experience with lower complication rates.",
     ]);
     await expect(box.getByTestId("guide-search")).toHaveText(
       "Start with Surgical Judgment Near You to see local surgeons who favor motion preservation. If you don't see your surgeon near the top of that list, select Look Up a Surgeon by Name to check their record.",
     );
-    await expect(box.getByTestId("guide-second-opinion")).toContainText("patients have 1 to 13 Green-badge low back surgeons within 50 miles of the city center.");
-    expect(await box.evaluate((el) => el.previousElementSibling?.textContent?.startsWith("Global Spine Evidence is a free, independent"))).toBe(true);
+    await expect(box.getByTestId("guide-second-opinion")).toContainText("patients have 1 to 16 Green-badge low back surgeons within 50 miles of the city center.");
+    // The subheadline, then his second paragraph, then the box.
+    const bridge = page.getByTestId("home-bridge");
+    await expect(bridge).toHaveText(
+      "Based on the world's best clinical trials and international spine registries, the evidence indicates that the best medical practice in most cases is to free pinched nerves without fusion. This website helps you find surgeons whose Medicare practice patterns reflect that motion-preserving approach, and who have the experience to guide your care. Each surgeon receives separate Surgical Judgment badges for the low back and the neck.",
+    );
+    expect(await box.evaluate((el) => el.previousElementSibling?.getAttribute("data-testid"))).toBe("home-bridge");
+    expect(await bridge.evaluate((el) => el.previousElementSibling?.textContent)).toContain("spine care decisions based upon peer-reviewed randomized trials");
     expect(await box.evaluate((el) => el.nextElementSibling?.getAttribute("role"))).toBe("tablist");
     await expect(page.locator("main")).not.toContainText("How to Spot Technical Skill");
     await expect(page.locator("main")).not.toContainText("How to Use This Site");
   }
+});
+
+test("low back badge: one published fusion year can be green, and the search card matches the profile", async ({ page }) => {
+  await open(page, "/surgeon/1316993686");
+  const badge = page.getByTestId("lumbar-badge");
+  await expect(badge).toHaveAttribute("data-badge", "motion_preserving");
+  await expect(badge.locator(".badge-sub")).toHaveText("At least 2.93 : 1 floor — published fusion count in only one year");
+  await expect(page.getByTestId("lumbar-section")).toContainText("2.93 : 1");
+  await expect(page.getByTestId("lumbar-next-step")).toHaveCount(0);
+  await open(page, "/?tab=zip&zip=45202&radius=50&region=lumbar");
+  const card = page.getByTestId("badge-group-motion_preserving").getByTestId("result-row").filter({ hasText: "Jacquemin" });
+  await expect(card.getByTestId("card-badge")).toContainText("Motion-Preserving Focus");
+  await expect(card.getByTestId("card-count")).toHaveText("182");
+  // Dr. Lam's published ratio is 2.5 : 1 with every count published. The database's low back search returns
+  // surgeons with a published fusion count only above 3.0 : 1, so the page adds the green ones itself.
+  await open(page, "/surgeon/1083625701");
+  await expect(page.getByTestId("lumbar-badge").locator(".badge-sub")).toHaveText("Ratio 2.5 : 1 — published fusion count in only one year");
+  await open(page, "/?tab=zip&zip=96001&radius=50&region=lumbar");
+  const added = page.getByTestId("badge-group-motion_preserving").getByTestId("result-row").filter({ hasText: "Gary Lam" });
+  await expect(added.getByTestId("card-count")).toHaveText("30");
+  await expect(added).toContainText("0.0 miles away");
+  // Dr. Radcliff's published ratio is 2.82 : 1, but with two published fusion years and a lowest possible ratio
+  // of 1.65 : 1 the badge is yellow, so the page must not add this surgeon to the list.
+  await open(page, "/surgeon/1003071010");
+  await expect(page.getByTestId("lumbar-badge")).toHaveAttribute("data-badge", "balanced");
+  await open(page, "/?tab=zip&zip=08244&radius=25&region=lumbar");
+  await expect(page.getByTestId("result-row").first()).toBeVisible();
+  await expect(page.getByTestId("result-row").filter({ hasText: "Radcliff" })).toHaveCount(0);
 });
 
 test("surgeon page: a red low back badge has the Next Step right under it, whose link opens Surgical Judgment Near You; other badges have none", async ({ page }) => {
@@ -852,8 +886,8 @@ test("How We Calculate Surgical Judgment & Medicare Counts opens and closes on t
     await expect(callout).toContainText("Original Medicare Part B");
     await expect(callout).toContainText("trauma, tumor, or deformity");
     await expect(legend.getByRole("heading", { name: "Color Badge Legend" })).toBeVisible();
-    await expect(legend.getByTestId("legend-lumbar-green")).toContainText("Green — Motion-Preserving Focus: Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1)");
-    await expect(legend.getByTestId("legend-lumbar-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.");
+    await expect(legend.getByTestId("legend-lumbar-green")).toContainText("Green — Motion-Preserving Focus: Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or has at least 30 published decompressions, a lowest possible ratio of at least 2.0 : 1, and a published fusion count in no more than one year.");
+    await expect(legend.getByTestId("legend-lumbar-yellow")).toContainText("Yellow — Balanced / Mixed Practice: Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge. A surgeon who qualifies for green gets the green badge instead.");
     await expect(legend.getByTestId("legend-lumbar-red")).toContainText("Red — Fusion-Heavy Practice: Performs fewer than 1.5 decompressions alone for every 1 fusion");
     await expect(legend.getByTestId("legend-lumbar-gray")).toContainText("Gray: Low Medicare Volume or Partial Data. Too few Original Medicare cases");
     // The house-drafted gray line, as shown, has no em or en dash.
@@ -878,7 +912,7 @@ test("How We Calculate Surgical Judgment & Medicare Counts opens and closes on t
     const lowBackRules = callout.getByTestId("rules-lumbar").getByRole("listitem");
     await expect(lowBackRules.first()).toHaveText("Low Medicare Volume: CMS published no low back decompression or fusion count in any year.");
     await expect(lowBackRules).toHaveCount(5);
-    await expect(rules).toContainText("at least 60 published decompressions, no published fusion count in any year and a lowest possible ratio of at least 2.0 : 1");
+    await expect(rules).toContainText("at least 30 published decompressions, a lowest possible ratio of at least 2.0 : 1 and a published fusion count in no more than one year");
     if (!url.startsWith("/surgeon/")) {
       await page.keyboard.press("Enter");
       await expect(legend).toBeHidden();
@@ -1053,7 +1087,7 @@ test("videos page shows the 7-part Spinal Fusion Myths series with YouTube links
   await expect(part4).toContainText("the $286K annual pay gap plus implant royalties.");
   await expect(page.locator("main")).not.toContainText("Releasing December 26, 2026");
   await expect(episodes.nth(4)).toContainText("Releasing January 2, 2027");
-  await expect(episodes.nth(5)).toContainText("Releasing January 9, 2027");
+  await expect(episodes.nth(5)).toContainText("Releasing January 7, 2027");
   await expect(episodes.nth(6)).toContainText("Part 7 (Series Finale)");
   await expect(episodes.nth(6)).toContainText("Releasing January 16, 2027");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

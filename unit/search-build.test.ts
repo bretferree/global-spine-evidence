@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildSingleCodeRows, combineNeckRows, sumCodeTotals } from "@/lib/search-build";
-import type { CptCodeYearRow, Tab3Row } from "@/lib/types";
+import { buildSingleCodeRows, combineNeckRows, possibleGreenRows, sumCodeTotals } from "@/lib/search-build";
+import type { CptCodeYearRow, Tab2Row, Tab3Row } from "@/lib/types";
 
 function row(npi: string, volume: number | null, distance: number | null, extra: Partial<Tab3Row> = {}): Tab3Row {
   return {
@@ -64,6 +64,21 @@ describe("buildSingleCodeRows", () => {
     expect(out.every((r) => r.total_matching_count === 3)).toBe(true);
     expect(out.every((r) => r.procedure_key === "lumbar_63030")).toBe(true);
     expect(out[0].procedure_label).toBe("Lumbar Microdiscectomy / Laminotomy (63030)");
+  });
+});
+
+describe("possibleGreenRows", () => {
+  it("adds the surgeons the low back search leaves out whose published ratio is at least 2.0", () => {
+    const listed = [{ npi: "1" }] as Tab2Row[];
+    const decomp = [
+      row("1", 182, 6, { overall_ratio: 15.17 }), // already listed
+      row("2", 30, 1, { overall_ratio: 2.5 }),
+      row("3", 40, 2, { overall_ratio: 2 }),
+      row("4", 90, 3, { overall_ratio: 1.99 }),
+      row("5", 12, 4), // no published ratio
+    ];
+    expect(possibleGreenRows(listed, decomp).map((r) => r.npi)).toEqual(["2", "3"]);
+    expect(possibleGreenRows([], [])).toEqual([]);
   });
 });
 

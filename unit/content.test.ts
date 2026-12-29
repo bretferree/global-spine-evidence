@@ -19,9 +19,9 @@ function strings(value: unknown, out: string[] = []): string[] {
 
 // House-drafted strings (Dr. Ferree's own verbatim wording keeps his punctuation and phrasing as supplied).
 const houseDrafted = [
-  // The homepage guide box is in Dr. Ferree's words (December 23, 2026).
+  // The homepage guide box (December 23, 2026) and the paragraph above it (December 29, 2026) are in Dr. Ferree's words.
   Object.entries(site)
-    .filter(([key]) => !key.startsWith("GUIDE_"))
+    .filter(([key]) => !key.startsWith("GUIDE_") && key !== "HOME_BRIDGE")
     .map(([, value]) => value),
   disclaimer,
   howToRead.HOW_TO_READ_FOOTNOTE,
@@ -122,7 +122,7 @@ describe("content requirements", () => {
     expect(videos.SERIES_EPISODES[3].summary).toContain("surgeon recall bias, and the $286K annual pay gap plus implant royalties.");
     expect(videos.SERIES_EPISODES.slice(4).map((ep) => ep.releaseStatus)).toEqual([
       "Releasing January 2, 2027",
-      "Releasing January 9, 2027",
+      "Releasing January 7, 2027",
       "Releasing January 16, 2027",
     ]);
     expect(videos.SERIES_EPISODES[6].partLabel).toBe("Part 7 (Series Finale)");
@@ -146,9 +146,17 @@ describe("content requirements", () => {
     }
     expect(pocket.POCKET_CARD_STEPS[2].items[1].body).toContain("the Swedish Spinal Stenosis Study (SSSS)");
     expect(pocket.POCKET_CARD_STEPS.filter((s) => s.highlighted).map((s) => s.title)).toEqual([
-      "Step 5: Request De-Identified Outcome & Case Log Transparency",
+      "Step 5: Request Anonymous Outcome & Case Log Transparency",
     ]);
-    expect(pocket.CHECKLIST_TITLE).toBe("Quick Red-Flag vs. Green-Flag Checklist");
+    expect(pocket.CHECKLIST_TITLE).toBe("Quick Green-Flag vs. Caution Checklist");
+    expect(pocket.POCKET_CARD_STEPS[2].items[0].body).toBe(
+      '"Did I get standing flexion-extension X-rays? Did they show abnormal motion? Is that a matter of judgment, or would any surgeon I go to for a second opinion find that as well?"',
+    );
+    expect(pocket.POCKET_CARD_STEPS[4].items[0].body).toBe(
+      `"Can you share an anonymous summary of the procedures you have performed over the past year—referred to as 'de-identified' case logs by hospital credentialing and board recertification bodies—and your personal complication/reoperation rates for this operation?"`,
+    );
+    expect(pocket.POCKET_CARD_STEPS[4].items[1].body).toContain('already maintain anonymous ("de-identified") surgical case logs');
+    expect(strings(pocket).join(" ")).not.toMatch(/two years|a de-identified summary|Red-Flag/);
     expect(pocket.CHECKLIST_ROWS).toHaveLength(4);
     expect(pocket.CHECKLIST_ROWS[0]).toEqual({
       evidenceAligned: "Encourages structured non-surgical care first when safe",
@@ -221,9 +229,12 @@ describe("content requirements", () => {
   it("Part 7 states the 5-year goal as cutting unnecessary spinal fusions, as on the About page", () => {
     expect(videos.SERIES_EPISODES[6].summary).toContain("our bold 5-year goal to cut unnecessary U.S. spinal fusions by 50%");
   });
-  it("homepage subheadline is Dr. Ferree's Phase 2 wording", () => {
+  it("homepage subheadline and the paragraph under it are Dr. Ferree's wording (December 17 and 29, 2026)", () => {
+    expect(site.HOME_BRIDGE).toBe(
+      "Based on the world's best clinical trials and international spine registries, the evidence indicates that the best medical practice in most cases is to free pinched nerves without fusion. This website helps you find surgeons whose Medicare practice patterns reflect that motion-preserving approach, and who have the experience to guide your care. Each surgeon receives separate Surgical Judgment badges for the low back and the neck.",
+    );
     expect(site.MISSION).toBe(
-      "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions using peer-reviewed randomized trials, international spine registries, and public CMS Medicare data.",
+      "Global Spine Evidence is a free, independent public-interest initiative dedicated to helping patients, families, and clinicians make evidence-based spine care decisions based upon peer-reviewed randomized trials, international spine registries, and public CMS Medicare data.",
     );
   });
   it("lists the five navigation items (no Nominate a Surgeon) and seven procedures", () => {
@@ -251,12 +262,13 @@ describe("Phase 3 (December 19, 2026)", () => {
       "Low Medicare Volume or Partial Data",
     ]);
     expect(items[0].text).toBe(
-      "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
+      "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or has at least 30 published decompressions, a lowest possible ratio of at least 2.0 : 1, and a published fusion count in no more than one year.",
     );
     // The yellow line's second and third sentences were added on Dr. Ferree's approval, December 20, 2026,
-    // and its first sentence is the one he updated later that day.
+    // and its first sentence is the one he updated later that day. The last sentence names the green badge's
+    // priority for every surgeon since December 29, 2026: a lowest possible ratio from 2.0 can now be green.
     expect(items[1].text).toBe(
-      "Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
+      "Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge. A surgeon who qualifies for green gets the green badge instead.",
     );
     expect(items[2].text.startsWith("Performs fewer than 1.5 decompressions alone for every 1 fusion")).toBe(true);
     expect(items[2].text).toContain(
@@ -315,14 +327,14 @@ describe("Phase 5 (December 23, 2026)", () => {
   it("the homepage guide box has Dr. Ferree's words, with the low back named in the second-opinion rule (December 24, 2026)", () => {
     expect(site.GUIDE_RULES_TITLE).toBe("Two Simple Rules");
     expect(site.GUIDE_RULES.map((r) => `${r.heading} = ${r.body}`)).toEqual([
-      "Conservative Surgical Judgment = a Green (Motion-Preserving Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
-      "Technical Experience = higher procedure counts in your specific operation.",
+      "Conservative Surgical Judgment = a Green low back (Motion-Preserving Focus) or neck (Cervical Decompression Focus) badge showing the surgeon favors freeing pinched nerves without fusion.",
+      "Technical Experience = Look for higher procedure counts in your specific operation, because decades of surgical research link higher procedure experience with lower complication rates.",
     ]);
     expect(`${site.GUIDE_SEARCH_TITLE}: ${site.GUIDE_SEARCH_TEXT}`).toBe(
       "How to Search: Start with Surgical Judgment Near You to see local surgeons who favor motion preservation. If you don't see your surgeon near the top of that list, select Look Up a Surgeon by Name to check their record.",
     );
     expect(`${site.GUIDE_SECOND_OPINION_TITLE}: ${site.GUIDE_SECOND_OPINION_TEXT}`).toBe(
-      "Second-Opinion Rule of Thumb: If a surgeon with a Red (Fusion-Heavy) low back badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) low back badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 13 Green-badge low back surgeons within 50 miles of the city center.",
+      "Second-Opinion Rule of Thumb: If a surgeon with a Red (Fusion-Heavy) low back badge recommends a spinal fusion for routine stenosis or back pain, get a second opinion from a surgeon with a Green (Motion-Preserving Focus) low back badge before deciding. Across the top 25 U.S. metro areas, patients have 1 to 16 Green-badge low back surgeons within 50 miles of the city center.",
     );
     // The box names two of the tabs; they must be the tabs' names.
     for (const key of ["zip", "name"]) {

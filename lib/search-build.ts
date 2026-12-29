@@ -6,8 +6,10 @@
 // - Surgical Judgment Near You, neck: every surgeon within the distance with a published
 //   posterior cervical decompression count (63020, 63045, 63001, 63015) or cervical disc replacement
 //   count (22856). The page adds each one's neck badge, leaves out red and sorts (compareNeckEntries).
+// - Surgical Judgment Near You, low back: the surgeons who can be green although the database's low back
+//   search leaves them out (Milestone 10, December 29, 2026).
 
-import type { CptCodeYearRow, Tab3Row } from "@/lib/types";
+import type { CptCodeYearRow, Tab2Row, Tab3Row } from "@/lib/types";
 
 export interface CodeTotal {
   total: number;
@@ -66,6 +68,18 @@ export function buildSingleCodeRows(
     ),
   );
   return kept.map((r) => ({ ...r, total_matching_count: kept.length }));
+}
+
+/**
+ * The rows of the Lumbar Decompression Without Fusion search that can have a green low back badge but are not in
+ * `listed`, the rows of the database's own low back search. That search returns a surgeon with a published fusion
+ * count only when the published ratio is above 3.0 : 1, and since December 29, 2026 a surgeon can be green from a
+ * lowest possible ratio of 2.0 : 1. The published ratio is never under the lowest possible one, so nobody under 2.0
+ * can be green. The page works out these surgeons' badges and adds the green ones to its list.
+ */
+export function possibleGreenRows(listed: readonly Tab2Row[], decompRows: readonly Tab3Row[]): Tab3Row[] {
+  const seen = new Set(listed.map((r) => r.npi));
+  return decompRows.filter((r) => !seen.has(r.npi) && Number(r.overall_ratio ?? 0) >= 2);
 }
 
 export interface NeckEntry {

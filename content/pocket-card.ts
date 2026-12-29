@@ -1,10 +1,13 @@
 // Shared Decision-Making Pocket Card.
-// Every text here is Dr. Ferree's wording, word for word, from his Phase 2 specification
+// The Pocket Card is based on Dr. Ferree's Phase 2 specification
 // (December 17, 2026), which replaces the earlier 5-question card. The four checklist rows are
 // from his message of December 18, 2026 (the table did not come through the first time); only
 // the missing space after "Caution Sign:" in the first row was put back. Step 1's question for a
 // low ratio reads as he gave it on December 20, 2026 (without "or disc herniations"), and the
 // Action Tip at the end of Step 1 is from his Phase 5 list (December 23, 2026).
+// Step 3's question, Step 5's title and question ("anonymous", "the past year") and the checklist's title are
+// from December 29, 2026; Step 5's question joins his new wording to its earlier ending, and the word
+// "anonymous" was added to its Evidence Benchmark to match.
 // Step 5 keeps the heavy frame the original specification asked for on the case-log request.
 
 export interface PocketCardStep {
@@ -46,7 +49,7 @@ export const POCKET_CARD_STEPS: readonly PocketCardStep[] = [
   {
     title: "Step 3: Ask for Objective Imaging Proof of \"Instability\" Before Agreeing to a Fusion",
     items: [
-      { label: "Question to Ask", body: "\"If you are recommending a spinal fusion instead of a decompression alone, can you show me the exact abnormal motion on standing flexion-extension X-rays that makes a fusion necessary?\"" },
+      { label: "Question to Ask", body: "\"Did I get standing flexion-extension X-rays? Did they show abnormal motion? Is that a matter of judgment, or would any surgeon I go to for a second opinion find that as well?\"" },
       { label: "Evidence Benchmark", body: "Landmark randomized controlled trials—including the Norwegian Degenerative Spondylolisthesis and Spinal Stenosis Trial (NORDSTEN-DS) and the Swedish Spinal Stenosis Study (SSSS)—proved that adding fusion to decompression for lumbar spinal stenosis (even with stable Grade I spondylolisthesis) provides no better pain relief or function at 2 and 5 years, while increasing complications, recovery time, and hospital costs." },
       { label: "Watch Out For", body: "Vague verbal explanations such as \"your spine is unstable\" or \"we need to fuse it so the pain doesn't come back\" when flexion-extension X-rays show no abnormal movement." },
     ],
@@ -60,17 +63,17 @@ export const POCKET_CARD_STEPS: readonly PocketCardStep[] = [
     ],
   },
   {
-    title: "Step 5: Request De-Identified Outcome & Case Log Transparency",
+    title: "Step 5: Request Anonymous Outcome & Case Log Transparency",
     highlighted: true,
     items: [
-      { label: "Question to Ask", body: "\"Can you share a de-identified summary of the procedures you have performed over the past two years (such as the standard hospital case log maintained for board certification) and your personal complication/reoperation rates for this operation?\"" },
-      { label: "Evidence Benchmark", body: "Board-certified spine surgeons already maintain de-identified surgical case logs for hospital credentialing and board recertification. Reviewing a surgeon's actual case mix—alongside their public Medicare data—confirms whether they regularly perform motion-preserving alternatives or default to fusion." },
+      { label: "Question to Ask", body: "\"Can you share an anonymous summary of the procedures you have performed over the past year—referred to as 'de-identified' case logs by hospital credentialing and board recertification bodies—and your personal complication/reoperation rates for this operation?\"" },
+      { label: "Evidence Benchmark", body: "Board-certified spine surgeons already maintain anonymous (\"de-identified\") surgical case logs for hospital credentialing and board recertification. Reviewing a surgeon's actual case mix—alongside their public Medicare data—confirms whether they regularly perform motion-preserving alternatives or default to fusion." },
       { label: "Watch Out For", body: "Defensiveness or refusal to discuss personal surgical volumes, alternatives, or a second opinion." },
     ],
   },
 ];
 
-export const CHECKLIST_TITLE = "Quick Red-Flag vs. Green-Flag Checklist";
+export const CHECKLIST_TITLE = "Quick Green-Flag vs. Caution Checklist";
 
 export const CHECKLIST_COLUMNS = { evidenceAligned: "Evidence-Aligned Sign", caution: "Caution Sign" } as const;
 

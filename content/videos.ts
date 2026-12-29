@@ -73,7 +73,7 @@ export const SERIES_EPISODES: readonly SeriesEpisode[] = [
     title: "How to Find the Best Spine Surgeon: Case Logs, Medicare Data & Ratios",
     summary:
       "Why referrals from primary care doctors and physical therapists often rely on short-term 3-month recovery rather than 5- to 10-year outcomes, how to request a surgeon's HIPAA-compliant 2-year hospital recertification case log, and how to use GlobalSpineEvidence.org and Medicare.gov.",
-    releaseStatus: "Releasing January 9, 2027",
+    releaseStatus: "Releasing January 7, 2027",
   },
   {
     partLabel: "Part 7 (Series Finale)",

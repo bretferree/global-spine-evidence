@@ -7,7 +7,8 @@
 // The color badge legend's green, yellow and red lines are Dr. Ferree's wording (December 19, 2026),
 // with the red line's first sentence as he confirmed it that day, the yellow line's second
 // and third sentences added with his approval on December 20, 2026, and the yellow line's first
-// sentence as he updated it later that day; the gray line, the legend's title and its first
+// sentence as he updated it later that day. The end of the green line, from "or has at least 30", describes the
+// green rule he chose on December 29, 2026 (house-drafted). The gray line, the legend's title and its first
 // sentence are house-drafted. The neck badge's names, colours and rules are Dr. Ferree's (December 24, 2026);
 // the sentences that explain them are house-drafted.
 
@@ -76,14 +77,14 @@ export const BADGE_LEGEND_ITEMS: ReadonlyArray<BadgeLegendItem> = [
     kinds: ["motion_preserving"],
     colour: "Green",
     title: BADGE_TITLES.motion_preserving,
-    text: "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or consistently avoids fusion (<11 fusions/year with high decompression volume).",
+    text: "Performs at least 3 decompressions without fusion for every 1 fusion (≥ 3.0 : 1), or has at least 30 published decompressions, a lowest possible ratio of at least 2.0 : 1, and a published fusion count in no more than one year.",
     fromClient: true,
   },
   {
     kinds: ["balanced"],
     colour: "Yellow",
     title: BADGE_TITLES.balanced,
-    text: "Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge, unless they qualify for green.",
+    text: "Performs at least 1.5 but fewer than 3 decompressions for every 1 fusion. When CMS hid some counts, the badge goes by the lowest ratio those counts allow. Surgeons with at least 30 published decompressions and no published fusion count in any year also get this badge. A surgeon who qualifies for green gets the green badge instead.",
     fromClient: true,
   },
   {
@@ -152,7 +153,7 @@ export const BADGE_RULES: ReadonlyArray<{ kind: BadgeKind; text: string }> = [
   { kind: "low_volume", text: "CMS published no low back decompression or fusion count in any year." },
   {
     kind: "motion_preserving",
-    text: "The lowest possible ratio is at least 3.0 : 1. Surgeons also qualify with at least 60 published decompressions, no published fusion count in any year and a lowest possible ratio of at least 2.0 : 1.",
+    text: "The lowest possible ratio is at least 3.0 : 1. Surgeons also qualify with at least 30 published decompressions, a lowest possible ratio of at least 2.0 : 1 and a published fusion count in no more than one year.",
   },
   {
     kind: "balanced",

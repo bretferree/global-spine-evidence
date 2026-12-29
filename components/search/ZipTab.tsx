@@ -17,7 +17,7 @@ import {
 import { PAGE_SIZE } from "@/content/site";
 import { BADGE_SORT_ORDER, compareNeckEntries, compareTab2Entries } from "@/lib/bounds";
 import { searchTab2All, searchTab3All, withRegionBadges, zipIsKnown } from "@/lib/data";
-import { combineNeckRows } from "@/lib/search-build";
+import { combineNeckRows, possibleGreenRows } from "@/lib/search-build";
 import { resultCountText } from "@/lib/format";
 import { homeHref } from "@/lib/search-params";
 import { nextRadius, parseZip5 } from "@/lib/zip";
@@ -83,11 +83,26 @@ function UnknownZip({ zip5 }: { zip5: string | null }) {
   );
 }
 
-/** Low back: every qualifying surgeon, by badge, lowest possible ratio, distance and count. */
+/**
+ * Low back: every surgeon the database's low back search returns, and every other surgeon within the
+ * distance with a green badge (possibleGreenRows), by badge, lowest possible ratio, distance and count.
+ */
 async function lowBackList(zip5: string, radius: number): Promise<BadgedSurgeon[]> {
-  const rows = await searchTab2All({ zip5, radius, region: "lumbar", numericOnly: false });
-  const surgeons = await withRegionBadges(rows.map((row) => ({ row, count: row.decomp_volume })), "lumbar");
-  return surgeons.sort((a, b) => compareTab2Entries(ranked(a), ranked(b)));
+  const [rows, decompRows] = await Promise.all([
+    searchTab2All({ zip5, radius, region: "lumbar", numericOnly: false }),
+    searchTab3All({ zip5, radius, procedure: "lumbar_decomp" }),
+  ]);
+  const listed = new Set(rows.map((row) => row.npi));
+  const surgeons = await withRegionBadges(
+    [
+      ...rows.map((row) => ({ row, count: row.decomp_volume })),
+      ...possibleGreenRows(rows, decompRows).map((row) => ({ row, count: row.procedure_volume })),
+    ],
+    "lumbar",
+  );
+  return surgeons
+    .filter((s) => listed.has(s.row.npi) || s.badge.badge.kind === "motion_preserving")
+    .sort((a, b) => compareTab2Entries(ranked(a), ranked(b)));
 }
 
 /**

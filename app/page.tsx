@@ -1,4 +1,4 @@
-import { MISSION, SEARCH_TABS } from "@/content/site";
+import { HOME_BRIDGE, MISSION, SEARCH_TABS } from "@/content/site";
 import { HomeGuide } from "@/components/HomeGuide";
 import { TabList } from "@/components/TabList";
 import { NameTab } from "@/components/search/NameTab";
@@ -18,6 +18,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <h1>Make an informed choice before spine surgery</h1>
       <p className="no-print" style={{ fontSize: "1.1rem" }}>
         {MISSION}
+      </p>
+      <p className="no-print" data-testid="home-bridge">
+        {HOME_BRIDGE}
       </p>
 
       <HomeGuide />

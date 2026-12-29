@@ -45,6 +45,9 @@ export const BADGE_SUBLABELS = {
   low_volume: "Too few Original Medicare cases to determine a ratio.",
   motion_preserving_ratio: "Ratio ≥ 3.0 : 1",
   motion_preserving_floor: (floor: string) => `At least ${floor} : 1 floor — consistently avoids fusion`,
+  // With one published fusion year (December 29, 2026): "At least 2.93 : 1 floor", or "Ratio 2.5 : 1" when nothing was hidden.
+  motion_preserving_one_fusion_year: (ratio: string, exact: boolean) =>
+    `${ratio} : 1${exact ? "" : " floor"} — published fusion count in only one year`,
   balanced_ratio: "Ratio between 1.5 : 1 and 2.9 : 1",
   balanced_ratio_bounded: "Lowest possible ratio of at least 1.5 : 1 and under 3.0 : 1",
   balanced_floor: (floor: string) => `Fusions <11 every year; at least ${floor} : 1 floor`,

@@ -32,9 +32,11 @@ test("pocket card shows the five steps and the checklist in large text on screen
   ]);
   await expect(steps.nth(1)).toContainText("80% to 95% of patients with acute lumbar disc herniations");
   await expect(steps.nth(2)).toContainText("Swedish Spinal Stenosis Study (SSSS)");
+  await expect(steps.nth(2)).toContainText("or would any surgeon I go to for a second opinion find that as well?");
+  await expect(steps.nth(4)).toContainText("Can you share an anonymous summary of the procedures you have performed over the past year");
   await expect(steps.nth(3)).toContainText("Swespine");
-  await expect(steps.nth(4)).toContainText("Step 5: Request De-Identified Outcome & Case Log Transparency");
-  await expect(page.getByRole("heading", { level: 2, name: "Quick Red-Flag vs. Green-Flag Checklist" })).toBeVisible();
+  await expect(steps.nth(4)).toContainText("Step 5: Request Anonymous Outcome & Case Log Transparency");
+  await expect(page.getByRole("heading", { level: 2, name: "Quick Green-Flag vs. Caution Checklist" })).toBeVisible();
   const table = page.getByTestId("pocket-checklist");
   await expect(table.getByRole("columnheader")).toHaveText(["Evidence-Aligned Sign", "Caution Sign"]);
   await expect(table.locator("tbody tr")).toHaveCount(4);
@@ -74,7 +76,7 @@ test("pocket card prints to exactly one US Letter page, black on white", async (
   // Step 5 (the case log request) keeps its heavy black frame on paper.
   const highlighted = page.locator(".pocket-step.pocket-highlight");
   await expect(highlighted).toHaveCount(1);
-  await expect(highlighted).toContainText("Step 5: Request De-Identified Outcome & Case Log Transparency");
+  await expect(highlighted).toContainText("Step 5: Request Anonymous Outcome & Case Log Transparency");
   expect(await highlighted.evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth))).toBeGreaterThanOrEqual(2);
   const look = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
