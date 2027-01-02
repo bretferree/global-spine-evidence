@@ -104,7 +104,7 @@ describe("content requirements", () => {
     ]);
     expect(strings(howToRead).join(" ")).not.toContain("How procedure volume and ratio work together");
   });
-  it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-4 and release dates for Parts 5-7", () => {
+  it("has the 7-part Spinal Fusion Myths video series with valid YouTube links for Parts 1-5 and release dates for Parts 6-7", () => {
     expect(videos.VIDEOS_TITLE).toBe('The 7-Part "Spinal Fusion Myths" Video Series');
     expect(videos.SERIES_EPISODES).toHaveLength(7);
     expect(videos.SERIES_EPISODES[0].youtubeId).toBe("-7vxiO2EhNs");
@@ -121,8 +121,11 @@ describe("content requirements", () => {
     expect(videos.SERIES_EPISODES[3].releaseStatus).toBeUndefined();
     expect(videos.SERIES_EPISODES[3].summary).toContain("surgeon recall bias, and the $286K annual pay gap plus implant royalties.");
     expect(videos.SERIES_EPISODES[5].summary).toContain("how to request a surgeon's HIPAA-compliant 1-year hospital recertification case log, and how to use");
-    expect(videos.SERIES_EPISODES.slice(4).map((ep) => ep.releaseStatus)).toEqual([
-      "Releasing January 2, 2027",
+    expect(videos.SERIES_EPISODES[4].youtubeId).toBe("wLj2yx38bQs");
+    expect(parseYouTubeId(videos.SERIES_EPISODES[4].youtubeUrl)).toBe("wLj2yx38bQs");
+    expect(videos.SERIES_EPISODES[4].title).toBe("4 Common Myths About Lumbar Fusion, MIS, Alignment & Back Pain");
+    expect(videos.SERIES_EPISODES[4].releaseStatus).toBeUndefined();
+    expect(videos.SERIES_EPISODES.slice(5).map((ep) => ep.releaseStatus)).toEqual([
       "Releasing January 7, 2027",
       "Releasing January 16, 2027",
     ]);

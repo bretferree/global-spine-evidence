@@ -2,9 +2,10 @@
 // Header, intro, episode descriptions, YouTube links (Parts 1-2), and release dates (Parts 3-7)
 // are Dr. Ferree's wording (December 16, 2026). Part 7's goal says "unnecessary" spinal fusions,
 // as on the About page (Phase 2, December 17, 2026). Part 3's YouTube link replaced its release
-// date on December 20, 2026, and Part 4's on December 26, 2026, each from the link Dr. Ferree
-// sent that day. He gave the $286K figure in Part 4's description on December 26, 2026, and
-// changed the case log in Part 6's description from 2-year to 1-year on December 29, 2026.
+// date on December 20, 2026, Part 4's on December 26, 2026, and Part 5's on January 2, 2027,
+// each from the link Dr. Ferree sent that day. He gave the $286K figure in Part 4's description
+// on December 26, 2026, and changed the case log in Part 6's description from 2-year to 1-year on
+// December 29, 2026.
 
 export interface SeriesEpisode {
   partLabel: string;
@@ -66,7 +67,8 @@ export const SERIES_EPISODES: readonly SeriesEpisode[] = [
     title: "4 Common Myths About Lumbar Fusion, MIS, Alignment & Back Pain",
     summary:
       'Debunking four widespread myths: (1) why minimally invasive/anterior fusion still causes adjacent disc breakdown, (2) why locking a spine into "perfect" standing lordosis fights the 10+ hours a day seniors spend sitting, (3) why "only 1 or 2 levels" still alters spinal mechanics, and (4) why fusion rarely cures axial low back pain.',
-    releaseStatus: "Releasing January 2, 2027",
+    youtubeId: "wLj2yx38bQs",
+    youtubeUrl: "https://youtu.be/wLj2yx38bQs",
   },
   {
     partLabel: "Part 6",
